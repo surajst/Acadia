@@ -137,6 +137,20 @@ services:
     rootDir: mobile-app
     buildCommand: npm install && npx expo export -p web
     staticPublishPath: ./dist
+    # The PWA's service worker and manifest must never be cached by the
+    # browser's HTTP cache: a stale sw.js keeps an old worker in charge after a
+    # deploy. Bundles under /_expo/static carry a content hash, so they can be
+    # cached for a year.
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /manifest.json
+        name: Cache-Control
+        value: no-cache
+      - path: /_expo/static/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
     envVars:
       - key: EXPO_PUBLIC_API_HOST
         value: https://acadia-backend-sg.onrender.com

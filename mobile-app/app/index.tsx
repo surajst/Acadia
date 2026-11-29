@@ -6,6 +6,7 @@ import { Redirect } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { login as authenticate } from '@/services/api';
 import { useTheme, type Theme } from '../context/ThemeContext';
+import InstallAppCard from '../components/InstallAppCard';
 
 export default function LoginScreen() {
   const T = useTheme();
@@ -117,6 +118,8 @@ export default function LoginScreen() {
             )}
           </TouchableOpacity>
         </View>
+
+        <InstallAppCard style={{ marginBottom: 20 }} />
 
         {/* Footer */}
         <Text style={styles.footer}>Secure Portal · School Management System</Text>

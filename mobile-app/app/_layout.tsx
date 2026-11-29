@@ -18,6 +18,7 @@ import { ProfilePhotoProvider } from '@/context/ProfilePhotoContext';
 import NoticeHost from '@/components/ui/NoticeHost';
 import T from '../constants/theme';
 import LoginScreen from './index';
+import { startPwa } from '@/utils/pwa';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -31,6 +32,10 @@ export const unstable_settings = {
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
+
+// Web only (a no-op natively). At module load rather than in an effect: the
+// browser's install prompt fires once, early, and only to listeners already there.
+startPwa();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({

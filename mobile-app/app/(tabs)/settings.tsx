@@ -10,6 +10,7 @@ import { DataContext } from './_layout';
 import { getSupportedLanguages, setPreferredLanguage } from '../../services/api';
 import { useThemePicker, type Theme } from '../../context/ThemeContext';
 import { notify } from '../../utils/notify';
+import InstallAppCard from '../../components/InstallAppCard';
 
 /**
  * Preferences and sign-out, split out of the profile screen when the wheel
@@ -94,6 +95,8 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
       )}
+
+      <InstallAppCard style={{ marginBottom: 24 }} />
 
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.7}>
         <Text style={styles.logoutText}>Log Out</Text>
