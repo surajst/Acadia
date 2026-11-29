@@ -66,6 +66,7 @@ class LayeringArchitectureTest {
                     "com.concept.gallery..",
                     "com.concept.export..",
                     "com.concept.academics..",
+                    "com.concept.family..",
                     "com.concept.shared.."
             );
 
@@ -329,7 +330,7 @@ class LayeringArchitectureTest {
             "roster", "attendance", "fees", "staff", "rewards", "transport", "console",
             "dashboard", "messaging", "parent", "timetable", "assignment", "student",
             "tasks", "assessment", "oversight", "curriculum", "teacher", "notification", "video", "gallery",
-            "export", "shared", "academics", "recognition");
+            "export", "shared", "academics", "recognition", "family");
 
     /**
      * Packages that do not follow the web/app/data slice template, with the

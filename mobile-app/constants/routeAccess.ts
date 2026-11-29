@@ -30,7 +30,8 @@ import { wheelOptionsFor, type WheelOption } from './wheel';
  * /challenges is one segment either way.
  */
 
-export type Role = 'PARENT' | 'STUDENT' | 'TEACHER' | 'DRIVER' | 'ADMIN' | 'PRINCIPAL';
+export type Role = 'PARENT' | 'STUDENT' | 'TEACHER' | 'DRIVER' | 'ADMIN' | 'PRINCIPAL'
+  | 'FAMILY_PARENT' | 'FAMILY_STUDENT';
 
 /**
  * Screens every signed-in role has: their own profile, settings, the role

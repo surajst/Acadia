@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { isAxiosError } from 'axios';
 import { useMemo, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Image, KeyboardAvoidingView, Platform } from 'react-native';
 import { Redirect } from 'expo-router';
@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { login as authenticate } from '@/services/api';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import InstallAppCard from '../components/InstallAppCard';
+import FamilySignup from '../components/FamilySignup';
 
 export default function LoginScreen() {
   const T = useTheme();
@@ -15,7 +16,9 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const { login, userToken } = useAuth();
+  const { startSession, userToken } = useAuth();
+  // The sign-in form, or creating a family account (parents without a school).
+  const [mode, setMode] = useState<'login' | 'family'>('login');
 
   if (userToken) {
     return <Redirect href="/(tabs)" />;
@@ -30,17 +33,13 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       const response = await authenticate(email, password);
-      await login(
-        response.data.token,
-        response.data.role,
-        response.data.firstName ?? '',
-        response.data.lastName ?? '',
-        response.data.schoolName ?? null,
-        response.data.academicYearName ?? null,
-      );
+      await startSession(response.data);
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        setErrorMsg('Incorrect email or password.');
+      if (isAxiosError(error) && error.response?.status === 401) {
+        setErrorMsg('Incorrect email, username, password or PIN.');
+      } else if (isAxiosError(error) && error.response?.status === 429) {
+        // A family account locked after repeated wrong PINs, or the per-device limit.
+        setErrorMsg(error.response?.data?.error ?? 'Too many attempts. Please wait a few minutes.');
       } else {
         setErrorMsg('Network error. Please try again.');
       }
@@ -48,6 +47,10 @@ export default function LoginScreen() {
       setLoading(false);
     }
   };
+
+  if (mode === 'family') {
+    return <FamilySignup onCancel={() => setMode('login')} />;
+  }
 
   return (
     <KeyboardAvoidingView
@@ -75,7 +78,7 @@ export default function LoginScreen() {
           <Text style={styles.signInLabel}>Sign in to your account</Text>
 
           <View style={styles.inputWrap}>
-            <Text style={styles.inputLabel}>Email</Text>
+            <Text style={styles.inputLabel}>Email or username</Text>
             <TextInput
               style={styles.input}
               placeholder="Email / Username"
@@ -99,6 +102,8 @@ export default function LoginScreen() {
             />
           </View>
 
+          <Text style={styles.hint}>Children: sign in with your username and PIN.</Text>
+
           {errorMsg ? (
             <View style={styles.errorWrap}>
               <Text style={styles.errorText}>{errorMsg}</Text>
@@ -118,6 +123,16 @@ export default function LoginScreen() {
             )}
           </TouchableOpacity>
         </View>
+
+        <TouchableOpacity
+          style={styles.familyLink}
+          onPress={() => { setErrorMsg(''); setMode('family'); }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.familyLinkText}>
+            Not with a school? <Text style={styles.familyLinkStrong}>Create a family account</Text>
+          </Text>
+        </TouchableOpacity>
 
         <InstallAppCard style={{ marginBottom: 20 }} />
 
@@ -236,6 +251,27 @@ const makeStyles = (T: Theme) => StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: 0.5,
+  },
+  hint: {
+    fontSize: 12.5,
+    color: T.text3,
+    marginTop: -4,
+    marginBottom: 12,
+  },
+  familyLink: {
+    alignSelf: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    marginBottom: 16,
+  },
+  familyLinkText: {
+    fontSize: 14,
+    color: T.text3,
+    textAlign: 'center',
+  },
+  familyLinkStrong: {
+    color: T.brand,
+    fontWeight: '700',
   },
   footer: {
     textAlign: 'center',

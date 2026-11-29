@@ -46,6 +46,21 @@ public class ParentApiController {
         return ResponseEntity.ok(parentService.assignQuestApi(dto, authentication));
     }
 
+    public record NewReward(UUID studentId, String title, Integer xpCost) {}
+
+    @PostMapping("/rewards")
+    @PreAuthorize("hasRole('PARENT')")
+    public ResponseEntity<?> addReward(@RequestBody NewReward body, Authentication authentication) {
+        return ResponseEntity.ok(parentService.addRewardApi(body.studentId(), body.title(), body.xpCost(), authentication));
+    }
+
+    @PostMapping("/rewards/{id}/{action}")
+    @PreAuthorize("hasRole('PARENT')")
+    public ResponseEntity<?> decideReward(@PathVariable UUID id, @PathVariable String action,
+                                          Authentication authentication) {
+        return ResponseEntity.ok(parentService.decideRewardApi(id, action, authentication));
+    }
+
     @GetMapping("/child-attendance")
     @PreAuthorize("hasRole('PARENT')")
     public ResponseEntity<?> childAttendance(Authentication authentication) {

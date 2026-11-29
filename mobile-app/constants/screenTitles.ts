@@ -53,6 +53,9 @@ export const SCREEN_TITLES = {
   messages: 'Messages',
   profile: 'Profile',
   settings: 'Settings',
+  family: 'Children',
+  'home-tasks': 'Home tasks',
+  'switch-parent': 'Switch to parent',
 } as const;
 
 export type ScreenName = keyof typeof SCREEN_TITLES;

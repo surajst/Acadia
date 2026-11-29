@@ -2,7 +2,7 @@ import { useContext, useMemo } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
 import { DataContext } from '../app/(tabs)/_layout';
-import { wheelOptionsFor } from '../constants/wheel';
+import { wheelOptionsFor, wheelRole } from '../constants/wheel';
 import { useProfilePhoto } from '../context/ProfilePhotoContext';
 import Avatar from './ui/Avatar';
 import UserWheel from './ui/UserWheel';
@@ -15,7 +15,8 @@ import UserWheel from './ui/UserWheel';
  * their own summary header, and share this.
  */
 export default function HomeWheel({ onHubPress }: { onHubPress?: () => void }) {
-  const { userRole: role, firstName } = useAuth();
+  const { userRole, accountType, firstName } = useAuth();
+  const role = wheelRole(userRole, accountType);
   const { data } = useContext(DataContext);
   const { photoUri, pickAndUpload } = useProfilePhoto();
 

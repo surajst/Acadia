@@ -63,6 +63,26 @@ public class User extends BaseTenantEntity {
     @Column(name = "photo_updated_at")
     private Instant photoUpdatedAt;
 
+    /**
+     * A family parent's 4-digit PIN (hashed), asked for when a child's profile
+     * hands the phone back to the parent. Null for everyone else.
+     */
+    @Column(name = "profile_pin_hash", length = 100)
+    private String profilePinHash;
+
+    @Column(name = "pin_failed_attempts", nullable = false)
+    private int pinFailedAttempts = 0;
+
+    @Column(name = "pin_locked_until")
+    private Instant pinLockedUntil;
+
+    /** Consecutive failed sign-ins; drives the lockout on family accounts. */
+    @Column(name = "failed_sign_ins", nullable = false)
+    private int failedSignIns = 0;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
@@ -112,4 +132,19 @@ public class User extends BaseTenantEntity {
 
     public Instant getPhotoUpdatedAt() { return photoUpdatedAt; }
     public void setPhotoUpdatedAt(Instant photoUpdatedAt) { this.photoUpdatedAt = photoUpdatedAt; }
+
+    public String getProfilePinHash() { return profilePinHash; }
+    public void setProfilePinHash(String profilePinHash) { this.profilePinHash = profilePinHash; }
+
+    public int getPinFailedAttempts() { return pinFailedAttempts; }
+    public void setPinFailedAttempts(int pinFailedAttempts) { this.pinFailedAttempts = pinFailedAttempts; }
+
+    public Instant getPinLockedUntil() { return pinLockedUntil; }
+    public void setPinLockedUntil(Instant pinLockedUntil) { this.pinLockedUntil = pinLockedUntil; }
+
+    public int getFailedSignIns() { return failedSignIns; }
+    public void setFailedSignIns(int failedSignIns) { this.failedSignIns = failedSignIns; }
+
+    public Instant getLockedUntil() { return lockedUntil; }
+    public void setLockedUntil(Instant lockedUntil) { this.lockedUntil = lockedUntil; }
 }

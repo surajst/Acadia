@@ -923,3 +923,79 @@ export const uploadGalleryPhoto = async (albumId, { uri, mimeType }) => {
   }
   return data;
 };
+
+// ─── Family accounts (no school) ────────────────────────────────────────────
+//
+// A parent signs up without a school, adds their children, and the children use
+// the app on the parent's phone or their own. The server side is /api/family.
+// Each "session" call answers with the same body as signing in, for the
+// AuthContext's startSession.
+
+const FAMILY_URL = `${BASE_HOST}/api/family`;
+const PARENT_URL = `${BASE_HOST}/api/parent`;
+
+export const familySignup = async ({ fullName, email, password, pin, consent }) => {
+  const response = await api.post(`${FAMILY_URL}/signup`, { fullName, email, password, pin, consent });
+  return response.data;
+};
+
+export const getFamilyChildren = async () => {
+  const response = await api.get(`${FAMILY_URL}/children`);
+  return response.data;
+};
+
+export const addFamilyChild = async ({ firstName, lastName, gradeName, username, pin }) => {
+  const response = await api.post(`${FAMILY_URL}/children`, { firstName, lastName, gradeName, username, pin });
+  return response.data;
+};
+
+export const updateFamilyChild = async (id, changes) => {
+  const response = await api.put(`${FAMILY_URL}/children/${id}`, changes);
+  return response.data;
+};
+
+export const removeFamilyChild = async (id) => {
+  const response = await api.delete(`${FAMILY_URL}/children/${id}`);
+  return response.data;
+};
+
+/** The parent opens a child's profile on this phone. */
+export const openChildProfile = async (id) => {
+  const response = await api.post(`${FAMILY_URL}/children/${id}/session`);
+  return response.data;
+};
+
+/** A child's profile hands the phone back; needs the parent's PIN. */
+export const openParentProfile = async (pin) => {
+  const response = await api.post(`${FAMILY_URL}/parent-session`, { pin });
+  return response.data;
+};
+
+export const changeParentPin = async (currentPassword, pin) => {
+  const response = await api.put(`${FAMILY_URL}/pin`, { currentPassword, pin });
+  return response.data;
+};
+
+// Quests and rewards a parent sets. School parents have these too; the app
+// offers them to family accounts, where they are the whole point.
+
+export const assignParentQuest = async ({ studentId, title, xpReward }) => {
+  const response = await api.post(`${PARENT_URL}/assign-quest`, { studentId, title, xpReward });
+  return response.data;
+};
+
+export const approveParentQuest = async (questId) => {
+  const response = await api.post(`${PARENT_URL}/approve-quest/${questId}`);
+  return response.data;
+};
+
+export const addParentReward = async ({ studentId, title, xpCost }) => {
+  const response = await api.post(`${PARENT_URL}/rewards`, { studentId, title, xpCost });
+  return response.data;
+};
+
+/** action: 'approve' | 'hold' | 'deliver' */
+export const decideParentReward = async (rewardId, action) => {
+  const response = await api.post(`${PARENT_URL}/rewards/${rewardId}/${action}`);
+  return response.data;
+};

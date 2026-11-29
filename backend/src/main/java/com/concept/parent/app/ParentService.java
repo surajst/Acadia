@@ -33,6 +33,7 @@ import com.concept.fees.data.FeeInvoiceRepository;
 import com.concept.recognition.app.RecognitionService;
 import com.concept.fees.app.StudentFeeSummaryService;
 import com.concept.user.CurrentUserService;
+import com.concept.tenant.TenantRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,6 +60,18 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ParentService {
+
+    /**
+     * Field-injected so the long constructor every caller relies on stays as it
+     * is; only consulted to tell a family account from a school.
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    private TenantRepository tenantRepository;
+
+    private boolean isFamily(UUID tenantId) {
+        return tenantId != null && tenantRepository != null
+                && tenantRepository.findById(tenantId).map(t -> t.isFamily()).orElse(false);
+    }
 
     private final StudentRepository studentRepository;
     private final StudentMetricRepository studentMetricRepository;
@@ -153,6 +166,26 @@ public class ParentService {
         }
 
         List<Student> children = studentRepository.findByParentsContaining(parent);
+        boolean family = isFamily(parent.getTenantId());
+        if (children.isEmpty() && family) {
+            // A family parent who has just signed up has no children yet. That
+            // is the start of the account, not a fault: the app shows "add your
+            // first child" from this.
+            Map<String, Object> empty = new HashMap<>();
+            Map<String, Object> parentInfo = new HashMap<>();
+            parentInfo.put("id", parent.getId());
+            parentInfo.put("firstName", parent.getFirstName());
+            parentInfo.put("lastName", parent.getLastName());
+            parentInfo.put("preferredLanguage", parent.getPreferredLanguage());
+            empty.put("parent", parentInfo);
+            empty.put("student", Map.of());
+            empty.put("children", List.of());
+            empty.put("parentQuests", List.of());
+            empty.put("parentRewards", List.of());
+            empty.put("pendingRewards", List.of());
+            empty.put("family", true);
+            return empty;
+        }
         if (children.isEmpty()) {
             throw ParentException.badRequest("No student found for this parent.");
         }
@@ -167,6 +200,11 @@ public class ParentService {
         StudentMetric studentMetrics = studentMetricRepository.findByStudentId(studentId).orElse(new StudentMetric());
 
         int totalXp = studentMetrics.getSchoolXp() != null ? studentMetrics.getSchoolXp() : 0;
+        // A family has no school XP: everything a child earns comes from the
+        // parent's quests, so the level has to count that or it never moves.
+        if (family) {
+            totalXp += studentMetrics.getParentXp() != null ? studentMetrics.getParentXp() : 0;
+        }
         int scholarLevel = (totalXp / 500) + 1;
         int levelProgress = (totalXp % 500) * 100 / 500;
         int xpToNextLevel = 500 - (totalXp % 500);
@@ -241,6 +279,7 @@ public class ParentService {
         response.put("metrics", metrics);
 
         response.put("attendanceStatus", attendanceStatus);
+        response.put("family", family);
         response.put("submissions", submissions);
         response.put("pendingRewards", pendingRewards);
         response.put("parentQuests", parentQuests);
@@ -632,5 +671,37 @@ public class ParentService {
             throw ParentException.forbidden("Not authorized for this reward");
         }
         return reward;
+    }
+
+    // ─── Rewards from the app (family accounts use these most) ──────────────
+
+    public static final int MAX_REWARD_XP = 10000;
+
+    @Transactional
+    public Map<String, Object> addRewardApi(UUID studentId, String title, Integer xpCost, Authentication authentication) {
+        String t = title == null ? "" : title.trim();
+        if (t.isEmpty() || t.length() > 80) {
+            throw ParentException.badRequest("Give the reward a name of up to 80 characters.");
+        }
+        if (xpCost == null || xpCost < 1 || xpCost > MAX_REWARD_XP) {
+            throw ParentException.badRequest("A reward costs between 1 and " + MAX_REWARD_XP + " XP.");
+        }
+        if (studentId == null) {
+            throw ParentException.badRequest("Choose which child the reward is for.");
+        }
+        addReward(studentId, t, xpCost, authentication);
+        return Map.of("status", "success");
+    }
+
+    /** approve / hold a reward a child asked for, or mark one as given. */
+    @Transactional
+    public Map<String, Object> decideRewardApi(UUID id, String action, Authentication authentication) {
+        switch (action == null ? "" : action) {
+            case "approve" -> approveReward(id, authentication);
+            case "hold" -> holdReward(id, authentication);
+            case "deliver" -> releaseReward(id, authentication);
+            default -> throw ParentException.badRequest("Unknown action: " + action);
+        }
+        return Map.of("status", "success");
     }
 }
