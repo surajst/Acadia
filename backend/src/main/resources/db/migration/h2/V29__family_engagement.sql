@@ -26,3 +26,7 @@ create table if not exists student_activity_days (
     activity_day     date    not null,
     constraint uq_student_activity_day unique (student_id, activity_day)
 );
+
+-- The colour theme a person picked, so it follows them to any phone (and a
+-- shared phone shows each person their own colours). Null: the app default.
+alter table users add column if not exists theme_id varchar(30);

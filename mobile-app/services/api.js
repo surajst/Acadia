@@ -1020,3 +1020,6 @@ export const declineWish = async (id) => (await api.post(`${FAMILY_URL}/store/${
 export const archiveStoreItem = async (id) => (await api.post(`${FAMILY_URL}/store/${id}/archive`)).data;
 export const markStoreItemGiven = async (id) => (await api.post(`${FAMILY_URL}/store/${id}/given`)).data;
 export const getChildProfile = async (id) => (await api.get(`${FAMILY_URL}/children/${id}/profile`)).data;
+
+/** Saves the signed-in person's colour theme (a palette id) to their account. */
+export const saveUserTheme = async (theme) => (await api.put(`${BASE_HOST}/api/mobile/user/theme`, { theme })).data;

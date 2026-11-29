@@ -164,7 +164,7 @@ export default function KidProfileView({ profile, editable, onChanged }: {
                 );
               })}
             </View>
-            <Text style={[s.muted, { marginTop: 8 }]}>The colour applies to this phone.</Text>
+            <Text style={[s.muted, { marginTop: 8 }]}>Your colours follow you to any phone you sign in on.</Text>
           </Card>
         </FadeIn>
       ) : null}

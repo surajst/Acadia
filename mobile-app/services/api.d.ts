@@ -23,6 +23,7 @@ export interface LoginResponse {
   schoolName?: string;
   academicYearName?: string;
   accountType?: 'SCHOOL' | 'FAMILY';
+  theme?: string | null;
 }
 
 export interface CurriculumTopic {
@@ -336,6 +337,7 @@ export interface SessionResponse {
   schoolName?: string | null;
   academicYearName?: string | null;
   accountType?: 'SCHOOL' | 'FAMILY';
+  theme?: string | null;
 }
 
 export interface FamilyChild {
@@ -405,3 +407,4 @@ export function declineWish(id: string): Promise<unknown>;
 export function archiveStoreItem(id: string): Promise<unknown>;
 export function markStoreItemGiven(id: string): Promise<unknown>;
 export function getChildProfile(id: string): Promise<KidProfile>;
+export function saveUserTheme(theme: string | null): Promise<unknown>;

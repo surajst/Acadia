@@ -83,6 +83,10 @@ public class User extends BaseTenantEntity {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    /** The colour theme this person picked in the app (a palette id); null for the default. */
+    @Column(name = "theme_id", length = 30)
+    private String themeId;
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
@@ -147,4 +151,7 @@ public class User extends BaseTenantEntity {
 
     public Instant getLockedUntil() { return lockedUntil; }
     public void setLockedUntil(Instant lockedUntil) { this.lockedUntil = lockedUntil; }
+
+    public String getThemeId() { return themeId; }
+    public void setThemeId(String themeId) { this.themeId = themeId; }
 }

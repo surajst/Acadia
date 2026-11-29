@@ -97,6 +97,14 @@ test.describe('Family accounts', () => {
     await settle(page);
     await expect(page.getByText('Waiting for your parent to check', { exact: false })).toBeVisible();
 
+    // The child picks their own colours (the first two themes are free).
+    const theme = () => page.evaluate(() => window.localStorage.getItem('acadia-theme-palette-id'));
+    await page.goto('/profile');
+    await settle(page);
+    await page.getByLabel('Current purple').click();
+    await settle(page);
+    expect(await theme()).toBe('currentPurple');
+
     // And makes a wish.
     await page.goto('/store');
     await settle(page);
@@ -115,6 +123,8 @@ test.describe('Family accounts', () => {
     await page.getByTestId('parent-pin').fill('4321');
     await settle(page);
     await expect(page.getByText('✅ 1 to approve')).toBeVisible({ timeout: 30000 });
+    // The parent's phone is back in the parent's colours, not the child's.
+    expect(await theme()).not.toBe('currentPurple');
     await expect(page.getByText('💭 1 wish to price')).toBeVisible();
 
     // ── The parent approves the quest and prices the wish ────────────────────
@@ -141,6 +151,8 @@ test.describe('Family accounts', () => {
     await settle(page);
     await expect(page.getByTestId('kid-streak')).toBeVisible({ timeout: 30000 });
     await dismissCelebration(page);
+    // Their theme followed them to "their own device".
+    expect(await theme()).toBe('currentPurple');
 
     await page.goto('/store');
     await settle(page);

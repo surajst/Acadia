@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { setSessionExpiredHandler } from '../services/api';
+import { applySessionTheme, currentPaletteId, registerThemeSaver } from './ThemeContext';
+import { saveUserTheme, setSessionExpiredHandler } from '../services/api';
 import {
   createContext,
   PropsWithChildren,
@@ -34,6 +35,8 @@ export type SessionPayload = {
   schoolName?: string | null;
   academicYearName?: string | null;
   accountType?: string | null;
+  /** The person's saved colour theme (a palette id), or null for the default. */
+  theme?: string | null;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -46,6 +49,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [schoolName, setSchoolName] = useState<string | null>(null);
   const [academicYearName, setAcademicYearName] = useState<string | null>(null);
   const [accountType, setAccountType] = useState<string | null>(null);
+  /** The colour theme saved on the signed-in person's account (null: none saved yet). */
+  const [userTheme, setUserTheme] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -53,7 +58,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     const restoreSession = async () => {
       try {
-        const [storedToken, storedRole, storedFirstName, storedLastName, storedSchoolName, storedAcademicYearName, storedAccountType] = await Promise.all([
+        const [storedToken, storedRole, storedFirstName, storedLastName, storedSchoolName, storedAcademicYearName, storedAccountType, storedUserTheme] = await Promise.all([
           AsyncStorage.getItem('userToken'),
           AsyncStorage.getItem('userRole'),
           AsyncStorage.getItem('firstName'),
@@ -61,6 +66,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           AsyncStorage.getItem('schoolName'),
           AsyncStorage.getItem('academicYearName'),
           AsyncStorage.getItem('accountType'),
+          AsyncStorage.getItem('userTheme'),
         ]);
 
         if (isMounted) {
@@ -71,6 +77,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           setSchoolName(storedSchoolName);
           setAcademicYearName(storedAcademicYearName);
           setAccountType(storedAccountType || null);
+          setUserTheme(storedUserTheme || null);
         }
       } catch (error) {
         console.error('Unable to restore the authentication session:', error);
@@ -108,9 +115,32 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setAccountType(accountType ?? 'SCHOOL');
   }, []);
 
-  const startSession = useCallback((p: SessionPayload) =>
-    login(p.token, p.role, p.firstName ?? '', p.lastName ?? '', p.schoolName ?? null, p.academicYearName ?? null, p.accountType ?? 'SCHOOL'),
-  [login]);
+  // While someone is signed in, a theme they pick is saved to their account.
+  // An account with no theme yet (everyone before themes followed people)
+  // adopts the one this phone already shows, so nobody's colours change.
+  useEffect(() => {
+    if (!userToken) {
+      registerThemeSaver(null);
+      return;
+    }
+    const save = (id: string) => {
+      setUserTheme(id);
+      AsyncStorage.setItem('userTheme', id).catch(() => {});
+      saveUserTheme(id).catch(() => {});
+    };
+    registerThemeSaver(save);
+    if (!userTheme) save(currentPaletteId());
+    return () => registerThemeSaver(null);
+  }, [userToken, userTheme]);
+
+  const startSession = useCallback(async (p: SessionPayload) => {
+    // Each person's colours, the moment their session starts -- including when
+    // a parent and a child hand one phone back and forth.
+    applySessionTheme(p.theme);
+    setUserTheme(p.theme ?? null);
+    try { await AsyncStorage.setItem('userTheme', p.theme ?? ''); } catch { /* shown anyway */ }
+    await login(p.token, p.role, p.firstName ?? '', p.lastName ?? '', p.schoolName ?? null, p.academicYearName ?? null, p.accountType ?? 'SCHOOL');
+  }, [login]);
 
   const logout = async () => {
     setUserToken(null);
@@ -120,7 +150,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setSchoolName(null);
     setAcademicYearName(null);
     setAccountType(null);
-    await AsyncStorage.clear();
+    setUserTheme(null);
+    // Clear the session, but keep what belongs to the phone rather than the
+    // person: the theme it last showed, the sounds switch, and which levels and
+    // badges this phone has already celebrated.
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      const keep = (k: string) => k === 'acadia-theme-palette-id' || k === 'acadia-sounds-on'
+        || k.startsWith('acadia-level:') || k.startsWith('acadia-badges:');
+      await AsyncStorage.multiRemove(keys.filter((k) => !keep(k)));
+    } catch {
+      await AsyncStorage.clear();
+    }
   };
 
 

@@ -46,6 +46,7 @@ public class FamilyEngagementTest {
     @Autowired private StudentRepository studentRepository;
     @Autowired private StudentMetricRepository metricRepository;
     @Autowired private StudentActivityDayRepository activityRepository;
+    @Autowired private com.concept.user.MobileProfileRestController profileController;
 
     private Authentication parent;
     private Authentication kid;
@@ -196,5 +197,18 @@ public class FamilyEngagementTest {
                 () -> engagement.price(wish, new FamilyEngagementService.PriceRequest(10, false), as(other, "PARENT")));
         assertThrows(FamilyException.class, () -> engagement.parentStore(kidId, as(other, "PARENT")));
         assertFalse(engagement.kidStore(kid).isEmpty());
+    }
+
+    @Test
+    void eachPersonKeepsTheirOwnThemeOnASharedPhone() {
+        assertEquals(200, profileController.setTheme(
+                new com.concept.user.MobileProfileRestController.ThemeRequest("deepTeal"), kid).getStatusCode().value());
+        assertEquals(400, profileController.setTheme(
+                new com.concept.user.MobileProfileRestController.ThemeRequest("neonPink"), kid).getStatusCode().value());
+
+        // Opening the child's profile on the parent's phone brings the child's colours...
+        assertEquals("deepTeal", familyService.childSession(kidId, parent).get("theme"));
+        // ...and handing it back brings the parent's (none saved yet).
+        assertNull(familyService.parentSession(new FamilyService.PinCheck("4321"), kid).get("theme"));
     }
 }
