@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
 import { openParentProfile } from '@/services/api';
+import { oops, whoosh } from '@/utils/feedback';
 import { useTheme, type Theme } from '@/context/ThemeContext';
 
 /**
@@ -30,9 +31,11 @@ export default function SwitchParentScreen() {
     setError('');
     try {
       const session = await openParentProfile(value);
+      whoosh();
       await startSession(session);
       router.replace('/' as never);
     } catch (e) {
+      oops();
       setPin('');
       setError(isAxiosError(e) && e.response?.data?.error
         ? String(e.response.data.error)

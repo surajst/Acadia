@@ -8,6 +8,8 @@ import StudentDashboard from '../../components/StudentDashboard';
 import HomeWheel from '../../components/HomeWheel';
 import TeacherDashboard from '../../components/TeacherDashboard';
 import ParentDashboard from '../../components/ParentDashboard';
+import KidHome from '../../components/family/KidHome';
+import ParentHome from '../../components/family/ParentHome';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 import { notify } from '../../utils/notify';
 
@@ -20,7 +22,7 @@ export default function DashboardScreen() {
   const refreshData = ctx?.refreshData ?? (async () => {});
   const selectedChildId = ctx?.selectedChildId ?? null;
   const selectChild = ctx?.selectChild ?? (() => {});
-  const { firstName, schoolName } = useAuth();
+  const { firstName, schoolName, accountType } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [tripActive, setTripActive] = useState(false);
@@ -102,6 +104,14 @@ export default function DashboardScreen() {
         onRefresh={onRefresh}
       />
     );
+  }
+
+  // Family accounts have their own homes, built around quests, the store and streaks.
+  if (accountType === 'FAMILY' && role === 'PARENT') {
+    return <ParentHome />;
+  }
+  if (accountType === 'FAMILY' && role === 'STUDENT') {
+    return <KidHome />;
   }
 
   if (role === 'PARENT') {

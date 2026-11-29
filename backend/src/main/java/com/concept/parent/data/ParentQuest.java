@@ -19,6 +19,13 @@ public class ParentQuest extends BaseTenantEntity {
     private Integer xpBounty;
     private String status;
 
+    @jakarta.persistence.Column(name = "created_at")
+    private java.time.Instant createdAt;
+
+    /** When the parent approved it and the XP was paid; feeds the activity charts. */
+    @jakarta.persistence.Column(name = "approved_at")
+    private java.time.Instant approvedAt;
+
     @ManyToOne
     @JoinColumn(name = "parent_id")
     @com.fasterxml.jackson.annotation.JsonIgnore
@@ -41,4 +48,9 @@ public class ParentQuest extends BaseTenantEntity {
     public void setParent(Parent parent) { this.parent = parent; }
     public Student getStudent() { return student; }
     public void setStudent(Student student) { this.student = student; }
+
+    public java.time.Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(java.time.Instant createdAt) { this.createdAt = createdAt; }
+    public java.time.Instant getApprovedAt() { return approvedAt; }
+    public void setApprovedAt(java.time.Instant approvedAt) { this.approvedAt = approvedAt; }
 }

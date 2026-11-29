@@ -58,6 +58,8 @@ public class SessionPayloads {
         response.put("email", user.getEmail());
         response.put("schoolName", tenant == null ? null : tenant.getName());
         response.put("academicYearName", academicYearName);
+        // The person's colour theme, so a phone switches to their colours on sign-in.
+        response.put("theme", user.getThemeId());
         // What decides which screens the app offers: a family has no
         // attendance, fees, timetable or teachers.
         response.put("accountType", (tenant == null ? TenantKind.SCHOOL : tenant.getKind()).name());

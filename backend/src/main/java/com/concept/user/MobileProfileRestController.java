@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -104,6 +106,32 @@ public class MobileProfileRestController {
      * Authentication, never from the request, so there is no id here to tamper
      * with.
      */
+    /** The palette ids the app offers (mobile-app/constants/palettes.ts). */
+    static final java.util.Set<String> THEMES =
+            java.util.Set.of("inkAmber", "currentPurple", "originalBlue", "deepNavy", "deepTeal");
+
+    public record ThemeRequest(String theme) {}
+
+    /**
+     * Saves the signed-in person's colour theme, so it follows them to any phone
+     * and a shared phone shows each profile its own colours.
+     */
+    @PutMapping("/theme")
+    public ResponseEntity<?> setTheme(@RequestBody ThemeRequest body, Authentication authentication) {
+        String theme = body == null ? null : body.theme();
+        if (theme != null && !THEMES.contains(theme)) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Unknown theme."));
+        }
+        User user = authentication == null ? null
+                : userRepository.findByEmail(User.normaliseEmail(authentication.getName())).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(401).body(java.util.Map.of("error", "Not signed in."));
+        }
+        user.setThemeId(theme);
+        userRepository.save(user);
+        return ResponseEntity.ok(java.util.Map.of("theme", theme == null ? "" : theme));
+    }
+
     @PostMapping("/photo")
     @Transactional
     public ResponseEntity<?> uploadPhoto(@RequestParam("photo") MultipartFile photo, Authentication authentication) {

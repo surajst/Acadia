@@ -19,6 +19,21 @@ public class ParentReward extends BaseTenantEntity {
     private Integer xpCost;
     private String status;
 
+    /** A picture for the store tile; a single emoji. Null on rewards from before the store. */
+    @jakarta.persistence.Column(length = 16)
+    private String emoji;
+
+    /** Stays in the store after a purchase (each purchase is its own row). */
+    @jakarta.persistence.Column(nullable = false)
+    private boolean repeatable = false;
+
+    /** A child's wish, priced by the parent before it is buyable. */
+    @jakarta.persistence.Column(name = "requested_by_child", nullable = false)
+    private boolean requestedByChild = false;
+
+    @jakarta.persistence.Column(name = "created_at")
+    private java.time.Instant createdAt;
+
     @ManyToOne
     @JoinColumn(name = "parent_id")
     @com.fasterxml.jackson.annotation.JsonIgnore
@@ -41,4 +56,13 @@ public class ParentReward extends BaseTenantEntity {
     public void setParent(Parent parent) { this.parent = parent; }
     public Student getStudent() { return student; }
     public void setStudent(Student student) { this.student = student; }
+
+    public String getEmoji() { return emoji; }
+    public void setEmoji(String emoji) { this.emoji = emoji; }
+    public boolean isRepeatable() { return repeatable; }
+    public void setRepeatable(boolean repeatable) { this.repeatable = repeatable; }
+    public boolean isRequestedByChild() { return requestedByChild; }
+    public void setRequestedByChild(boolean requestedByChild) { this.requestedByChild = requestedByChild; }
+    public java.time.Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(java.time.Instant createdAt) { this.createdAt = createdAt; }
 }

@@ -5,9 +5,10 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { addParentReward, approveParentQuest, assignParentQuest, decideParentReward } from '@/services/api';
+import { approveParentQuest, assignParentQuest, decideParentReward } from '@/services/api';
 import { useTheme, type Theme } from '@/context/ThemeContext';
 import { notify, notifySuccess } from '@/utils/notify';
+import { success as successSound, oops } from '@/utils/feedback';
 import { DataContext } from './_layout';
 
 const errorText = (e: unknown, fallback: string) =>
@@ -58,8 +59,6 @@ export default function HomeTasksScreen() {
 
   const [questTitle, setQuestTitle] = useState('');
   const [questXp, setQuestXp] = useState('50');
-  const [rewardTitle, setRewardTitle] = useState('');
-  const [rewardXp, setRewardXp] = useState('200');
   const [busy, setBusy] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -67,9 +66,11 @@ export default function HomeTasksScreen() {
     setBusy(key);
     try {
       await action();
+      successSound();
       if (done) notifySuccess(done);
       await refreshData();
     } catch (e) {
+      oops();
       notify('Something went wrong', errorText(e, 'Please try again.'));
     } finally {
       setBusy(null);
@@ -168,28 +169,10 @@ export default function HomeTasksScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={s.card}>
-        <Text style={s.cardTitle}>Offer a reward</Text>
-        <TextInput style={s.input} value={rewardTitle} onChangeText={setRewardTitle}
-          placeholder="e.g. Ice cream on Sunday" placeholderTextColor={T.text3} maxLength={80} />
-        <View style={s.row}>
-          <TextInput style={[s.input, { width: 110 }]} value={rewardXp}
-            onChangeText={(t) => setRewardXp(t.replace(/\D/g, '').slice(0, 5))}
-            keyboardType="number-pad" accessibilityLabel="XP the reward costs" />
-          <Text style={s.muted}>XP it costs</Text>
-        </View>
-        <TouchableOpacity style={s.primary} disabled={busy !== null} accessibilityRole="button"
-          onPress={() => {
-            if (!rewardTitle.trim()) { notify('Reward not added', 'Give the reward a name.'); return; }
-            if (!(xp(rewardXp) >= 1 && xp(rewardXp) <= 10000)) { notify('Reward not added', 'A reward costs 1 to 10000 XP.'); return; }
-            void run('reward', async () => {
-              await addParentReward({ studentId: child.id, title: rewardTitle.trim(), xpCost: xp(rewardXp) });
-              setRewardTitle('');
-            }, 'Reward added');
-          }}>
-          {busy === 'reward' ? <ActivityIndicator color={T.surface} /> : <Text style={s.primaryText}>Add reward</Text>}
-        </TouchableOpacity>
-      </View>
+      <TouchableOpacity style={s.card} onPress={() => router.push(`/store?child=${child.id}` as never)} accessibilityRole="button">
+        <Text style={s.cardTitle}>🎁 Rewards are in the Store</Text>
+        <Text style={s.muted}>Add rewards, price {child.firstName ?? 'your child'}’s wishes, and hand over what they buy.</Text>
+      </TouchableOpacity>
 
       {otherQuests.length > 0 && (
         <View style={s.card}>

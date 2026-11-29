@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useCallback,
   useState,
 } from 'react';
 
@@ -39,6 +40,28 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
+/**
+ * Saves a chosen theme to the signed-in person's account, so it follows them
+ * to any phone. Registered by ThemeFollowsUser (inside the AuthProvider, which
+ * sits under this provider); null while nobody is signed in.
+ */
+let saveForUser: ((id: PaletteId) => void) | null = null;
+export function registerThemeSaver(fn: ((id: PaletteId) => void) | null) {
+  saveForUser = fn;
+}
+
+/** The theme on screen now; read when an account has none saved yet. */
+let currentId: PaletteId = DEFAULT_PALETTE_ID;
+export function currentPaletteId(): PaletteId {
+  return currentId;
+}
+
+/** Shows a theme without treating it as a new choice: used when a session starts. */
+let applyFromSession: ((id: PaletteId) => void) | null = null;
+export function applySessionTheme(id: string | null | undefined) {
+  if (id && id in PALETTES) applyFromSession?.(id as PaletteId);
+}
+
 export function ThemeProvider({ children }: PropsWithChildren) {
   const [paletteId, setPaletteIdState] = useState<PaletteId>(DEFAULT_PALETTE_ID);
   const [isLoading, setIsLoading] = useState(true);
@@ -50,6 +73,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       try {
         const stored = await AsyncStorage.getItem(STORAGE_KEY);
         if (isMounted && stored && stored in PALETTES) {
+          currentId = stored as PaletteId;
           setPaletteIdState(stored as PaletteId);
         }
       } catch (error) {
@@ -64,14 +88,27 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     };
   }, []);
 
-  const setPaletteId = async (id: PaletteId) => {
+  // The phone remembers the last theme shown, so the app opens in the right
+  // colours before anyone is signed in; the account is where it really lives.
+  const showAndRemember = useCallback(async (id: PaletteId) => {
+    currentId = id;
     setPaletteIdState(id);
     try {
       await AsyncStorage.setItem(STORAGE_KEY, id);
     } catch (error) {
       console.error('Unable to save the chosen theme:', error);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    applyFromSession = (id) => { void showAndRemember(id); };
+    return () => { applyFromSession = null; };
+  }, [showAndRemember]);
+
+  const setPaletteId = useCallback(async (id: PaletteId) => {
+    await showAndRemember(id);
+    saveForUser?.(id);
+  }, [showAndRemember]);
 
   // Base theme spread first, then the active palette's brand-family fields
   // override it -- everything else (text colours, status colours, spacing)
@@ -84,7 +121,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
   const value = useMemo(
     () => ({ theme, paletteId, palettes: PALETTE_LIST, isLoading, setPaletteId }),
-    [theme, paletteId, isLoading],
+    [theme, paletteId, isLoading, setPaletteId],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

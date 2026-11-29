@@ -85,6 +85,7 @@ public class FamilyService {
     private final CurrentUserService currentUserService;
     private final PasswordEncoder passwordEncoder;
     private final SessionPayloads sessionPayloads;
+    private final FamilyEngagementService engagement;
 
     public FamilyService(TenantRepository tenantRepository,
                          AcademicYearRepository academicYearRepository,
@@ -95,7 +96,8 @@ public class FamilyService {
                          StudentMetricRepository studentMetricRepository,
                          CurrentUserService currentUserService,
                          PasswordEncoder passwordEncoder,
-                         SessionPayloads sessionPayloads) {
+                         SessionPayloads sessionPayloads,
+                         FamilyEngagementService engagement) {
         this.tenantRepository = tenantRepository;
         this.academicYearRepository = academicYearRepository;
         this.userRepository = userRepository;
@@ -106,6 +108,7 @@ public class FamilyService {
         this.currentUserService = currentUserService;
         this.passwordEncoder = passwordEncoder;
         this.sessionPayloads = sessionPayloads;
+        this.engagement = engagement;
     }
 
     // ─── Requests ───────────────────────────────────────────────────────────
@@ -464,6 +467,8 @@ public class FamilyService {
                 : (metric.getSchoolXp() == null ? 0 : metric.getSchoolXp())
                 + (metric.getParentXp() == null ? 0 : metric.getParentXp());
         m.put("xp", xp);
+        // Level, streak, balance and what is waiting -- the parent's home cards.
+        m.putAll(engagement.summary(s));
         return m;
     }
 

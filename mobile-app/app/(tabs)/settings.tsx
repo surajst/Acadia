@@ -1,7 +1,6 @@
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  ActivityIndicator, Modal,
-} from 'react-native';
+  ActivityIndicator, Modal, Switch } from 'react-native';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +10,7 @@ import { getSupportedLanguages, setPreferredLanguage } from '../../services/api'
 import { useThemePicker, type Theme } from '../../context/ThemeContext';
 import { notify } from '../../utils/notify';
 import InstallAppCard from '../../components/InstallAppCard';
+import { areSoundsOn, onSoundsChange, setSoundsOn, tap } from '../../utils/feedback';
 
 /**
  * Preferences and sign-out, split out of the profile screen when the wheel
@@ -24,7 +24,11 @@ import InstallAppCard from '../../components/InstallAppCard';
  */
 export default function SettingsScreen() {
   const { role, data } = useContext(DataContext);
-  const { logout } = useAuth();
+  const { logout, accountType } = useAuth();
+  const isFamily = accountType === 'FAMILY';
+  const isFamilyKid = isFamily && role === 'STUDENT';
+  const [soundsOn, setSoundsOnState] = useState(areSoundsOn());
+  useEffect(() => onSoundsChange(setSoundsOnState), []);
   const { theme: T, paletteId, palettes, setPaletteId } = useThemePicker();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(T), [T]);
@@ -63,6 +67,34 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
+      {isFamily && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Sounds</Text>
+          <View style={styles.card}>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Sounds for quests, rewards and levels</Text>
+              <Switch
+                value={soundsOn}
+                onValueChange={(on) => { void setSoundsOn(on); if (on) tap(); }}
+                trackColor={{ true: T.brand, false: T.line }}
+                accessibilityLabel="Sounds"
+                testID="sounds-switch"
+              />
+            </View>
+          </View>
+        </View>
+      )}
+
+      {isFamilyKid ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Theme</Text>
+          <View style={styles.card}>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Unlock and pick colours in your Profile as you level up.</Text>
+            </View>
+          </View>
+        </View>
+      ) : (
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Theme</Text>
         <TouchableOpacity style={styles.card} onPress={() => setThemePickerOpen(true)}>
@@ -78,7 +110,9 @@ export default function SettingsScreen() {
         </TouchableOpacity>
       </View>
 
-      {role === 'PARENT' && (
+      )}
+
+      {role === 'PARENT' && !isFamily && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Language</Text>
           <TouchableOpacity style={styles.card} onPress={() => setLanguagePickerOpen(true)} disabled={savingLanguage}>
