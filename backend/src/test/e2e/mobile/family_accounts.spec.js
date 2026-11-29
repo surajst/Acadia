@@ -4,25 +4,31 @@ const { test, expect } = require('./fixtures');
  * Family accounts: a parent using ACADIA with no school.
  *
  * One walk through what a family actually does, in order: sign up, add a child,
- * set a quest and a reward, hand the phone to the child, the child claims the
- * quest, the phone comes back with the parent PIN (after one wrong try), the
- * parent approves it -- and finally the child signs in on their own with a
- * username and PIN. Each step needs the one before, so it is one test.
+ * set a quest and stock the store, hand the phone to the child, the child says
+ * a quest is done and makes a wish, the phone comes back with the parent PIN
+ * (after one wrong try), the parent approves the quest and prices the wish --
+ * and finally the child signs in alone and buys something. Each step needs the
+ * one before, so it is one test.
  */
 test.describe('Family accounts', () => {
   test.use({ baseURL: 'http://localhost:8081' });
-  test.setTimeout(180000);
+  test.setTimeout(240000);
 
   const stamp = Date.now().toString(36);
   const parentEmail = `family-${stamp}@example.com`;
   const childUsername = `aarav${stamp}`;
 
-  async function signedIn(page) {
+  async function settle(page) {
     await page.waitForLoadState('networkidle');
-    await expect(page.getByPlaceholder('Password')).toHaveCount(0, { timeout: 30000 });
   }
 
-  test('sign up, add a child, share the phone, and the child signs in alone', async ({ page }) => {
+  /** Celebrations cover the screen for a few seconds; tap them away. */
+  async function dismissCelebration(page) {
+    const c = page.getByTestId('celebration');
+    if (await c.isVisible().catch(() => false)) await c.click();
+  }
+
+  test('sign up, add a child, share the phone, use the store, and the child signs in alone', async ({ page }) => {
     // ── Sign up ──────────────────────────────────────────────────────────────
     await page.goto('/');
     await page.getByText('Create a family account').click();
@@ -31,83 +37,119 @@ test.describe('Family accounts', () => {
     await page.getByPlaceholder('At least 8 characters').fill('correct-horse');
     await page.getByPlaceholder('4-digit PIN').fill('4321');
 
-    // Consent is required, and says so.
     await page.getByText('Create account', { exact: true }).click();
     await expect(page.getByText('Please confirm you are the parent or guardian.')).toBeVisible();
 
     await page.getByTestId('family-consent').click();
     await page.getByText('Create account', { exact: true }).click();
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await expect(page.getByText('Add your first child')).toBeVisible({ timeout: 30000 });
 
     // ── Add a child ──────────────────────────────────────────────────────────
     await page.goto('/family');
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await page.getByText('+ Add a child').click();
     await page.getByPlaceholder('First name').fill('Aarav');
     await page.getByPlaceholder('Class (optional), e.g. Class 6').fill('Class 6');
     await page.getByPlaceholder('Username, e.g. aarav.k').fill(childUsername);
     await page.getByPlaceholder('PIN (4-6 digits)').fill('2468');
     await page.getByText('Add child', { exact: true }).click();
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await expect(page.getByTestId('family-child-Aarav')).toBeVisible();
-    await expect(page.getByText(`@${childUsername}`, { exact: false })).toBeVisible();
 
-    // ── Set a quest and a reward ─────────────────────────────────────────────
+    // ── A quest, and something in the store ──────────────────────────────────
     await page.goto('/home-tasks');
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await page.getByPlaceholder('e.g. Read for 20 minutes').fill('Read for 20 minutes');
     await page.getByText('Set quest', { exact: true }).click();
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await expect(page.getByText('Read for 20 minutes')).toBeVisible();
 
-    await page.getByPlaceholder('e.g. Ice cream on Sunday').fill('Ice cream on Sunday');
-    await page.getByText('Add reward', { exact: true }).click();
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Ice cream on Sunday')).toBeVisible();
+    await page.goto('/store');
+    await settle(page);
+    await page.getByPlaceholder('e.g. Ice cream trip').fill('Ice cream trip');
+    await page.getByLabel('Price in XP').fill('30');
+    await page.getByText('Add to store', { exact: true }).last().click();
+    await settle(page);
+    await expect(page.getByText('Ice cream trip')).toBeVisible();
+
+    // The parent's home now shows the child with a level.
+    await page.goto('/');
+    await settle(page);
+    await expect(page.getByTestId('child-card-Aarav')).toBeVisible({ timeout: 30000 });
 
     // ── Hand the phone to the child ──────────────────────────────────────────
     await page.goto('/family');
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await page.getByText('Hand the phone to Aarav').click();
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Set by your family', { exact: false })).toBeVisible({ timeout: 30000 });
+    await settle(page);
+    await expect(page.getByText('Read for 20 minutes')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('kid-streak')).toBeVisible();
+    await dismissCelebration(page);
 
     // The child cannot open the parent's screens by address.
     await page.goto('/family');
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     expect(await page.evaluate(() => window.location.pathname)).toBe('/');
 
-    // The child marks the quest done.
-    await page.getByText('Claim', { exact: true }).click();
-    await page.waitForLoadState('networkidle');
+    // The child says the quest is done.
+    await page.getByText('I did it!', { exact: true }).click();
+    await settle(page);
+    await expect(page.getByText('Waiting for your parent to check', { exact: false })).toBeVisible();
+
+    // And makes a wish.
+    await page.goto('/store');
+    await settle(page);
+    await page.getByPlaceholder('What would you like? e.g. A new football').fill('Puppy stickers');
+    await page.getByText('💭 Send wish').click();
+    await settle(page);
+    await expect(page.getByText('Puppy stickers -- waiting for a price')).toBeVisible();
 
     // ── The phone comes back, with the parent PIN ────────────────────────────
     await page.goto('/switch-parent');
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await page.getByTestId('parent-pin').fill('9999');
     await expect(page.getByText("That PIN isn't right.")).toBeVisible();
-    // A wrong PIN must not sign the child out.
     await expect(page.getByTestId('parent-pin')).toBeVisible();
 
     await page.getByTestId('parent-pin').fill('4321');
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByText('1 thing waiting for you')).toBeVisible({ timeout: 30000 });
+    await settle(page);
+    await expect(page.getByText('✅ 1 to approve')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText('💭 1 wish to price')).toBeVisible();
 
-    // ── The parent approves ──────────────────────────────────────────────────
+    // ── The parent approves the quest and prices the wish ────────────────────
     await page.goto('/home-tasks');
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await page.getByText('Approve', { exact: true }).click();
-    await page.waitForLoadState('networkidle');
+    await settle(page);
     await expect(page.getByText('Approved · 50 XP')).toBeVisible();
 
-    // ── The child signs in on their own device ──────────────────────────────
+    await page.goto('/store');
+    await settle(page);
+    const wish = page.getByTestId('wish-Puppy stickers');
+    await wish.getByLabel('Price for Puppy stickers').fill('40');
+    await wish.getByText('Add to store', { exact: true }).click();
+    await settle(page);
+    await expect(page.getByTestId('wish-Puppy stickers')).toHaveCount(0);
+
+    // ── The child signs in alone and buys something ─────────────────────────
     await page.evaluate(() => window.localStorage.clear());
     await page.goto('/');
     await page.getByPlaceholder('Email / Username').fill(childUsername);
     await page.getByPlaceholder('Password').fill('2468');
     await page.getByText('Log In').click();
-    await signedIn(page);
-    await expect(page.getByText('Aarav', { exact: false }).first()).toBeVisible();
+    await settle(page);
+    await expect(page.getByTestId('kid-streak')).toBeVisible({ timeout: 30000 });
+    await dismissCelebration(page);
+
+    await page.goto('/store');
+    await settle(page);
+    await expect(page.getByText('🪙 50 XP')).toBeVisible();
+    // The home screen's store preview is still mounted under the store screen.
+    await page.getByLabel(/Ice cream trip, 30 XP/).last().click();
+    await page.getByText('Buy for 30 XP').click();
+    await settle(page);
+    await expect(page.getByTestId('celebration')).toBeVisible();
+    await expect(page.getByText('You got Ice cream trip!')).toBeVisible();
   });
 });

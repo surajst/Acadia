@@ -359,3 +359,49 @@ export function assignParentQuest(body: { studentId: string; title: string; xpRe
 export function approveParentQuest(questId: string): Promise<unknown>;
 export function addParentReward(body: { studentId: string; title: string; xpCost: number }): Promise<unknown>;
 export function decideParentReward(rewardId: string, action: 'approve' | 'hold' | 'deliver'): Promise<unknown>;
+
+// ─── Family store and progress ──────────────────────────────────────────────
+
+export interface StoreItem {
+  id: string; title: string; emoji: string; xpCost: number; status: string;
+  repeatable: boolean; requestedByChild: boolean; affordable: boolean; needed: number; progress?: number;
+}
+export interface LevelInfo { level: number; lifetimeXp: number; progress: number; intoLevel: number; toNext: number; perLevel: number }
+export interface StreakInfo { current: number; best: number; activeToday: boolean; lastSeven: boolean[]; newToday?: boolean }
+export interface AchievementBadge { key: string; emoji: string; title: string; how: string; progress: number; target: number; unlocked: boolean }
+export interface KidChild { id: string; firstName: string; lastName?: string; gradeName?: string | null; avatar: string; avatarKey: string }
+export interface KidQuest { id: string; title: string; xp: number; status: string }
+export interface KidHome {
+  child: KidChild; level: LevelInfo; balance: number; streak: StreakInfo;
+  openQuests: KidQuest[]; waitingQuests: KidQuest[]; store: StoreItem[]; claimed: StoreItem[];
+  wishCount: number; goal: StoreItem | null;
+  badges: { unlocked: number; total: number; keys: string[]; recent: AchievementBadge[]; next: AchievementBadge | null };
+}
+export interface KidProfile {
+  child: KidChild; level: LevelInfo; balance: number; streak: StreakInfo;
+  stats: { questsDone: number; xpEarned: number; rewardsClaimed: number; wishesMade: number; activeDays: number };
+  badges: AchievementBadge[];
+  calendar: { date: string; day: number; active: boolean; xp: number; future: boolean; today: boolean }[];
+  week: { date: string; label: string; xp: number }[];
+  avatars: { key: string; emoji: string; label: string; unlockLevel: number; unlocked: boolean }[];
+  goal: StoreItem | null;
+}
+export interface StorePage {
+  child: KidChild; balance: number; goalId: string | null;
+  items: StoreItem[]; wishes: StoreItem[]; claimed: StoreItem[]; given: StoreItem[]; declined: StoreItem[];
+}
+
+export function getKidHome(): Promise<KidHome>;
+export function getKidProfile(): Promise<KidProfile>;
+export function setKidAvatar(key: string): Promise<unknown>;
+export function setKidGoal(rewardId: string | null): Promise<unknown>;
+export function getKidStore(): Promise<StorePage>;
+export function addKidWish(body: { title: string; emoji?: string }): Promise<StoreItem>;
+export function buyStoreItem(id: string): Promise<{ item: StoreItem; balance: number }>;
+export function getFamilyStore(studentId: string): Promise<StorePage>;
+export function addFamilyStoreItem(body: { studentId?: string | null; title: string; emoji?: string; xpCost: number; repeatable?: boolean }): Promise<{ added: number }>;
+export function priceWish(id: string, xpCost: number, repeatable?: boolean): Promise<unknown>;
+export function declineWish(id: string): Promise<unknown>;
+export function archiveStoreItem(id: string): Promise<unknown>;
+export function markStoreItemGiven(id: string): Promise<unknown>;
+export function getChildProfile(id: string): Promise<KidProfile>;

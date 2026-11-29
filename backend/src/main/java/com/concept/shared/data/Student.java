@@ -76,6 +76,14 @@ public class Student extends BaseTenantEntity {
     @jakarta.persistence.Column(name = "photo_consent", nullable = false)
     private boolean photoConsent = false;
 
+    /** A family child's chosen avatar, one of FamilyEngagementService's keys. */
+    @jakarta.persistence.Column(name = "avatar_key", length = 40)
+    private String avatarKey;
+
+    /** The store item (a parent_rewards id) a family child is saving for. */
+    @jakarta.persistence.Column(name = "goal_reward_id")
+    private UUID goalRewardId;
+
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
 
@@ -133,4 +141,9 @@ public class Student extends BaseTenantEntity {
 
     public String getEmergencyContactPhone() { return emergencyContactPhone; }
     public void setEmergencyContactPhone(String emergencyContactPhone) { this.emergencyContactPhone = emergencyContactPhone; }
+
+    public String getAvatarKey() { return avatarKey; }
+    public void setAvatarKey(String avatarKey) { this.avatarKey = avatarKey; }
+    public UUID getGoalRewardId() { return goalRewardId; }
+    public void setGoalRewardId(UUID goalRewardId) { this.goalRewardId = goalRewardId; }
 }

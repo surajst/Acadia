@@ -1,10 +1,14 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, TextInput } from 'react-native';
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, TextInput, RefreshControl } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useAuth } from '@/context/AuthContext';
 import { DataContext } from './_layout';
-import { getUserProfile, type UserProfile, type UserRole } from '../../services/api';
+import { getFamilyChildren, getKidProfile, getUserProfile, type KidProfile, type UserProfile, type UserRole } from '../../services/api';
+import KidProfileView from '../../components/family/KidProfileView';
+import { Card, SectionTitle } from '../../components/family/Bits';
+import { Bouncy } from '../../components/fun/Motion';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 import { useProfilePhoto } from '../../context/ProfilePhotoContext';
 import Avatar from '../../components/ui/Avatar';
@@ -14,9 +18,68 @@ function isUserRole(value: string | null): value is UserRole {
   return value === 'STUDENT' || value === 'PARENT' || value === 'TEACHER';
 }
 
+/**
+ * A family child gets their game profile (badges, streak calendar, avatars,
+ * themes, goal); everyone else gets the account profile below, which a family
+ * parent sees with their children listed under it.
+ */
 export default function ProfileScreen() {
+  const { accountType, userRole } = useAuth();
+  if (accountType === 'FAMILY' && userRole === 'STUDENT') {
+    return <FamilyKidProfileScreen />;
+  }
+  return <AccountProfileScreen />;
+}
+
+function FamilyKidProfileScreen() {
+  const T = useTheme();
+  const [profile, setProfile] = useState<KidProfile | null>(null);
+  const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const load = useCallback(() => getKidProfile()
+    .then((p) => { setError(''); setProfile(p); })
+    .catch(() => setError('Could not load your profile. Pull down to try again.')), []);
+  useEffect(() => { void load(); }, [load]);
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={T.brand} />}>
+      {error ? <Text style={{ color: T.text3 }}>{error}</Text> : null}
+      {!profile && !error ? <ActivityIndicator color={T.brand} style={{ marginTop: 40 }} /> : null}
+      {profile ? <KidProfileView profile={profile} editable onChanged={load} /> : null}
+    </ScrollView>
+  );
+}
+
+/** A family parent's children, under their account details. */
+function FamilyChildrenSummary() {
+  const T = useTheme();
+  const router = useRouter();
+  const [kids, setKids] = useState<any[] | null>(null);
+  useEffect(() => { getFamilyChildren().then(setKids).catch(() => setKids([])); }, []);
+  if (!kids || kids.length === 0) return null;
+  return (
+    <View style={{ marginHorizontal: 16, marginBottom: 24, gap: 10 }}>
+      <SectionTitle title="Your family" action="Manage" onAction={() => router.push('/family' as never)} />
+      {kids.map((c) => (
+        <Bouncy key={c.id} onPress={() => router.push(`/child-progress?id=${c.id}` as never)} accessibilityLabel={`${c.firstName}'s progress`}>
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text style={{ fontSize: 30 }}>{c.avatar}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: T.text }}>{c.firstName}</Text>
+              <Text style={{ fontSize: 13, color: T.text3 }}>Level {c.level?.level ?? 1} · 🔥 {c.streak ?? 0} · {c.questsDone ?? 0} quests done</Text>
+            </View>
+            <Text style={{ fontSize: 24, color: T.text3 }}>›</Text>
+          </Card>
+        </Bouncy>
+      ))}
+    </View>
+  );
+}
+
+function AccountProfileScreen() {
   const { role, data } = useContext(DataContext);
-  const { firstName: authFirstName, lastName: authLastName } = useAuth();
+  const { firstName: authFirstName, lastName: authLastName, accountType } = useAuth();
+  const isFamilyParent = accountType === 'FAMILY' && role === 'PARENT';
   const T = useTheme();
   const { photoUri, isBusy, pickAndUpload, removePhoto } = useProfilePhoto();
   const styles = useMemo(() => makeStyles(T), [T]);
@@ -218,6 +281,7 @@ export default function ProfileScreen() {
       </View>
 
       <View style={{ height: 40 }} />
+      {isFamilyParent ? <FamilyChildrenSummary /> : null}
     </ScrollView>
   );
 }

@@ -168,7 +168,9 @@ public class StudentService {
         int totalXp = metrics.getSchoolXp() != null ? metrics.getSchoolXp() : 0;
         // In a family every XP comes from the parent's quests; see ParentService.
         if (family) {
-            totalXp += metrics.getParentXp() != null ? metrics.getParentXp() : 0;
+            // XP earned, not XP left: spending in the store must not lower a level.
+            totalXp = parentQuestRepository.findByStudentIdAndStatus(studentId, "APPROVED").stream()
+                    .mapToInt(q -> q.getXpBounty() == null ? 0 : q.getXpBounty()).sum();
         }
         int scholarLevel = (totalXp / 500) + 1;
         int levelProgress = (totalXp % 500) * 100 / 500;

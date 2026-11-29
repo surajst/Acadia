@@ -58,6 +58,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/onboard/**").permitAll() // public self-serve school signup
                         .requestMatchers("/api/family/signup").permitAll() // public family sign-up (rate-limited)
                         .requestMatchers("/api/family/parent-session").hasRole("STUDENT") // a child hands the phone back, with the parent's PIN
+                        .requestMatchers("/api/family/kid/**").hasRole("STUDENT") // a family child's home, store and profile
                         .requestMatchers("/api/family/**").hasRole("PARENT")
                         .requestMatchers("/api/principal/**").hasAnyRole("ADMIN", "PRINCIPAL") // read-only oversight
                         .requestMatchers("/api/teacher/timetable/seed").hasRole("ADMIN") // DEV ONLY seed - ADMIN only

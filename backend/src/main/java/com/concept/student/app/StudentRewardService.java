@@ -150,6 +150,13 @@ public class StudentRewardService {
         if (reward.getStudent() == null || !reward.getStudent().getId().equals(student.getId())) {
             throw new IllegalArgumentException("Not authorized for this reward");
         }
+        // A reward already claimed or handed over could otherwise be "bought"
+        // again, charging the XP twice; a family wish has no price yet, and a
+        // declined or archived item is out of the store.
+        if (java.util.Set.of("CLAIMED_AWAITING_DELIVERY", "DELIVERED", "WISH", "DECLINED", "ARCHIVED")
+                .contains(reward.getStatus())) {
+            return RedeemOutcome.UNAVAILABLE;
+        }
 
         StudentMetric metric = studentMetricRepository.findByStudentId(student.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No student metrics found"));

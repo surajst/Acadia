@@ -999,3 +999,24 @@ export const decideParentReward = async (rewardId, action) => {
   const response = await api.post(`${PARENT_URL}/rewards/${rewardId}/${action}`);
   return response.data;
 };
+
+// ─── Family store, streaks, badges, avatars, goals ──────────────────────────
+
+export const getKidHome = async () => (await api.get(`${FAMILY_URL}/kid/home`)).data;
+export const getKidProfile = async () => (await api.get(`${FAMILY_URL}/kid/profile`)).data;
+export const setKidAvatar = async (key) => (await api.put(`${FAMILY_URL}/kid/avatar`, { key })).data;
+export const setKidGoal = async (rewardId) => (await api.put(`${FAMILY_URL}/kid/goal`, { rewardId })).data;
+export const getKidStore = async () => (await api.get(`${FAMILY_URL}/kid/store`)).data;
+export const addKidWish = async ({ title, emoji }) => (await api.post(`${FAMILY_URL}/kid/wishes`, { title, emoji })).data;
+export const buyStoreItem = async (id) => (await api.post(`${FAMILY_URL}/kid/store/${id}/buy`)).data;
+
+export const getFamilyStore = async (studentId) =>
+  (await api.get(`${FAMILY_URL}/store`, { params: { studentId } })).data;
+export const addFamilyStoreItem = async ({ studentId, title, emoji, xpCost, repeatable }) =>
+  (await api.post(`${FAMILY_URL}/store`, { studentId, title, emoji, xpCost, repeatable })).data;
+export const priceWish = async (id, xpCost, repeatable) =>
+  (await api.post(`${FAMILY_URL}/store/${id}/price`, { xpCost, repeatable })).data;
+export const declineWish = async (id) => (await api.post(`${FAMILY_URL}/store/${id}/decline`)).data;
+export const archiveStoreItem = async (id) => (await api.post(`${FAMILY_URL}/store/${id}/archive`)).data;
+export const markStoreItemGiven = async (id) => (await api.post(`${FAMILY_URL}/store/${id}/given`)).data;
+export const getChildProfile = async (id) => (await api.get(`${FAMILY_URL}/children/${id}/profile`)).data;

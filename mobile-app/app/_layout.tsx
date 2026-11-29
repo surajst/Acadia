@@ -17,6 +17,7 @@ import DocumentTitle from '../components/DocumentTitle';
 import { ThemeProvider as AppThemeProvider } from '@/context/ThemeContext';
 import { ProfilePhotoProvider } from '@/context/ProfilePhotoContext';
 import NoticeHost from '@/components/ui/NoticeHost';
+import CelebrationHost from '@/components/fun/Celebration';
 import T from '../constants/theme';
 import LoginScreen from './index';
 import { isStandalone, startPwa } from '@/utils/pwa';
@@ -73,6 +74,8 @@ export default function RootLayout() {
               when a failed save navigates away.
             */}
             <NoticeHost />
+            {/* Confetti and the level-up card, above everything (family screens). */}
+            <CelebrationHost />
           </ProfilePhotoProvider>
         </AuthProvider>
       </AppThemeProvider>

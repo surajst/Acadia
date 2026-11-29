@@ -82,14 +82,16 @@ const DRIVER: WheelOption[] = [];
 // or school news exist for them, so none of those spokes are offered -- a spoke
 // that can only ever say "nothing here" is worse than no spoke.
 const FAMILY_PARENT: WheelOption[] = [
-  { key: 'children', label: 'Children',   route: '/family',     icon: { ios: 'person.2',  android: 'family_restroom', web: 'family_restroom' } },
-  { key: 'tasks',    label: 'Home tasks', route: '/home-tasks', icon: { ios: 'checklist', android: 'task_alt',        web: 'task_alt' } },
+  { key: 'children', label: 'Children', route: '/family',     icon: { ios: 'person.2',  android: 'family_restroom', web: 'family_restroom' } },
+  { key: 'tasks',    label: 'Quests',   route: '/home-tasks', icon: { ios: 'checklist', android: 'task_alt',        web: 'task_alt' } },
+  { key: 'store',    label: 'Store',    route: '/store',      icon: { ios: 'gift',      android: 'redeem',          web: 'redeem' } },
 ];
 
 const FAMILY_STUDENT: WheelOption[] = [
-  { key: 'quests',  label: 'Quests',  route: '/quests',        icon: { ios: 'star', android: 'star',   web: 'star' } },
-  { key: 'rewards', label: 'Rewards', route: '/marketplace',   icon: { ios: 'gift', android: 'redeem', web: 'redeem' } },
-  { key: 'parent',  label: 'Parent',  route: '/switch-parent', icon: { ios: 'lock', android: 'lock',   web: 'lock' } },
+  { key: 'quests',  label: 'Quests',  route: '/quests',        icon: { ios: 'star',   android: 'star',   web: 'star' } },
+  { key: 'store',   label: 'Store',   route: '/store',         icon: { ios: 'gift',   android: 'redeem', web: 'redeem' } },
+  { key: 'me',      label: 'Badges',  route: '/profile',       icon: { ios: 'rosette', android: 'workspace_premium', web: 'workspace_premium' } },
+  { key: 'parent',  label: 'Parent',  route: '/switch-parent', icon: { ios: 'lock',   android: 'lock',   web: 'lock' } },
 ];
 
 const BY_ROLE: Record<string, WheelOption[]> = {

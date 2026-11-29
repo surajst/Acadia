@@ -203,7 +203,9 @@ public class ParentService {
         // A family has no school XP: everything a child earns comes from the
         // parent's quests, so the level has to count that or it never moves.
         if (family) {
-            totalXp += studentMetrics.getParentXp() != null ? studentMetrics.getParentXp() : 0;
+            // XP earned, not XP left: spending in the store must not lower a level.
+            totalXp = parentQuestRepository.findByStudentIdAndStatus(studentId, "APPROVED").stream()
+                    .mapToInt(q -> q.getXpBounty() == null ? 0 : q.getXpBounty()).sum();
         }
         int scholarLevel = (totalXp / 500) + 1;
         int levelProgress = (totalXp % 500) * 100 / 500;
@@ -508,6 +510,7 @@ public class ParentService {
         quest.setTaskDescription(taskDesc);
         quest.setXpBounty(dto.getXpReward());
         quest.setStatus("PENDING");
+        quest.setCreatedAt(java.time.Instant.now());
         quest.setStudent(student);
         quest.setParent(parent);
         quest.setTenantId(student.getTenantId());
@@ -589,6 +592,7 @@ public class ParentService {
         quest.setTaskDescription(taskDescription);
         quest.setXpBounty(xpBounty);
         quest.setStatus("PENDING");
+        quest.setCreatedAt(java.time.Instant.now());
         quest.setTenantId(parent.getTenantId());
         quest.setAcademicYearId(parent.getAcademicYearId());
         parentQuestRepository.saveAndFlush(quest);
@@ -609,6 +613,7 @@ public class ParentService {
         reward.setRewardTitle(rewardTitle);
         reward.setXpCost(xpCost);
         reward.setStatus("AVAILABLE");
+        reward.setCreatedAt(java.time.Instant.now());
         reward.setTenantId(student.getTenantId());
         reward.setAcademicYearId(student.getAcademicYearId());
         parentRewardRepository.saveAndFlush(reward);
@@ -644,6 +649,8 @@ public class ParentService {
         // Keep the loaded entity in step with the row, so a later flush of it
         // does not write the old status back.
         quest.setStatus("APPROVED");
+        quest.setApprovedAt(java.time.Instant.now());
+        parentQuestRepository.save(quest);
 
         Student student = quest.getStudent();
         StudentMetric metric = studentMetricRepository.findByStudentId(student.getId()).orElse(null);

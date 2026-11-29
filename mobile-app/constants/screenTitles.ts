@@ -56,6 +56,8 @@ export const SCREEN_TITLES = {
   family: 'Children',
   'home-tasks': 'Home tasks',
   'switch-parent': 'Switch to parent',
+  store: 'Store',
+  'child-progress': 'Progress',
 } as const;
 
 export type ScreenName = keyof typeof SCREEN_TITLES;
