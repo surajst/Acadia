@@ -231,6 +231,9 @@ export default function TabLayout() {
         <Stack.Screen name="videos" options={{ title: SCREEN_TITLES.videos }} />
         <Stack.Screen name="gallery" options={{ title: SCREEN_TITLES.gallery }} />
         <Stack.Screen name="settings" options={{ title: SCREEN_TITLES.settings }} />
+        <Stack.Screen name="family" options={{ title: SCREEN_TITLES.family }} />
+        <Stack.Screen name="home-tasks" options={{ title: SCREEN_TITLES['home-tasks'] }} />
+        <Stack.Screen name="switch-parent" options={{ title: SCREEN_TITLES['switch-parent'] }} />
       </Stack>
     </DataContext.Provider>
   );

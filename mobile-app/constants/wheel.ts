@@ -78,9 +78,36 @@ const TEACHER: WheelOption[] = [
 // below the wheel: it is a stateful toggle, not a place to go.
 const DRIVER: WheelOption[] = [];
 
+// Family accounts (no school). No attendance, fees, timetable, bus, teachers
+// or school news exist for them, so none of those spokes are offered -- a spoke
+// that can only ever say "nothing here" is worse than no spoke.
+const FAMILY_PARENT: WheelOption[] = [
+  { key: 'children', label: 'Children',   route: '/family',     icon: { ios: 'person.2',  android: 'family_restroom', web: 'family_restroom' } },
+  { key: 'tasks',    label: 'Home tasks', route: '/home-tasks', icon: { ios: 'checklist', android: 'task_alt',        web: 'task_alt' } },
+];
+
+const FAMILY_STUDENT: WheelOption[] = [
+  { key: 'quests',  label: 'Quests',  route: '/quests',        icon: { ios: 'star', android: 'star',   web: 'star' } },
+  { key: 'rewards', label: 'Rewards', route: '/marketplace',   icon: { ios: 'gift', android: 'redeem', web: 'redeem' } },
+  { key: 'parent',  label: 'Parent',  route: '/switch-parent', icon: { ios: 'lock', android: 'lock',   web: 'lock' } },
+];
+
 const BY_ROLE: Record<string, WheelOption[]> = {
-  STUDENT, PARENT, TEACHER, DRIVER,
+  STUDENT, PARENT, TEACHER, DRIVER, FAMILY_PARENT, FAMILY_STUDENT,
 };
+
+/**
+ * The key the wheel and the route guard are looked up by: the role, except on a
+ * family account, where a parent and a child see a family's screens rather than
+ * a school's. Everything that decides "which screens" goes through this.
+ */
+export function wheelRole(role: string | null | undefined, accountType: string | null | undefined): string | null {
+  if (!role) return null;
+  if (accountType === 'FAMILY' && (role === 'PARENT' || role === 'STUDENT')) {
+    return `FAMILY_${role}`;
+  }
+  return role;
+}
 
 /**
  * The rim for a role, already padded to {@link MIN_ORBIT}.

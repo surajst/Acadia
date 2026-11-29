@@ -42,7 +42,16 @@ export default function ParentDashboard({
   const children: any[] = Array.isArray(data.children) ? data.children : [];
   const awards: any[] = Array.isArray(data.awards) ? data.awards : [];
   const fees = data.fees;
-  const attendance = data.attendanceStatus;
+  // A family account has no school register, so "not marked today" would be
+  // a statement about a school that does not exist.
+  const family = data.family === true;
+  const attendance = family ? null : data.attendanceStatus;
+  const quests: any[] = Array.isArray(data.parentQuests) ? data.parentQuests : [];
+  const rewards: any[] = Array.isArray(data.parentRewards) ? data.parentRewards : [];
+  const waiting = family
+    ? quests.filter((q) => q.status === 'COMPLETED_AWAITING_APPROVAL' || q.status === 'AWAITING_APPROVAL').length
+      + rewards.filter((r) => r.status === 'CLAIMED_AWAITING_DELIVERY').length
+    : 0;
 
   const overdue = (fees?.overdueCount ?? 0) > 0;
   const owes = fees && !fees.settled && (fees.totalDue ?? 0) > 0;
@@ -84,6 +93,30 @@ export default function ParentDashboard({
               );
             })}
           </ScrollView>
+        )}
+
+        {family && children.length === 0 && (
+          <View style={s.section}>
+            <SectionLabel label="GET STARTED" />
+            <QuestCard
+              title="Add your first child"
+              subtitle="Give them a username and PIN, then set quests and rewards."
+              cta="Add"
+              onPress={() => router.push('/family' as never)}
+            />
+          </View>
+        )}
+
+        {family && waiting > 0 && (
+          <View style={s.section}>
+            <SectionLabel label="TODAY" />
+            <QuestCard
+              title={`${waiting} thing${waiting > 1 ? 's' : ''} waiting for you`}
+              subtitle="Quests to approve and rewards to hand over."
+              cta="Open"
+              onPress={() => router.push('/home-tasks' as never)}
+            />
+          </View>
         )}
 
         {(owes || attendance) && (

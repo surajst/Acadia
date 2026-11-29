@@ -3,6 +3,7 @@ import { setSessionExpiredHandler } from '../services/api';
 import {
   createContext,
   PropsWithChildren,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -16,9 +17,23 @@ type AuthContextValue = {
   lastName: string | null;
   schoolName: string | null;
   academicYearName: string | null;
+  /** 'SCHOOL' or 'FAMILY'. Null on sessions saved before families existed, which are all schools. */
+  accountType: string | null;
   isLoading: boolean;
-  login: (token: string, role: string, firstName: string, lastName: string, schoolName?: string | null, academicYearName?: string | null) => Promise<void>;
+  login: (token: string, role: string, firstName: string, lastName: string, schoolName?: string | null, academicYearName?: string | null, accountType?: string | null) => Promise<void>;
+  /** Starts a session from the body the server sends on sign-in, sign-up or a profile switch. */
+  startSession: (payload: SessionPayload) => Promise<void>;
   logout: () => Promise<void>;
+};
+
+export type SessionPayload = {
+  token: string;
+  role: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  schoolName?: string | null;
+  academicYearName?: string | null;
+  accountType?: string | null;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -30,6 +45,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [lastName, setLastName] = useState<string | null>(null);
   const [schoolName, setSchoolName] = useState<string | null>(null);
   const [academicYearName, setAcademicYearName] = useState<string | null>(null);
+  const [accountType, setAccountType] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -37,13 +53,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     const restoreSession = async () => {
       try {
-        const [storedToken, storedRole, storedFirstName, storedLastName, storedSchoolName, storedAcademicYearName] = await Promise.all([
+        const [storedToken, storedRole, storedFirstName, storedLastName, storedSchoolName, storedAcademicYearName, storedAccountType] = await Promise.all([
           AsyncStorage.getItem('userToken'),
           AsyncStorage.getItem('userRole'),
           AsyncStorage.getItem('firstName'),
           AsyncStorage.getItem('lastName'),
           AsyncStorage.getItem('schoolName'),
           AsyncStorage.getItem('academicYearName'),
+          AsyncStorage.getItem('accountType'),
         ]);
 
         if (isMounted) {
@@ -53,6 +70,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           setLastName(storedLastName);
           setSchoolName(storedSchoolName);
           setAcademicYearName(storedAcademicYearName);
+          setAccountType(storedAccountType || null);
         }
       } catch (error) {
         console.error('Unable to restore the authentication session:', error);
@@ -70,8 +88,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     };
   }, []);
 
-  const login = async (token: string, role: string, firstName: string, lastName: string, schoolName?: string | null, academicYearName?: string | null) => {
+  // Stable (only state setters and storage inside), so startSession can depend on it.
+  const login = useCallback(async (token: string, role: string, firstName: string, lastName: string, schoolName?: string | null, academicYearName?: string | null, accountType?: string | null) => {
     await AsyncStorage.multiSet([
+      ['accountType', accountType ?? 'SCHOOL'],
       ['userToken', token],
       ['userRole', role],
       ['firstName', firstName],
@@ -85,7 +105,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setLastName(lastName);
     setSchoolName(schoolName ?? null);
     setAcademicYearName(academicYearName ?? null);
-  };
+    setAccountType(accountType ?? 'SCHOOL');
+  }, []);
+
+  const startSession = useCallback((p: SessionPayload) =>
+    login(p.token, p.role, p.firstName ?? '', p.lastName ?? '', p.schoolName ?? null, p.academicYearName ?? null, p.accountType ?? 'SCHOOL'),
+  [login]);
 
   const logout = async () => {
     setUserToken(null);
@@ -94,6 +119,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setLastName(null);
     setSchoolName(null);
     setAcademicYearName(null);
+    setAccountType(null);
     await AsyncStorage.clear();
   };
 
@@ -121,11 +147,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
       lastName,
       schoolName,
       academicYearName,
+      accountType,
       isLoading,
       login,
+      startSession,
       logout,
     }),
-    [userToken, userRole, firstName, lastName, schoolName, academicYearName, isLoading],
+    [userToken, userRole, firstName, lastName, schoolName, academicYearName, accountType, isLoading, login, startSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

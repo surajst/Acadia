@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/components/useColorScheme';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { canOpen, ROLE_HOME } from '../constants/routeAccess';
+import { wheelRole } from '../constants/wheel';
 import { SCREEN_TITLES } from '../constants/screenTitles';
 import DocumentTitle from '../components/DocumentTitle';
 // Aliased: expo-router also exports a `ThemeProvider` (light/dark nav chrome,
@@ -115,7 +116,10 @@ function RootLayoutGate({ fontsLoaded }: RootLayoutGateProps) {
     return <LoginScreen />;
   }
 
-  return <ProtectedStack />;
+  // Keyed on the token so that switching profile on a family phone (parent to
+  // child and back) starts the signed-in app afresh: the previous person's
+  // dashboard data, screen stack and child selection must not carry over.
+  return <ProtectedStack key={userToken} />;
 }
 
 /**
@@ -134,10 +138,10 @@ function RootLayoutGate({ fontsLoaded }: RootLayoutGateProps) {
  * map, so the rule is one list rather than a check scattered across screens.
  */
 function RouteGuard({ children }: { children: React.ReactNode }) {
-  const { userRole } = useAuth();
+  const { userRole, accountType } = useAuth();
   const pathname = usePathname();
 
-  if (!canOpen(userRole, pathname)) {
+  if (!canOpen(wheelRole(userRole, accountType), pathname)) {
     return <Redirect href={ROLE_HOME as never} />;
   }
   return <>{children}</>;

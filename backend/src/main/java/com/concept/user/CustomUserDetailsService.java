@@ -44,6 +44,11 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .withUsername(user.getEmail())
                 .password(user.getPasswordHash())
                 .roles(user.getRole().name())
+                // Only ever set on family accounts (FamilySignInGuard). The web
+                // form's sign-in refuses a locked account; a token issued before
+                // the lock still works, because the JWT filter does not consult
+                // this flag -- an attacker guessing must not sign the child out.
+                .accountLocked(FamilySignInGuard.minutesLocked(user.getLockedUntil()) > 0)
                 .build();
     }
 }

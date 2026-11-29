@@ -77,7 +77,7 @@ export default function QuestsScreen() {
         <Text style={styles.sectionTitle}>Rewards</Text>
         {role === 'STUDENT' ? (
           <>
-            {(!data.availableParentRewards || data.availableParentRewards.length === 0) && (!data.pendingParentRewards || data.pendingParentRewards.length === 0) ? (
+            {(!data.availableParentRewards || data.availableParentRewards.length === 0) && (!data.pendingParentRewards || data.pendingParentRewards.length === 0) && (!data.claimedParentRewards || data.claimedParentRewards.length === 0) ? (
               <EmptyCard
                 title="Nothing to claim yet"
                 subtitle="Rewards your family offers will show up here."
@@ -91,6 +91,15 @@ export default function QuestsScreen() {
                       <Text style={styles.badgeTextCost}>-{r.xpCost} XP</Text>
                     </View>
                     <Text style={styles.itemSubtitle}>Available to claim!</Text>
+                  </View>
+                ))}
+                {data.claimedParentRewards?.map((r: ParentReward, i: number) => (
+                  <View key={`claimed-${i}`} style={styles.card}>
+                    <View style={styles.cardRow}>
+                      <Text style={styles.itemTitle}>{r.rewardTitle}</Text>
+                      <Text style={styles.badgeTextCost}>-{r.xpCost} XP</Text>
+                    </View>
+                    <Text style={styles.itemSubtitle}>Claimed! Waiting for your parent to give it to you</Text>
                   </View>
                 ))}
                 {data.pendingParentRewards?.map((r: ParentReward, i: number) => (

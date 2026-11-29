@@ -89,6 +89,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 // successes are exactly what needs limiting here.
                 new Rule("signup", "POST", List.of("/api/onboard/create-school"),
                         signupPerHour, Duration.ofHours(1), false),
+                // Same reasoning for families: each success is a new tenant.
+                new Rule("family-signup", "POST", List.of("/api/family/signup"),
+                        signupPerHour, Duration.ofHours(1), false),
+                // Wrong parent PINs from one address. The account itself also
+                // locks after five (FamilyService); this stops one device
+                // cycling through a household's accounts.
+                new Rule("family-pin", "POST", List.of("/api/family/parent-session"),
+                        20, Duration.ofMinutes(15), true),
                 // The availability check is a GET, and the first one here to need
                 // throttling. It has to stay unauthenticated -- nobody has an
                 // account at signup -- and it answers whether a given address

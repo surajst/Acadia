@@ -22,6 +22,7 @@ export interface LoginResponse {
   email?: string;
   schoolName?: string;
   academicYearName?: string;
+  accountType?: 'SCHOOL' | 'FAMILY';
 }
 
 export interface CurriculumTopic {
@@ -323,3 +324,38 @@ export function getGalleryAlbums(): Promise<GalleryAlbum[]>;
 export function getGalleryPhotos(albumId: string): Promise<GalleryPhoto[]>;
 export function removeGalleryPhoto(photoId: string): Promise<{ status: string }>;
 export function uploadGalleryPhoto(albumId: string, picked: { uri: string; mimeType?: string }): Promise<GalleryPhoto>;
+
+// ─── Family accounts ────────────────────────────────────────────────────────
+
+export interface SessionResponse {
+  token: string;
+  role: UserRole;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  schoolName?: string | null;
+  academicYearName?: string | null;
+  accountType?: 'SCHOOL' | 'FAMILY';
+}
+
+export interface FamilyChild {
+  id: string;
+  firstName: string;
+  lastName?: string;
+  gradeName?: string | null;
+  username?: string | null;
+  xp: number;
+}
+
+export function familySignup(body: { fullName: string; email: string; password: string; pin: string; consent: boolean }): Promise<SessionResponse>;
+export function getFamilyChildren(): Promise<FamilyChild[]>;
+export function addFamilyChild(body: { firstName: string; lastName?: string; gradeName?: string; username: string; pin: string }): Promise<FamilyChild>;
+export function updateFamilyChild(id: string, changes: { firstName?: string; lastName?: string; gradeName?: string; pin?: string }): Promise<FamilyChild>;
+export function removeFamilyChild(id: string): Promise<unknown>;
+export function openChildProfile(id: string): Promise<SessionResponse>;
+export function openParentProfile(pin: string): Promise<SessionResponse>;
+export function changeParentPin(currentPassword: string, pin: string): Promise<unknown>;
+export function assignParentQuest(body: { studentId: string; title: string; xpReward: number }): Promise<unknown>;
+export function approveParentQuest(questId: string): Promise<unknown>;
+export function addParentReward(body: { studentId: string; title: string; xpCost: number }): Promise<unknown>;
+export function decideParentReward(rewardId: string, action: 'approve' | 'hold' | 'deliver'): Promise<unknown>;

@@ -41,6 +41,11 @@ public class Tenant {
     @Column(name = "school_type", length = 20)
     private SchoolType schoolType;
 
+    /** School or family; see {@link TenantKind}. Every tenant before families was a school. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_kind", length = 20, nullable = false)
+    private TenantKind kind = TenantKind.SCHOOL;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -86,4 +91,8 @@ public class Tenant {
     public void setSchoolType(SchoolType schoolType) {
         this.schoolType = schoolType;
     }
+
+    public TenantKind getKind() { return kind == null ? TenantKind.SCHOOL : kind; }
+    public void setKind(TenantKind kind) { this.kind = kind; }
+    public boolean isFamily() { return getKind() == TenantKind.FAMILY; }
 }

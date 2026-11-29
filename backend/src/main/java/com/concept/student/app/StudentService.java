@@ -30,6 +30,7 @@ import com.concept.announcement.AnnouncementRepository;
 import com.concept.academics.app.AssessmentService;
 import com.concept.shared.data.ClassSection;
 import com.concept.user.CurrentUserService;
+import com.concept.tenant.TenantRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +58,10 @@ import java.util.stream.Collectors;
 // so controllers are unaffected.
 @Service("studentSliceService")
 public class StudentService {
+
+    /** Field-injected so the constructor stays as it is; tells a family from a school. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private TenantRepository tenantRepository;
 
     private final StudentRepository studentRepository;
     private final StudentMetricRepository studentMetricRepository;
@@ -158,7 +163,13 @@ public class StudentService {
         UUID studentId = student.getId();
 
         StudentMetric metrics = studentMetricRepository.findByStudentId(studentId).orElse(new StudentMetric());
+        boolean family = tenantRepository != null && tenantRepository.findById(student.getTenantId())
+                .map(t -> t.isFamily()).orElse(false);
         int totalXp = metrics.getSchoolXp() != null ? metrics.getSchoolXp() : 0;
+        // In a family every XP comes from the parent's quests; see ParentService.
+        if (family) {
+            totalXp += metrics.getParentXp() != null ? metrics.getParentXp() : 0;
+        }
         int scholarLevel = (totalXp / 500) + 1;
         int levelProgress = (totalXp % 500) * 100 / 500;
         int xpToNextLevel = 500 - (totalXp % 500);
@@ -201,6 +212,11 @@ public class StudentService {
         response.put("pendingParentRewards", pendingParentRewards);
         response.put("parentQuests", parentQuests);
         response.put("availableParentRewards", availableParentRewards);
+        // Redeemed and waiting for the parent to hand over. Without this the
+        // reward vanished from the child's screen the moment they claimed it.
+        response.put("claimedParentRewards",
+                parentRewardRepository.findByStudentIdAndStatus(studentId, "CLAIMED_AWAITING_DELIVERY"));
+        response.put("family", family);
 
         // ── What the home screen shows above the fold ───────────────────────
         // The dashboard used to hand back XP and lists only, so the app had to
