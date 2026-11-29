@@ -1,8 +1,8 @@
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, Redirect, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -19,7 +19,8 @@ import { ProfilePhotoProvider } from '@/context/ProfilePhotoContext';
 import NoticeHost from '@/components/ui/NoticeHost';
 import T from '../constants/theme';
 import LoginScreen from './index';
-import { startPwa } from '@/utils/pwa';
+import { isStandalone, startPwa } from '@/utils/pwa';
+import LaunchScreen from '@/components/LaunchScreen';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -83,15 +84,32 @@ type RootLayoutGateProps = {
   fontsLoaded: boolean;
 };
 
+/**
+ * How long the launch screen stays up at least, when ACADIA is opened as an
+ * app (native, or the installed web app). Loading usually takes less than this,
+ * and without a floor "ACADIA by Concept" would flash past unread. A browser tab
+ * gets no floor: someone following a link should not wait for a logo.
+ */
+const LAUNCH_MIN_MS = 900;
+
+function useLaunchFloor() {
+  // false on the first render everywhere, the static HTML included, so the
+  // client's first render matches what the server drew.
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const isApp = Platform.OS !== 'web' || isStandalone();
+    const t = setTimeout(() => setDone(true), isApp ? LAUNCH_MIN_MS : 0);
+    return () => clearTimeout(t);
+  }, []);
+  return done;
+}
+
 function RootLayoutGate({ fontsLoaded }: RootLayoutGateProps) {
   const { userToken, isLoading } = useAuth();
+  const floorDone = useLaunchFloor();
 
-  if (!fontsLoaded || isLoading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4F46E5" />
-      </View>
-    );
+  if (!fontsLoaded || isLoading || !floorDone) {
+    return <LaunchScreen />;
   }
 
   if (!userToken) {
@@ -173,12 +191,3 @@ function ProtectedStack() {
     </ThemeProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F7F9FC',
-  },
-});
