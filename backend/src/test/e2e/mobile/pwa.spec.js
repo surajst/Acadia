@@ -70,4 +70,25 @@ test.describe('Installable web app', () => {
     await expect.poll(() => page.evaluate(() => window.__installPrompts)).toBe(1);
     await expect(card).toHaveCount(0);
   });
+
+  test('the installed app opens on "ACADIA by Concept", then the login screen', async ({ page }) => {
+    // Run as if launched from the home screen: the launch screen only holds
+    // for a moment in the installed app, not in a browser tab.
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (q.includes('display-mode: standalone')
+        ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }
+        : real(q));
+    });
+    await page.goto('/');
+
+    const launch = page.getByTestId('launch-screen');
+    await expect(launch).toBeVisible();
+    await expect(launch.getByText('ACADIA', { exact: true })).toBeVisible();
+    await expect(launch.getByText('by Concept', { exact: true })).toBeVisible();
+
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByPlaceholder('Password')).toBeVisible({ timeout: 30000 });
+    await expect(launch).toHaveCount(0);
+  });
 });
