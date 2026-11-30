@@ -47,10 +47,22 @@ export default function KidHome() {
     const id = home.child.id;
     void (async () => {
       try {
-        const [lvl, seen] = await Promise.all([
+        const [lvl, seen, seenVol] = await Promise.all([
           AsyncStorage.getItem(`acadia-level:${id}`),
           AsyncStorage.getItem(`acadia-badges:${id}`),
+          AsyncStorage.getItem(`acadia-volunteer:${id}`),
         ]);
+        // A volunteer task the parent has just answered: say so, once.
+        const answered = home.volunteer?.answered ?? [];
+        const seenVolIds: string[] = seenVol ? JSON.parse(seenVol) : [];
+        const newAnswer = seenVol ? answered.find((a) => !seenVolIds.includes(a.id)) : undefined;
+        await AsyncStorage.setItem(`acadia-volunteer:${id}`, JSON.stringify(answered.map((a) => a.id)));
+        if (newAnswer) {
+          celebrate(newAnswer.rewarded
+            ? { kind: 'success', emoji: newAnswer.emoji, title: `+${newAnswer.xp} XP for helping!`, subtitle: newAnswer.comment ? `“${newAnswer.comment}”` : newAnswer.title }
+            : { kind: 'success', emoji: '💛', title: 'Thanks for helping!', subtitle: newAnswer.comment ? `“${newAnswer.comment}”` : `${newAnswer.title} -- no XP this time.` });
+          return;
+        }
         const level = home.level.level;
         const keys = home.badges.keys;
         const seenKeys: string[] = seen ? JSON.parse(seen) : [];
@@ -196,6 +208,22 @@ export default function KidHome() {
           </View>
         </FadeIn>
 
+        {/* Volunteer */}
+        <FadeIn delay={170}>
+          <Bouncy onPress={() => router.push('/volunteer' as never)} accessibilityLabel="Tell your parent something helpful you did">
+            <Card tone="success" style={s.row}>
+              <Float amount={3}><Text style={s.flame}>🙋</Text></Float>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.cardTitle, { color: T.text }]}>Did something helpful?</Text>
+                <Text style={s.muted}>
+                  {home.volunteer?.waiting ? `${home.volunteer.waiting} waiting for your parent. ` : ''}Tell your parent and earn XP.
+                </Text>
+              </View>
+              <Text style={[s.chev, { color: T.text3 }]}>›</Text>
+            </Card>
+          </Bouncy>
+        </FadeIn>
+
         {/* Goal */}
         <FadeIn delay={200}>
           {home.goal ? (
@@ -305,4 +333,5 @@ const makeStyles = (T: Theme) => StyleSheet.create({
   claimText: { fontSize: 14, fontWeight: '800' },
   goalEmoji: { fontSize: 44 },
   badgeEmoji: { fontSize: 30 },
+  chev: { fontSize: 28, fontWeight: '300' },
 });

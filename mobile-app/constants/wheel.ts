@@ -85,11 +85,13 @@ const FAMILY_PARENT: WheelOption[] = [
   { key: 'children', label: 'Children', route: '/family',     icon: { ios: 'person.2',  android: 'family_restroom', web: 'family_restroom' } },
   { key: 'tasks',    label: 'Quests',   route: '/home-tasks', icon: { ios: 'checklist', android: 'task_alt',        web: 'task_alt' } },
   { key: 'store',    label: 'Store',    route: '/store',      icon: { ios: 'gift',      android: 'redeem',          web: 'redeem' } },
+  { key: 'helped',   label: 'Helped',   route: '/volunteer',  icon: { ios: 'hand.raised', android: 'volunteer_activism', web: 'volunteer_activism' } },
 ];
 
 const FAMILY_STUDENT: WheelOption[] = [
   { key: 'quests',  label: 'Quests',  route: '/quests',        icon: { ios: 'star',   android: 'star',   web: 'star' } },
   { key: 'store',   label: 'Store',   route: '/store',         icon: { ios: 'gift',   android: 'redeem', web: 'redeem' } },
+  { key: 'helped',  label: 'Helped',  route: '/volunteer',     icon: { ios: 'hand.raised', android: 'volunteer_activism', web: 'volunteer_activism' } },
   { key: 'me',      label: 'Badges',  route: '/profile',       icon: { ios: 'rosette', android: 'workspace_premium', web: 'workspace_premium' } },
   { key: 'parent',  label: 'Parent',  route: '/switch-parent', icon: { ios: 'lock',   android: 'lock',   web: 'lock' } },
 ];

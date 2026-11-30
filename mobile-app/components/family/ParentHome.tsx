@@ -19,6 +19,7 @@ type ChildSummary = {
   id: string; firstName: string; lastName?: string; gradeName?: string | null; username?: string | null;
   avatar: string; level: { level: number; progress: number; toNext: number }; balance: number; streak: number;
   questsDone: number; waitingQuests: number; openQuests: number; wishes: number; toHandOver: number; activeToday: boolean;
+  volunteerToReview?: number;
 };
 
 const greeting = () => {
@@ -64,7 +65,7 @@ export default function ParentHome() {
   const goTasks = (c: ChildSummary) => { selectChild(c.id); router.push('/home-tasks' as never); };
   const goStore = (c: ChildSummary) => router.push(`/store?child=${c.id}` as never);
 
-  const waiting = (kids ?? []).reduce((n, c) => n + c.waitingQuests + c.wishes + c.toHandOver, 0);
+  const waiting = (kids ?? []).reduce((n, c) => n + c.waitingQuests + c.wishes + c.toHandOver + (c.volunteerToReview ?? 0), 0);
   const activeToday = (kids ?? []).filter((c) => c.activeToday).length;
 
   return (
@@ -129,11 +130,16 @@ export default function ParentHome() {
                 <FillBar percent={c.level.progress} color={T.quest} track={T.track} height={8} style={{ marginTop: 10 }} />
               </Bouncy>
 
-              {(c.waitingQuests || c.wishes || c.toHandOver) ? (
+              {(c.waitingQuests || c.wishes || c.toHandOver || c.volunteerToReview) ? (
                 <View style={s.chips}>
                   {c.waitingQuests ? (
                     <Bouncy onPress={() => goTasks(c)} style={[s.chip, { backgroundColor: T.quest50, borderColor: T.quest200 }]}>
                       <Text style={[s.chipText, { color: T.questInk }]}>✅ {c.waitingQuests} to approve</Text>
+                    </Bouncy>
+                  ) : null}
+                  {c.volunteerToReview ? (
+                    <Bouncy onPress={() => router.push(`/volunteer?child=${c.id}` as never)} style={[s.chip, { backgroundColor: T.success50, borderColor: T.success200 }]}>
+                      <Text style={[s.chipText, { color: T.successInk }]}>🙋 {c.volunteerToReview} helped out</Text>
                     </Bouncy>
                   ) : null}
                   {c.wishes ? (

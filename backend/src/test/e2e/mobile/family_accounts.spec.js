@@ -113,6 +113,16 @@ test.describe('Family accounts', () => {
     await settle(page);
     await expect(page.getByText('Puppy stickers -- waiting for a price')).toBeVisible();
 
+    // And tells the parent about something helpful they did on their own.
+    await page.goto('/volunteer');
+    await settle(page);
+    await page.getByText('Watered the plants').click();
+    await page.getByPlaceholder('Tell your parent about it (optional)').fill('All of them, even the big ones');
+    await page.getByText('Send to my parent').click();
+    await settle(page);
+    await dismissCelebration(page);
+    await expect(page.getByText('⏳ Waiting for your parent')).toBeVisible();
+
     // ── The phone comes back, with the parent PIN ────────────────────────────
     await page.goto('/switch-parent');
     await settle(page);
@@ -126,6 +136,7 @@ test.describe('Family accounts', () => {
     // The parent's phone is back in the parent's colours, not the child's.
     expect(await theme()).not.toBe('currentPurple');
     await expect(page.getByText('💭 1 wish to price')).toBeVisible();
+    await expect(page.getByText('🙋 1 helped out')).toBeVisible();
 
     // ── The parent approves the quest and prices the wish ────────────────────
     await page.goto('/home-tasks');
@@ -142,6 +153,17 @@ test.describe('Family accounts', () => {
     await settle(page);
     await expect(page.getByTestId('wish-Puppy stickers')).toHaveCount(0);
 
+    // The parent rewards the volunteer task with the XP they choose.
+    await page.goto('/volunteer');
+    await settle(page);
+    const helped = page.getByTestId('volunteer-Watered the plants');
+    await expect(helped.getByText('All of them, even the big ones')).toBeVisible();
+    await helped.getByText('+25', { exact: true }).click();
+    await helped.getByPlaceholder('A word for them (optional)').fill('Thank you!');
+    await helped.getByText('Reward', { exact: true }).click();
+    await settle(page);
+    await expect(page.getByText('+25 XP')).toBeVisible();
+
     // ── The child signs in alone and buys something ─────────────────────────
     await page.evaluate(() => window.localStorage.clear());
     await page.goto('/');
@@ -156,7 +178,8 @@ test.describe('Family accounts', () => {
 
     await page.goto('/store');
     await settle(page);
-    await expect(page.getByText('🪙 50 XP')).toBeVisible();
+    // 50 from the quest + 25 for helping.
+    await expect(page.getByText('🪙 75 XP')).toBeVisible();
     // The home screen's store preview is still mounted under the store screen.
     await page.getByLabel(/Ice cream trip, 30 XP/).last().click();
     await page.getByText('Buy for 30 XP').click();
