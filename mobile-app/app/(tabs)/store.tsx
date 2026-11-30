@@ -1,13 +1,17 @@
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions,
+  ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import { Card, SectionTitle, STORE_EMOJIS, StoreTile } from '@/components/family/Bits';
+import { Card, SectionTitle, STORE_EMOJIS } from '@/components/family/Bits';
 import { celebrate } from '@/components/fun/Celebration';
-import { Bouncy, CountUp, FadeIn } from '@/components/fun/Motion';
+import { Bouncy, FadeIn } from '@/components/fun/Motion';
+import { KidStoreCard } from '@/components/family/KidHome';
+import Emoji3D from '@/components/kid/Emoji3D';
+import { CoinChip, CoinPrice, KidButton, KidCard, KidScreen, KidSection, PageHero, kidText, useKidPalette } from '@/components/kid/KidChrome';
+import { K, KF } from '@/components/kid/kidTheme';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme, type Theme } from '@/context/ThemeContext';
 import {
@@ -50,10 +54,9 @@ function EmojiPicker({ value, onChange }: { value: string; onChange: (e: string)
 // ─── The child's store ──────────────────────────────────────────────────────
 
 function KidStore() {
-  const T = useTheme();
-  const s = useMemo(() => makeStyles(T), [T]);
+  const kp = useKidPalette();
   const { width } = useWindowDimensions();
-  const tileWidth = Math.floor((Math.min(width, 560) - 16 * 2 - 10) / 2);
+  const tileWidth = Math.floor((Math.min(width, 560) - 16 * 2 - 12) / 2);
   const [page, setPage] = useState<StorePage | null>(null);
   const [selected, setSelected] = useState<StoreItem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -107,91 +110,126 @@ function KidStore() {
     }
   };
 
-  if (!page) return <View style={[s.page, s.center]}><ActivityIndicator color={T.brand} /></View>;
+  if (!page) return <KidScreen loading>{null}</KidScreen>;
+  const goal = page.items.find((i) => i.id === page.goalId) ?? null;
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={T.brand} />}>
-      <Card tone="quest" style={s.balance}>
-        <Text style={s.muted}>You have</Text>
-        <CountUp value={page.balance} prefix="🪙 " suffix=" XP" style={[s.balanceValue, { color: T.text }]} />
-        <Text style={s.muted}>Finish quests to earn more.</Text>
-      </Card>
+    <KidScreen onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} refreshing={refreshing}>
+      <PageHero title="Store" emoji="🛍️" subtitle={goal ? `Saving for ${goal.title}` : 'Spend your coins on rewards from your parent.'}
+        right={<CoinChip value={page.balance} />} />
 
-      {selected ? (
-        <FadeIn>
-          <Card tone={selected.affordable ? 'success' : 'brand'} testID="store-selected">
-            <View style={s.row}>
-              <Text style={{ fontSize: 48 }}>{selected.emoji}</Text>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[s.title, { color: T.text }]}>{selected.title}</Text>
-                <Text style={s.muted}>🪙 {selected.xpCost} XP{selected.repeatable ? ' · you can buy this again' : ''}</Text>
+      <View style={k.body}>
+        {selected ? (
+          <FadeIn>
+            <KidCard tone={selected.affordable ? 'mint' : 'accent'} testID="store-selected">
+              <View style={k.row}>
+                <Emoji3D emoji={selected.emoji} size={64} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={kidText.big}>{selected.title}</Text>
+                  <View style={[k.row, { gap: 6 }]}>
+                    <CoinPrice value={selected.xpCost} />
+                    {selected.repeatable ? <Text style={kidText.muted}>· you can buy this again</Text> : null}
+                  </View>
+                </View>
               </View>
-            </View>
-            <View style={[s.row, { marginTop: 12 }]}>
-              <Bouncy onPress={() => buy(selected)} disabled={!selected.affordable || busy} sound={false}
-                style={[s.btn, { flex: 1, backgroundColor: selected.affordable ? T.success : T.track }]}>
-                {busy ? <ActivityIndicator color={T.onBrand} /> : (
-                  <Text style={[s.btnText, { color: selected.affordable ? '#fff' : T.text3 }]}>
-                    {selected.affordable ? `Buy for ${selected.xpCost} XP` : `${selected.needed} XP to go`}
-                  </Text>
-                )}
-              </Bouncy>
-              <Bouncy onPress={() => toggleGoal(selected)} style={[s.btn, s.ghost, { borderColor: T.line }]}>
-                <Text style={[s.btnText, { color: T.text2 }]}>{page.goalId === selected.id ? '🎯 Saving' : '🎯 Save for it'}</Text>
-              </Bouncy>
-            </View>
-          </Card>
-        </FadeIn>
-      ) : null}
+              <View style={[k.row, { marginTop: 14 }]}>
+                <KidButton kind="green" style={{ flex: 1 }} busy={busy} disabled={!selected.affordable}
+                  onPress={() => buy(selected)}
+                  label={selected.affordable ? `Buy for ${selected.xpCost} XP` : `${selected.needed} XP to go`} />
+                <KidButton kind="ghost" onPress={() => toggleGoal(selected)}
+                  label={page.goalId === selected.id ? '🎯 Saving' : '🎯 Save for it'} />
+              </View>
+            </KidCard>
+          </FadeIn>
+        ) : null}
 
-      <SectionTitle title="In the store" />
-      {page.items.length === 0 ? (
-        <Card><Text style={s.muted}>Nothing here yet. Make a wish below and your parent will add it!</Text></Card>
-      ) : (
-        <View style={s.grid}>
-          {page.items.map((item, i) => (
-            <FadeIn key={item.id} delay={i * 50}>
-              <StoreTile item={item} width={tileWidth} isGoal={page.goalId === item.id} onPress={() => setSelected(item)} />
-            </FadeIn>
-          ))}
+        <View>
+          <KidSection emoji="🏪" title="In the store" />
+          {page.items.length === 0 ? (
+            <KidCard style={k.row}>
+              <Emoji3D emoji="💭" size={44} />
+              <Text style={[kidText.body, { flex: 1 }]}>Nothing here yet. Make a wish below and your parent will add it!</Text>
+            </KidCard>
+          ) : (
+            <View style={k.grid}>
+              {page.items.map((item, i) => (
+                <FadeIn key={item.id} delay={i * 50}>
+                  <KidStoreCard item={item} width={tileWidth} isGoal={page.goalId === item.id} onPress={() => setSelected(item)} />
+                </FadeIn>
+              ))}
+            </View>
+          )}
         </View>
-      )}
 
-      {page.claimed.length > 0 ? (
-        <>
-          <SectionTitle title="On the way" />
-          <Card tone="success">
-            {page.claimed.map((r) => (
-              <Text key={r.id} style={[s.line, { color: T.text }]}>{r.emoji} {r.title} -- your parent will give it to you</Text>
-            ))}
-          </Card>
-        </>
-      ) : null}
+        {page.claimed.length > 0 ? (
+          <View>
+            <KidSection emoji="🎁" title="On the way" />
+            <KidCard tone="mint" style={{ gap: 10 }}>
+              {page.claimed.map((r) => (
+                <View key={r.id} style={k.row}>
+                  <Emoji3D emoji={r.emoji} size={30} />
+                  <Text style={[kidText.body, { flex: 1 }]}>{r.title} -- your parent will give it to you</Text>
+                </View>
+              ))}
+            </KidCard>
+          </View>
+        ) : null}
 
-      <SectionTitle title="Make a wish" />
-      <Card>
-        <EmojiPicker value={wishEmoji} onChange={setWishEmoji} />
-        <TextInput style={[s.input, { marginTop: 10 }]} value={wishTitle} onChangeText={setWishTitle} maxLength={60}
-          placeholder="What would you like? e.g. A new football" placeholderTextColor={T.text3} />
-        <Bouncy onPress={wish} disabled={busy} sound={false} style={[s.btn, { backgroundColor: T.brand, marginTop: 10 }]}>
-          <Text style={[s.btnText, { color: T.onBrand }]}>💭 Send wish</Text>
-        </Bouncy>
-        <Text style={[s.muted, { marginTop: 8 }]}>Your parent decides how many XP it costs.</Text>
-      </Card>
+        <View>
+          <KidSection emoji="💭" title="Make a wish" />
+          <KidCard style={{ gap: 12 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {STORE_EMOJIS.map((e) => (
+                <Bouncy key={e} onPress={() => setWishEmoji(e)} accessibilityLabel={`Picture ${e}`}
+                  style={[k.pick, wishEmoji === e ? { borderColor: kp.accent, backgroundColor: kp.accentSoft } : null]}>
+                  <Emoji3D emoji={e} size={32} />
+                </Bouncy>
+              ))}
+            </ScrollView>
+            <TextInput style={k.input} value={wishTitle} onChangeText={setWishTitle} maxLength={60}
+              placeholder="What would you like? e.g. A new football" placeholderTextColor={K.text3} />
+            <KidButton onPress={wish} busy={busy} label="💭 Send wish" />
+            <Text style={kidText.muted}>Your parent decides how many XP it costs.</Text>
+          </KidCard>
+        </View>
 
-      {page.wishes.length > 0 ? (
-        <>
-          <SectionTitle title="Your wishes" />
-          <Card>
-            {page.wishes.map((w) => <Text key={w.id} style={[s.line, { color: T.text }]}>{w.emoji} {w.title} -- waiting for a price</Text>)}
-            {page.declined.map((w) => <Text key={w.id} style={[s.line, { color: T.text3 }]}>{w.emoji} {w.title} -- not this time</Text>)}
-          </Card>
-        </>
-      ) : null}
-    </ScrollView>
+        {page.wishes.length > 0 || page.declined.length > 0 ? (
+          <View>
+            <KidSection emoji="✨" title="Your wishes" />
+            <KidCard style={{ gap: 10 }}>
+              {page.wishes.map((w) => (
+                <View key={w.id} style={k.row}>
+                  <Emoji3D emoji={w.emoji} size={30} />
+                  <Text style={[kidText.body, { flex: 1 }]}>{w.title} -- waiting for a price</Text>
+                </View>
+              ))}
+              {page.declined.map((w) => (
+                <View key={w.id} style={[k.row, { opacity: 0.6 }]}>
+                  <Emoji3D emoji={w.emoji} size={30} />
+                  <Text style={[kidText.muted, { flex: 1 }]}>{w.title} -- not this time</Text>
+                </View>
+              ))}
+            </KidCard>
+          </View>
+        ) : null}
+      </View>
+    </KidScreen>
   );
 }
+
+const k = StyleSheet.create({
+  body: { paddingHorizontal: 16, paddingTop: 18, gap: 22 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  pick: {
+    width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: K.line, backgroundColor: K.white,
+  },
+  input: {
+    fontFamily: KF.bold, fontSize: 15, color: K.ink, backgroundColor: K.bg, borderRadius: 16,
+    borderWidth: 1.5, borderColor: K.line, paddingHorizontal: 14, paddingVertical: 12,
+  },
+});
 
 // ─── The parent's store ─────────────────────────────────────────────────────
 

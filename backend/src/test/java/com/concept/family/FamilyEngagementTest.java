@@ -105,6 +105,15 @@ public class FamilyEngagementTest {
     }
 
     @Test
+    void finishedQuestsAreListedOnTheKidsHome() {
+        earn(20);
+        List<Map<String, Object>> done = (List<Map<String, Object>>) engagement.kidHome(kid).get("doneQuests");
+        assertEquals(1, done.size());
+        assertEquals("Quest 20", done.get(0).get("title"));
+        assertEquals(20, done.get(0).get("xp"));
+    }
+
+    @Test
     void aRepeatableItemStaysInTheStoreAfterPurchase() {
         engagement.addItem(new FamilyEngagementService.StoreItemRequest(kidId, "30 min screen time", "📺", 100, true), parent);
         earn(250);

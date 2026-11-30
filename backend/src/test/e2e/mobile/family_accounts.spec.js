@@ -87,6 +87,13 @@ test.describe('Family accounts', () => {
     await expect(page.getByTestId('kid-streak')).toBeVisible();
     await dismissCelebration(page);
 
+    // The kid screens have their own tab bar; the quests tab lists the quest too.
+    await page.getByTestId('kid-tab-quests').click();
+    await settle(page);
+    await expect(page.getByText('Your Quests', { exact: true }).last()).toBeVisible();
+    await page.getByTestId('kid-tab-home').last().click();
+    await settle(page);
+
     // The child cannot open the parent's screens by address.
     await page.goto('/family');
     await settle(page);
@@ -179,7 +186,7 @@ test.describe('Family accounts', () => {
     await page.goto('/store');
     await settle(page);
     // 50 from the quest + 25 for helping.
-    await expect(page.getByText('🪙 75 XP')).toBeVisible();
+    await expect(page.getByLabel('My Coins: 75').last()).toBeVisible();
     // The home screen's store preview is still mounted under the store screen.
     await page.getByLabel(/Ice cream trip, 30 XP/).last().click();
     await page.getByText('Buy for 30 XP').click();
