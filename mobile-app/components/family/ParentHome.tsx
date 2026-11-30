@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -6,8 +6,10 @@ import { DataContext } from '../../app/(tabs)/_layout';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 import { getFamilyChildren, openChildProfile } from '../../services/api';
+import { FAMILY_CHILDREN, useCached } from '../../utils/cache';
 import { whoosh } from '../../utils/feedback';
 import { notify } from '../../utils/notify';
+import { BouncingDots } from '../fun/Loaders';
 import { Bouncy, FadeIn, FillBar } from '../fun/Motion';
 import HomeWheel from '../HomeWheel';
 import { Card, SectionTitle } from './Bits';
@@ -39,14 +41,12 @@ export default function ParentHome() {
   const router = useRouter();
   const { firstName, startSession } = useAuth();
   const { selectChild } = useContext(DataContext);
-  const [kids, setKids] = useState<ChildSummary[] | null>(null);
+  const { data, refresh, error: failed } = useCached<ChildSummary[]>(FAMILY_CHILDREN, getFamilyChildren as unknown as () => Promise<ChildSummary[]>);
+  // Nothing cached and the request failed: show the empty state rather than a spinner forever.
+  const kids = data ?? (failed ? [] : null);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-
-  const load = useCallback(() => getFamilyChildren()
-    .then((list: any) => setKids(list as ChildSummary[]))
-    .catch(() => setKids((k) => k ?? [])), []);
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(() => refresh().catch(() => {}), [refresh]);
 
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
@@ -100,7 +100,7 @@ export default function ParentHome() {
       </View>
 
       <View style={s.body}>
-        {kids === null ? <ActivityIndicator color={T.brand} /> : null}
+        {kids === null ? <BouncingDots color={T.brand} style={{ alignSelf: 'center', marginTop: 24 }} /> : null}
 
         {kids && kids.length === 0 ? (
           <FadeIn>

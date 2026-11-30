@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemePicker } from '../../context/ThemeContext';
 import { Bouncy, CountUp, FadeIn } from '../fun/Motion';
 import Emoji3D from './Emoji3D';
+import KidLoader from './KidLoader';
 import Sky from './Sky';
 import { K, KF, TAB_BAR_SPACE, cardShadow, kidPalette } from './kidTheme';
 
@@ -67,14 +68,11 @@ export function KidTabBar() {
 export function KidScreen({ children, onRefresh, refreshing = false, loading, error, tabs = true }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; loading?: boolean; error?: string; tabs?: boolean;
 }) {
-  const p = useKidPalette();
   return (
     <View style={s.page}>
       <Stack.Screen options={{ headerShown: false }} />
       {loading ? (
-        <View style={s.center}>
-          {error ? <Text style={s.muted}>{error}</Text> : <ActivityIndicator color={p.accent} size="large" />}
-        </View>
+        <KidLoader error={error} />
       ) : (
         <ScrollView style={s.page} contentContainerStyle={{ paddingBottom: tabs ? TAB_BAR_SPACE : 32 }}
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={K.white} /> : undefined}>

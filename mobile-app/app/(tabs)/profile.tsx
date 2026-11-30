@@ -15,6 +15,7 @@ import { useTheme, type Theme } from '../../context/ThemeContext';
 import { useProfilePhoto } from '../../context/ProfilePhotoContext';
 import Avatar from '../../components/ui/Avatar';
 import { notify } from '../../utils/notify';
+import { KID_PROFILE, useCached } from '../../utils/cache';
 
 function isUserRole(value: string | null): value is UserRole {
   return value === 'STUDENT' || value === 'PARENT' || value === 'TEACHER';
@@ -34,13 +35,10 @@ export default function ProfileScreen() {
 }
 
 function FamilyKidProfileScreen() {
-  const [profile, setProfile] = useState<KidProfile | null>(null);
-  const [error, setError] = useState('');
+  const { data: profile, refresh, error: failed } = useCached<KidProfile>(KID_PROFILE, getKidProfile);
+  const error = failed ? 'Could not load your profile. Pull down to try again.' : undefined;
   const [refreshing, setRefreshing] = useState(false);
-  const load = useCallback(() => getKidProfile()
-    .then((p) => { setError(''); setProfile(p); })
-    .catch(() => setError('Could not load your profile. Pull down to try again.')), []);
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(() => refresh().catch(() => {}), [refresh]);
   if (!profile) return <KidScreen loading error={error}>{null}</KidScreen>;
   return (
     <KidScreen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>

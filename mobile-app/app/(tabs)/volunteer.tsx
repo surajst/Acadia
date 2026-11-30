@@ -18,6 +18,7 @@ import {
   getChildVolunteerTasks, getFamilyChildren, getMyVolunteerTasks, reviewVolunteerTask, submitVolunteerTask,
   type VolunteerTask,
 } from '@/services/api';
+import { KID_VOLUNTEER, useCached } from '@/utils/cache';
 import { oops, success, tap } from '@/utils/feedback';
 import { notify } from '@/utils/notify';
 
@@ -51,7 +52,8 @@ function StatusLine({ t }: { t: VolunteerTask }) {
 
 function KidVolunteer() {
   const kp = useKidPalette();
-  const [list, setList] = useState<VolunteerTask[] | null>(null);
+  const { data: cached, refresh } = useCached<VolunteerTask[]>(KID_VOLUNTEER, getMyVolunteerTasks);
+  const list = cached ?? null;
   const [title, setTitle] = useState('');
   const [emoji, setEmoji] = useState('🙋');
   const [note, setNote] = useState('');
@@ -59,8 +61,7 @@ function KidVolunteer() {
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(() => getMyVolunteerTasks().then(setList).catch(() => setList((l) => l ?? [])), []);
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(() => refresh().catch(() => {}), [refresh]);
 
   const pick = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();

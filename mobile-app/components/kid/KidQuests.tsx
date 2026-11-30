@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { claimQuest, getKidHome, type KidHome } from '../../services/api';
+import { KID_HOME, useCached } from '../../utils/cache';
 import { coin, oops } from '../../utils/feedback';
 import { notify } from '../../utils/notify';
 import { FadeIn } from '../fun/Motion';
@@ -16,15 +17,11 @@ import { K, KF, questPicture } from './kidTheme';
  */
 export default function KidQuests() {
   const p = useKidPalette();
-  const [home, setHome] = useState<KidHome | null>(null);
-  const [error, setError] = useState('');
+  const { data: home, refresh, error: loadFailed } = useCached<KidHome>(KID_HOME, getKidHome);
+  const error = loadFailed ? 'Could not load your quests. Pull down to try again.' : undefined;
   const [refreshing, setRefreshing] = useState(false);
   const [claiming, setClaiming] = useState<string | null>(null);
-
-  const load = useCallback(() => getKidHome()
-    .then((h) => { setError(''); setHome(h); })
-    .catch(() => setError('Could not load your quests. Pull down to try again.')), []);
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(() => refresh().catch(() => {}), [refresh]);
 
   const onClaim = async (id: string, title: string) => {
     setClaiming(id);
