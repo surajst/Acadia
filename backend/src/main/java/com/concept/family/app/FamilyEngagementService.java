@@ -146,6 +146,11 @@ public class FamilyEngagementService {
                 .map(FamilyEngagementService::questView).toList());
         m.put("waitingQuests", quests.stream().filter(q -> isAwaiting(q.getStatus()))
                 .map(FamilyEngagementService::questView).toList());
+        // The kid's quest list shows what they have already finished, newest first.
+        m.put("doneQuests", quests.stream().filter(q -> "APPROVED".equals(q.getStatus()))
+                .sorted(Comparator.comparing(ParentQuest::getApprovedAt, Comparator.nullsFirst(Comparator.reverseOrder())))
+                .limit(10)
+                .map(FamilyEngagementService::questView).toList());
 
         List<ParentReward> rewards = parentRewardRepository.findByStudentId(kid.getId());
         m.put("store", rewards.stream().filter(r -> "AVAILABLE".equals(r.getStatus()))

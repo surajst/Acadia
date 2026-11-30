@@ -375,7 +375,7 @@ export interface KidChild { id: string; firstName: string; lastName?: string; gr
 export interface KidQuest { id: string; title: string; xp: number; status: string }
 export interface KidHome {
   child: KidChild; level: LevelInfo; balance: number; streak: StreakInfo;
-  openQuests: KidQuest[]; waitingQuests: KidQuest[]; store: StoreItem[]; claimed: StoreItem[];
+  openQuests: KidQuest[]; waitingQuests: KidQuest[]; doneQuests?: KidQuest[]; store: StoreItem[]; claimed: StoreItem[];
   wishCount: number; goal: StoreItem | null;
   volunteer?: { waiting: number; answered: { id: string; title: string; emoji: string; rewarded: boolean; xp?: number | null; comment?: string | null }[] };
   badges: { unlocked: number; total: number; keys: string[]; recent: AchievementBadge[]; next: AchievementBadge | null };

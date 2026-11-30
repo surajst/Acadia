@@ -2,6 +2,8 @@ import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native
 import { useContext, useMemo, useState } from 'react';
 import { DataContext } from './_layout';
 import { useTheme, type Theme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import KidQuests from '../../components/kid/KidQuests';
 
 interface ParentQuest {
   taskDescription: string;
@@ -37,6 +39,12 @@ function EmptyCard({ title, subtitle }: { title: string; subtitle: string }) {
 }
 
 export default function QuestsScreen() {
+  const { accountType, userRole } = useAuth();
+  if (accountType === 'FAMILY' && userRole === 'STUDENT') return <KidQuests />;
+  return <SchoolQuestsScreen />;
+}
+
+function SchoolQuestsScreen() {
   const T = useTheme();
   const styles = useMemo(() => makeStyles(T), [T]);
   const { role, data, refreshData } = useContext(DataContext);

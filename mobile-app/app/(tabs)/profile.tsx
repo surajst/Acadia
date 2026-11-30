@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, TextInput, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -6,9 +6,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/context/AuthContext';
 import { DataContext } from './_layout';
 import { getFamilyChildren, getKidProfile, getUserProfile, type KidProfile, type UserProfile, type UserRole } from '../../services/api';
+import { CoinChip, KidScreen, PageHero } from '@/components/kid/KidChrome';
+import { K, KF } from '@/components/kid/kidTheme';
 import KidProfileView from '../../components/family/KidProfileView';
 import { Card, SectionTitle } from '../../components/family/Bits';
-import { Bouncy } from '../../components/fun/Motion';
+import { Bouncy, FillBar } from '../../components/fun/Motion';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 import { useProfilePhoto } from '../../context/ProfilePhotoContext';
 import Avatar from '../../components/ui/Avatar';
@@ -32,7 +34,6 @@ export default function ProfileScreen() {
 }
 
 function FamilyKidProfileScreen() {
-  const T = useTheme();
   const [profile, setProfile] = useState<KidProfile | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -40,13 +41,21 @@ function FamilyKidProfileScreen() {
     .then((p) => { setError(''); setProfile(p); })
     .catch(() => setError('Could not load your profile. Pull down to try again.')), []);
   useEffect(() => { void load(); }, [load]);
+  if (!profile) return <KidScreen loading error={error}>{null}</KidScreen>;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={T.brand} />}>
-      {error ? <Text style={{ color: T.text3 }}>{error}</Text> : null}
-      {!profile && !error ? <ActivityIndicator color={T.brand} style={{ marginTop: 40 }} /> : null}
-      {profile ? <KidProfileView profile={profile} editable onChanged={load} /> : null}
-    </ScrollView>
+    <KidScreen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
+      <PageHero title={profile.child.firstName} emoji={profile.child.avatar}
+        subtitle={`Level ${profile.level.level} · ${profile.level.lifetimeXp} XP earned`}
+        right={<CoinChip value={profile.balance} />}>
+        <FillBar percent={profile.level.progress} color={K.xpBar} track={K.glassLine} height={12} style={{ marginTop: 16 }} />
+        <Text style={{ fontFamily: KF.bold, fontSize: 13, color: K.whiteSoft, marginTop: 6 }}>
+          {profile.level.toNext} XP to Level {profile.level.level + 1}
+        </Text>
+      </PageHero>
+      <View style={{ padding: 16, paddingTop: 18 }}>
+        <KidProfileView profile={profile} editable onChanged={load} showIdentity={false} />
+      </View>
+    </KidScreen>
   );
 }
 
