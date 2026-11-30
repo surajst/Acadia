@@ -18,6 +18,7 @@ import {
   addFamilyStoreItem, addKidWish, archiveStoreItem, buyStoreItem, declineWish, getFamilyChildren, getFamilyStore,
   getKidStore, markStoreItemGiven, priceWish, setKidGoal, type StoreItem, type StorePage,
 } from '@/services/api';
+import { KID_STORE, useCached } from '@/utils/cache';
 import { coin, oops, success } from '@/utils/feedback';
 import { ask, notify } from '@/utils/notify';
 
@@ -57,15 +58,14 @@ function KidStore() {
   const kp = useKidPalette();
   const { width } = useWindowDimensions();
   const tileWidth = Math.floor((Math.min(width, 560) - 16 * 2 - 12) / 2);
-  const [page, setPage] = useState<StorePage | null>(null);
+  const { data: page, refresh } = useCached<StorePage>(KID_STORE, getKidStore);
   const [selected, setSelected] = useState<StoreItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [wishTitle, setWishTitle] = useState('');
   const [wishEmoji, setWishEmoji] = useState('🎁');
 
-  const load = useCallback(() => getKidStore().then(setPage).catch(() => setPage((p) => p)), []);
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(() => refresh().catch(() => {}), [refresh]);
 
   const buy = async (item: StoreItem) => {
     setBusy(true);

@@ -1,5 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import T from '../constants/theme';
+import { BouncingDots, Breathe } from './fun/Loaders';
 
 const WORDS_WIDTH = 240;
 
@@ -15,21 +16,26 @@ const WORDS_WIDTH = 240;
  * Plain theme constants rather than useTheme(): this renders before the user's
  * chosen palette has loaded, and in the static HTML the web build serves first.
  */
-export default function LaunchScreen() {
+export default function LaunchScreen({ loading = true }: { loading?: boolean }) {
   return (
     <View style={styles.root} testID="launch-screen" accessibilityLabel="ACADIA by Concept">
       {/* The mark sits dead centre, exactly where the native splash drew it; the
           words hang below it rather than pushing it up. */}
       <View>
-        <Image
-          source={require('../assets/images/acadia-mark.png')}
-          style={styles.mark}
-          resizeMode="contain"
-          accessibilityIgnoresInvertColors
-        />
+        {/* The mark breathes and three dots hop under the words, so a slow
+            network reads as "working on it" rather than a frozen screen. */}
+        <Breathe>
+          <Image
+            source={require('../assets/images/acadia-mark.png')}
+            style={styles.mark}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
+        </Breathe>
         <View style={styles.words}>
           <Text style={styles.name}>ACADIA</Text>
           <Text style={styles.by}>by Concept</Text>
+          {loading ? <BouncingDots color={T.brand} size={8} style={{ marginTop: 22 }} /> : null}
         </View>
       </View>
     </View>

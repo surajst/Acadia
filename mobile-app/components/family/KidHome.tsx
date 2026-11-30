@@ -4,7 +4,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { claimQuest, getKidHome, type KidHome as KidHomeData, type StoreItem } from '../../services/api';
+import {
+  claimQuest, getKidHome, getKidProfile, getKidStore, getMyVolunteerTasks, type KidHome as KidHomeData, type StoreItem,
+} from '../../services/api';
+import { KID_HOME, KID_PROFILE, KID_STORE, KID_VOLUNTEER, prefetch, useCached } from '../../utils/cache';
 import { coin, oops } from '../../utils/feedback';
 import { notify } from '../../utils/notify';
 import { celebrate } from '../fun/Celebration';
@@ -31,16 +34,19 @@ export default function KidHome() {
   const router = useRouter();
   const p = useKidPalette();
   const insets = useSafeAreaInsets();
-  const [home, setHome] = useState<KidHomeData | null>(null);
-  const [error, setError] = useState('');
+  const { data: home, refresh, error: loadFailed } = useCached<KidHomeData>(KID_HOME, getKidHome);
+  const error = loadFailed ? 'Could not load your home screen. Pull down to try again.' : '';
   const [refreshing, setRefreshing] = useState(false);
   const [claiming, setClaiming] = useState<string | null>(null);
+  const load = useCallback(() => refresh().catch(() => {}), [refresh]);
 
-  const load = useCallback(() => getKidHome()
-    .then((h) => { setError(''); setHome(h); })
-    .catch(() => setError('Could not load your home screen. Pull down to try again.')), []);
-
-  useEffect(() => { void load(); }, [load]);
+  // Warm the other tabs while the child looks at this one, so opening them is instant.
+  useEffect(() => {
+    if (!home) return;
+    prefetch(KID_STORE, getKidStore);
+    prefetch(KID_PROFILE, getKidProfile);
+    prefetch(KID_VOLUNTEER, getMyVolunteerTasks);
+  }, [home]);
 
   // Celebrate what is new since this device last looked: a level, a badge, a streak milestone.
   useEffect(() => {
@@ -107,7 +113,7 @@ export default function KidHome() {
     }
   };
 
-  if (!home) return <KidScreen loading error={error}>{null}</KidScreen>;
+  if (!home) return <KidScreen loading error={error || undefined} onRefresh={load}>{null}</KidScreen>;
 
   const { child, level, streak } = home;
   const openStore = () => router.replace('/store' as never);

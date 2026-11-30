@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
-import { View, ActivityIndicator, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { useCallback, useState, useEffect, createContext } from 'react';
 import { getStudentDashboard, getParentDashboard, getApiHost, endedSession } from '../../services/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useAuth } from '@/context/AuthContext';
 import T from '../../constants/theme';
+import LaunchScreen from '../../components/LaunchScreen';
 import { SCREEN_TITLES } from '../../constants/screenTitles';
 
 /**
@@ -17,6 +18,7 @@ export const unstable_settings = { anchor: 'index' };
 
 export const DataContext = createContext<any>({ role: null, data: {}, error: null, refreshData: async () => {}, selectedChildId: null, selectChild: (_id: string) => {} });
 
+const ROLE_STUDENT   = 'STUDENT';
 const ROLE_PARENT    = 'PARENT';
 const ROLE_TEACHER   = 'TEACHER';
 const ROLE_DRIVER    = 'DRIVER';
@@ -59,13 +61,22 @@ export default function TabLayout() {
   // rupees outstanding. An empty state is a claim about the school's data, and
   // it must only ever be made when the server actually said so.
   const [error, setError] = useState<string | null>(null);
-  const { userRole: role } = useAuth();
+  const { userRole: role, accountType } = useAuth();
+  const isFamily = accountType === 'FAMILY';
 
   const fetchDashboardData = useCallback(async (childId?: string | null) => {
     // Admins still manage the school from a bigger screen. Principals do not:
     // their work in the app is deciding what is waiting, and the approvals
     // screen fetches that itself.
     if (role === ROLE_ADMIN || role === ROLE_PRINCIPAL) {
+      setData({});
+      setLoading(false);
+      return;
+    }
+    // A family child's screens each load their own data; the school dashboard
+    // (attendance, fees, marks) has nothing in it for them. Fetching it anyway
+    // kept the whole app behind a spinner for a request whose answer was unused.
+    if (isFamily && role === ROLE_STUDENT) {
       setData({});
       setLoading(false);
       return;
@@ -152,7 +163,7 @@ export default function TabLayout() {
     } finally {
       setLoading(false);
     }
-  }, [role, selectedChildId]);
+  }, [role, selectedChildId, isFamily]);
 
   const selectChild = useCallback((childId: string) => {
     setSelectedChildId(childId);
@@ -180,17 +191,17 @@ export default function TabLayout() {
   // to refresh, a parent switching between children -- used to tear the entire
   // tab navigator down and rebuild it, so the tab bar vanished and the screen
   // flashed for a request that usually returns in under a second.
-  if (loading && !data) {
+  // A family parent's home loads its own data, so it opens at once; the quest
+  // list (which reads this dashboard) fills in when it arrives.
+  if (loading && !data && !isFamily) {
     return (
       <DataContext.Provider value={{ role, data: {}, error, refreshData: fetchDashboardData, selectedChildId, selectChild }}>
-        <View style={{ flex: 1, backgroundColor: T.bg, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="large" color={T.brand} />
-        </View>
+        <LaunchScreen />
       </DataContext.Provider>
     );
   }
 
-  if (!data) {
+  if (!data && !isFamily) {
     return (
       <DataContext.Provider value={{ role, data: {}, error, refreshData: fetchDashboardData, selectedChildId, selectChild }}>
         <View style={{ flex: 1, backgroundColor: T.bg }} />
@@ -199,7 +210,7 @@ export default function TabLayout() {
   }
 
   return (
-    <DataContext.Provider value={{ role, data, error, refreshData: fetchDashboardData, selectedChildId, selectChild }}>
+    <DataContext.Provider value={{ role, data: data ?? {}, error, refreshData: fetchDashboardData, selectedChildId, selectChild }}>
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: T.bg },

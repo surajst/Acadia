@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { applySessionTheme, currentPaletteId, registerThemeSaver } from './ThemeContext';
 import { saveUserTheme, setSessionExpiredHandler } from '../services/api';
+import { clearCache } from '../utils/cache';
 import {
   createContext,
   PropsWithChildren,
@@ -97,6 +98,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   // Stable (only state setters and storage inside), so startSession can depend on it.
   const login = useCallback(async (token: string, role: string, firstName: string, lastName: string, schoolName?: string | null, academicYearName?: string | null, accountType?: string | null) => {
+    clearCache();
     await AsyncStorage.multiSet([
       ['accountType', accountType ?? 'SCHOOL'],
       ['userToken', token],
@@ -134,6 +136,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [userToken, userTheme]);
 
   const startSession = useCallback(async (p: SessionPayload) => {
+    // A new person on this phone: nothing the last one loaded may show.
+    clearCache();
     // Each person's colours, the moment their session starts -- including when
     // a parent and a child hand one phone back and forth.
     applySessionTheme(p.theme);
@@ -143,6 +147,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [login]);
 
   const logout = async () => {
+    clearCache();
     setUserToken(null);
     setUserRole(null);
     setFirstName(null);
