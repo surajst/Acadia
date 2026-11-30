@@ -377,6 +377,7 @@ export interface KidHome {
   child: KidChild; level: LevelInfo; balance: number; streak: StreakInfo;
   openQuests: KidQuest[]; waitingQuests: KidQuest[]; store: StoreItem[]; claimed: StoreItem[];
   wishCount: number; goal: StoreItem | null;
+  volunteer?: { waiting: number; answered: { id: string; title: string; emoji: string; rewarded: boolean; xp?: number | null; comment?: string | null }[] };
   badges: { unlocked: number; total: number; keys: string[]; recent: AchievementBadge[]; next: AchievementBadge | null };
 }
 export interface KidProfile {
@@ -408,3 +409,14 @@ export function archiveStoreItem(id: string): Promise<unknown>;
 export function markStoreItemGiven(id: string): Promise<unknown>;
 export function getChildProfile(id: string): Promise<KidProfile>;
 export function saveUserTheme(theme: string | null): Promise<unknown>;
+
+export interface VolunteerTask {
+  id: string; title: string; note?: string | null; emoji: string;
+  status: 'SUBMITTED' | 'REWARDED' | 'NOT_REWARDED';
+  xp?: number | null; comment?: string | null; createdAt: string; reviewedAt?: string | null;
+  photoThumb?: string | null; photo?: string | null;
+}
+export function submitVolunteerTask(body: { title: string; note?: string; emoji?: string; photo?: { uri: string; mimeType?: string | null } | null }): Promise<VolunteerTask>;
+export function getMyVolunteerTasks(): Promise<VolunteerTask[]>;
+export function getChildVolunteerTasks(studentId: string): Promise<VolunteerTask[]>;
+export function reviewVolunteerTask(id: string, body: { rewarded: boolean; xp?: number; comment?: string }): Promise<VolunteerTask>;

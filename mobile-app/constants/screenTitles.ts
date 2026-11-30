@@ -57,6 +57,7 @@ export const SCREEN_TITLES = {
   'home-tasks': 'Home tasks',
   'switch-parent': 'Switch to parent',
   store: 'Store',
+  volunteer: 'Helped out',
   'child-progress': 'Progress',
 } as const;
 

@@ -30,6 +30,16 @@ public final class MediaKeys {
         return album(tenantId, albumId) + photoId + "-display.jpg";
     }
 
+    /** A family child's proof photo for a volunteer task, small. */
+    public static String volunteerThumb(UUID tenantId, UUID taskId) {
+        return "tenant/" + tenantId + "/volunteer/" + taskId + "-thumb.jpg";
+    }
+
+    /** A family child's proof photo for a volunteer task, full size. */
+    public static String volunteerDisplay(UUID tenantId, UUID taskId) {
+        return "tenant/" + tenantId + "/volunteer/" + taskId + "-display.jpg";
+    }
+
     private static String album(UUID tenantId, UUID albumId) {
         return "tenant/" + tenantId + "/albums/" + albumId + "/";
     }

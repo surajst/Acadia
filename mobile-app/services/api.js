@@ -1023,3 +1023,39 @@ export const getChildProfile = async (id) => (await api.get(`${FAMILY_URL}/child
 
 /** Saves the signed-in person's colour theme (a palette id) to their account. */
 export const saveUserTheme = async (theme) => (await api.put(`${BASE_HOST}/api/mobile/user/theme`, { theme })).data;
+
+// ─── Volunteer tasks (family) ───────────────────────────────────────────────
+
+/**
+ * A child sends something helpful they did, with an optional photo. Multipart,
+ * built the same way as uploadProfilePhoto (see the note there on web vs native).
+ */
+export const submitVolunteerTask = async ({ title, note, emoji, photo }) => {
+  const token = await AsyncStorage.getItem('userToken');
+  const form = new FormData();
+  const headers = { Authorization: `Bearer ${token}` };
+  form.append('title', title);
+  if (note) form.append('note', note);
+  if (emoji) form.append('emoji', emoji);
+  if (photo) {
+    const type = photo.mimeType || (photo.uri.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
+    const name = type === 'image/png' ? 'photo.png' : 'photo.jpg';
+    if (Platform.OS === 'web') {
+      const picked = await (await fetch(photo.uri)).blob();
+      form.append('photo', await downscaleImage(picked, name), name);
+    } else {
+      form.append('photo', { uri: photo.uri, name, type });
+      headers['Content-Type'] = 'multipart/form-data';
+    }
+  } else if (Platform.OS !== 'web') {
+    headers['Content-Type'] = 'multipart/form-data';
+  }
+  const response = await axios.post(`${FAMILY_URL}/kid/volunteer`, form, { headers });
+  return response.data;
+};
+
+export const getMyVolunteerTasks = async () => (await api.get(`${FAMILY_URL}/kid/volunteer`)).data;
+export const getChildVolunteerTasks = async (studentId) =>
+  (await api.get(`${FAMILY_URL}/volunteer`, { params: { studentId } })).data;
+export const reviewVolunteerTask = async (id, { rewarded, xp, comment }) =>
+  (await api.post(`${FAMILY_URL}/volunteer/${id}/review`, { rewarded, xp, comment })).data;

@@ -4,6 +4,8 @@ import com.concept.academics.data.StudentMetric;
 import com.concept.academics.data.StudentMetricRepository;
 import com.concept.family.data.StudentActivityDay;
 import com.concept.family.data.StudentActivityDayRepository;
+import com.concept.family.data.VolunteerTask;
+import com.concept.family.data.VolunteerTaskRepository;
 import com.concept.parent.data.ParentQuest;
 import com.concept.parent.data.ParentQuestRepository;
 import com.concept.parent.data.ParentReward;
@@ -96,6 +98,9 @@ public class FamilyEngagementService {
     private final TenantRepository tenantRepository;
     private final CurrentUserService currentUserService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private VolunteerTaskRepository volunteerTasks;
+
     public FamilyEngagementService(StudentRepository studentRepository,
                                    StudentMetricRepository studentMetricRepository,
                                    ParentQuestRepository parentQuestRepository,
@@ -153,6 +158,23 @@ public class FamilyEngagementService {
 
         List<Map<String, Object>> badges = badges(f);
         m.put("badges", badgeSummary(badges));
+
+        Map<String, Object> volunteer = new LinkedHashMap<>();
+        volunteer.put("waiting", f.volunteer.stream().filter(v -> "SUBMITTED".equals(v.getStatus())).count());
+        // Recently answered, for the home screen to celebrate the ones this
+        // phone has not shown yet.
+        volunteer.put("answered", f.volunteer.stream().filter(v -> v.getReviewedAt() != null).limit(5)
+                .map(v -> {
+                    Map<String, Object> a = new LinkedHashMap<>();
+                    a.put("id", v.getId());
+                    a.put("title", v.getTitle());
+                    a.put("emoji", v.getEmoji() == null ? "🙋" : v.getEmoji());
+                    a.put("rewarded", "REWARDED".equals(v.getStatus()));
+                    a.put("xp", v.getXpAwarded());
+                    a.put("comment", v.getParentComment());
+                    return a;
+                }).toList());
+        m.put("volunteer", volunteer);
         return m;
     }
 
@@ -399,6 +421,7 @@ public class FamilyEngagementService {
         m.put("wishes", f.rewards.stream().filter(r -> "WISH".equals(r.getStatus())).count());
         m.put("toHandOver", f.rewards.stream().filter(r -> "CLAIMED_AWAITING_DELIVERY".equals(r.getStatus())).count());
         m.put("activeToday", f.days.contains(today()));
+        m.put("volunteerToReview", f.volunteer.stream().filter(v -> "SUBMITTED".equals(v.getStatus())).count());
         return m;
     }
 
@@ -412,7 +435,7 @@ public class FamilyEngagementService {
 
     /** Everything the views are built from, loaded once per request. */
     private record Facts(List<ParentQuest> quests, List<ParentReward> rewards, Set<LocalDate> days,
-                         int lifetimeXp, int balance, int questsDone) {}
+                         int lifetimeXp, int balance, int questsDone, List<VolunteerTask> volunteer) {}
 
     private Facts facts(Student kid) {
         List<ParentQuest> quests = parentQuestRepository.findByStudentId(kid.getId());
@@ -423,7 +446,9 @@ public class FamilyEngagementService {
         int questsDone = (int) quests.stream().filter(q -> "APPROVED".equals(q.getStatus())).count();
         StudentMetric metric = studentMetricRepository.findByStudentId(kid.getId()).orElse(null);
         int balance = metric == null ? 0 : nz(metric.getParentXp()) + nz(metric.getSchoolXp());
-        return new Facts(quests, rewards, days, lifetime, balance, questsDone);
+        List<VolunteerTask> volunteer = volunteerTasks == null ? List.of()
+                : volunteerTasks.findByStudentIdAndTenantIdOrderByCreatedAtDesc(kid.getId(), kid.getTenantId());
+        return new Facts(quests, rewards, days, lifetime, balance, questsDone, volunteer);
     }
 
     private boolean checkIn(Student kid) {
@@ -532,6 +557,9 @@ public class FamilyEngagementService {
         list.add(badge("first_reward", "🎁", "Treat yourself", "Buy something from the store", (int) claimed, 1));
         list.add(badge("wish_maker", "💭", "Wish maker", "Add a wish to the store", (int) wishes, 1));
         list.add(badge("saver", "💰", "Saver", "Have 500 XP to spend", f.balance, 500));
+        int helped = (int) f.volunteer.stream().filter(v -> "REWARDED".equals(v.getStatus())).count();
+        list.add(badge("helping_hand", "🙋", "Helping hand", "Get a volunteer task rewarded", helped, 1));
+        list.add(badge("super_helper", "🦸", "Super helper", "10 volunteer tasks rewarded", helped, 10));
         return list;
     }
 
