@@ -63,7 +63,8 @@ test.describe('Family accounts', () => {
     await page.getByPlaceholder('e.g. Read for 20 minutes').fill('Practise spelling words');
     await page.getByText('Set quest', { exact: true }).click();
     await settle(page);
-    await expect(page.getByText('Practise spelling words')).toBeVisible();
+    // Exact: the "Quest set" message repeats the name for a few seconds.
+    await expect(page.getByText('Practise spelling words', { exact: true })).toBeVisible();
 
     // A quick quest is one tap.
     await page.getByTestId('quick-Make your bed').click();
@@ -101,7 +102,7 @@ test.describe('Family accounts', () => {
     await settle(page);
     await page.getByText('Hand the phone to Aarav').click();
     await settle(page);
-    await expect(page.getByText('Practise spelling words')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText('Practise spelling words', { exact: true })).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId('kid-streak')).toBeVisible();
     await dismissCelebration(page);
 
@@ -120,12 +121,13 @@ test.describe('Family accounts', () => {
     // The child ticks today's daily quest...
     await page.getByLabel('Done today: Read 20 pages').first().click();
     await settle(page);
-    await expect(page.getByText('⏳ Waiting for your parent to check today').first()).toBeVisible();
+    await expect(page.getByText('Sent to your parent!')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('daily-Read 20 pages').getByText('⏳ Waiting for your parent to check today')).toBeVisible({ timeout: 15000 });
 
     // ...and says the one-off quest is done.
     await page.getByLabel('I did it: Practise spelling words').click();
     await settle(page);
-    await expect(page.getByText('Waiting for your parent to check', { exact: false })).toBeVisible();
+    await expect(page.getByText(/Waiting for your parent to check · \d+ XP/)).toBeVisible();
 
     // The child picks their own colours (the first two themes are free).
     const theme = () => page.evaluate(() => window.localStorage.getItem('acadia-theme-palette-id'));
