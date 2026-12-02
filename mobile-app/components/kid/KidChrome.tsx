@@ -72,13 +72,15 @@ export function KidScreen({ children, onRefresh, refreshing = false, loading, er
   /** Another first-load screen in place of the kid's. */
   loader?: ReactNode;
 }) {
+  const p = useKidPalette();
+  const page = { backgroundColor: p.page ?? K.bg };
   return (
-    <View style={s.page}>
+    <View style={[s.page, page]}>
       <Stack.Screen options={{ headerShown: false }} />
       {loading ? (
         loader ?? <KidLoader error={error} />
       ) : (
-        <ScrollView style={s.page} contentContainerStyle={{ paddingBottom: tabs ? TAB_BAR_SPACE : 32 }}
+        <ScrollView style={[s.page, page]} contentContainerStyle={{ paddingBottom: tabs ? TAB_BAR_SPACE : 32 }}
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={K.white} /> : undefined}>
           {children}
         </ScrollView>

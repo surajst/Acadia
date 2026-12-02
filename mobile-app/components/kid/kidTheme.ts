@@ -57,18 +57,22 @@ export type KidPalette = {
   accentInk: string;
   /** The hills at the bottom of the sky. */
   hills: [string, string];
+  /** The page behind the cards; a warm off-white for Ink & Amber, a pale lavender otherwise. */
+  page?: string;
 };
 
 const KID_PALETTES: Record<PaletteId, KidPalette> = {
-  // The signature look: a purple sky. It is also the default, so it is what
-  // most children see first.
+  // Ink & Amber, as the name says: a near-black ink sky warming to amber at
+  // the bottom, with amber buttons. The app's own default colours.
   inkAmber: {
+    sky: ['#141519', '#24252C', '#5A4220'], accent: '#B45309', accentSoft: '#FEF3C7', accentInk: '#92400E',
+    hills: ['#8A6423', '#C4954A'], page: '#F6F4EF',
+  },
+  // The signature kids' look from the mockup: a purple sky. Children start
+  // here until they choose (see AuthContext.startSession).
+  currentPurple: {
     sky: ['#4A2FD0', '#7B4FE8', '#C78BE0'], accent: '#6D3FE0', accentSoft: '#EFE9FF', accentInk: '#5B2FCC',
     hills: ['#A98BF0', '#D9C6FA'],
-  },
-  currentPurple: {
-    sky: ['#6D28D9', '#9333EA', '#E879F9'], accent: '#8B2BD9', accentSoft: '#F6E8FF', accentInk: '#7A1FC4',
-    hills: ['#C77DF0', '#F1CFFB'],
   },
   originalBlue: {
     sky: ['#1D4ED8', '#3B82F6', '#93C5FD'], accent: '#2563EB', accentSoft: '#E6F0FF', accentInk: '#1D4ED8',

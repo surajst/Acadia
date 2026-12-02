@@ -12,6 +12,9 @@ import {
   useState,
 } from 'react';
 
+/** The colours a family child starts with before choosing their own. */
+const KIDS_START_THEME = 'currentPurple';
+
 type AuthContextValue = {
   userToken: string | null;
   userRole: string | null;
@@ -140,7 +143,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     clearCache();
     // Each person's colours, the moment their session starts -- including when
     // a parent and a child hand one phone back and forth.
-    applySessionTheme(p.theme);
+    // A family child who hasn't picked colours yet starts on the purple kids' look.
+    const startTheme = p.theme ?? (p.accountType === 'FAMILY' && p.role === 'STUDENT' ? KIDS_START_THEME : null);
+    applySessionTheme(startTheme);
     setUserTheme(p.theme ?? null);
     try { await AsyncStorage.setItem('userTheme', p.theme ?? ''); } catch { /* shown anyway */ }
     await login(p.token, p.role, p.firstName ?? '', p.lastName ?? '', p.schoolName ?? null, p.academicYearName ?? null, p.accountType ?? 'SCHOOL');
