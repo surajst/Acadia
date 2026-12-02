@@ -8,6 +8,7 @@ import { Bouncy, FadeIn } from '@/components/fun/Motion';
 import Emoji3D from '@/components/kid/Emoji3D';
 import { KidButton, KidCard, KidSection, kidText, useKidPalette } from '@/components/kid/KidChrome';
 import { K, KF, questPicture } from '@/components/kid/kidTheme';
+import DailyQuestsPanel from '@/components/parent/DailyQuestsPanel';
 import { ChildPicker, ParentHero, ParentScreen, Pill, useFamilyChildren } from '@/components/parent/ParentChrome';
 import { approveParentQuest, assignParentQuest } from '@/services/api';
 import { coin, oops, success } from '@/utils/feedback';
@@ -75,7 +76,9 @@ export default function HomeTasksScreen() {
   const loaded = !!chosen && data?.student?.id === chosen && Array.isArray(data?.parentQuests);
   const quests: any[] = loaded ? data.parentQuests : [];
   const waiting = quests.filter((q) => AWAITING.includes(q.status));
-  const others = quests.filter((q) => !AWAITING.includes(q.status));
+  // Daily-quest days and bonuses are paid as approved quests; they show on their own cards instead.
+  const others = quests.filter((q) => !AWAITING.includes(q.status)
+    && !String(q.taskDescription ?? '').startsWith('🔁 ') && !String(q.taskDescription ?? '').startsWith('🏁 '));
   const whoFor = child ? child.firstName : 'everyone';
 
   const refreshAll = async () => {
@@ -138,7 +141,7 @@ export default function HomeTasksScreen() {
         ) : (
           <>
             <ChildPicker kids={kids} value={chosen} onChange={(id) => setTarget(id)} allowAll
-              counts={(id) => kids.find((k) => k.id === id)?.waitingQuests ?? 0} />
+              counts={(id) => { const c = kids.find((k) => k.id === id); return c ? c.waitingQuests + (c.dailyToReview ?? 0) : 0; }} />
 
             {/* ── Waiting for you ──────────────────────────────────────── */}
             {waiting.length > 0 ? (
@@ -159,6 +162,9 @@ export default function HomeTasksScreen() {
                 </View>
               </FadeIn>
             ) : null}
+
+            {/* ── Daily quests ─────────────────────────────────────────── */}
+            <DailyQuestsPanel child={child} kids={kids} onChanged={() => { void refreshAll(); }} />
 
             {/* ── Quick quests ─────────────────────────────────────────── */}
             <FadeIn delay={40}>

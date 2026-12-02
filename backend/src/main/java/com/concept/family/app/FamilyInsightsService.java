@@ -38,10 +38,13 @@ public class FamilyInsightsService {
 
     private final FamilyEngagementService engagement;
     private final FamilyVolunteerService volunteer;
+    private final DailyQuestService daily;
 
-    public FamilyInsightsService(FamilyEngagementService engagement, FamilyVolunteerService volunteer) {
+    public FamilyInsightsService(FamilyEngagementService engagement, FamilyVolunteerService volunteer,
+                                 DailyQuestService daily) {
         this.engagement = engagement;
         this.volunteer = volunteer;
+        this.daily = daily;
     }
 
     // ─── Needs you ──────────────────────────────────────────────────────────
@@ -66,6 +69,17 @@ public class FamilyInsightsService {
                     items.add(m);
                 }
             }
+            for (Map<String, Object> d : daily.waiting(kid)) {
+                String at = (String) d.get("at");
+                Map<String, Object> m = item("DAILY", (UUID) d.get("dayId"), child, at == null ? null : Instant.parse(at));
+                m.put("title", d.get("title"));
+                m.put("emoji", d.get("emoji"));
+                m.put("xp", d.get("xp"));
+                m.put("date", d.get("date"));
+                m.put("dayNumber", d.get("dayNumber"));
+                m.put("targetDays", d.get("targetDays"));
+                items.add(m);
+            }
             for (VolunteerTask t : f.volunteer()) {
                 if ("SUBMITTED".equals(t.getStatus())) {
                     Map<String, Object> m = item("HELPED", t.getId(), child, t.getCreatedAt());
@@ -88,7 +102,7 @@ public class FamilyInsightsService {
                 }
             }
         }
-        List<String> order = List.of("QUEST", "HELPED", "HAND_OVER", "WISH");
+        List<String> order = List.of("QUEST", "DAILY", "HELPED", "HAND_OVER", "WISH");
         items.sort(Comparator.<Map<String, Object>>comparingInt(m -> order.indexOf((String) m.get("kind")))
                 .thenComparing(m -> (String) m.get("at"), Comparator.nullsLast(Comparator.naturalOrder())));
         Map<String, Object> counts = new LinkedHashMap<>();
@@ -119,6 +133,7 @@ public class FamilyInsightsService {
         Facts f = engagement.facts(kid);
         Map<String, Object> m = new LinkedHashMap<>(engagement.summary(kid, f));
         m.putAll(cardExtras(kid, f));
+        m.put("dailyToReview", daily.waiting(kid).size());
         return m;
     }
 
@@ -238,8 +253,10 @@ public class FamilyInsightsService {
     }
 
     private static boolean countsAsDone(ParentQuest q) {
+        // Bonuses repeat a quest's title without being something else the child did.
         return "APPROVED".equals(q.getStatus()) && q.getTaskDescription() != null
-                && !q.getTaskDescription().startsWith(VOLUNTEER_QUEST_PREFIX);
+                && !q.getTaskDescription().startsWith(VOLUNTEER_QUEST_PREFIX)
+                && !q.getTaskDescription().startsWith(DailyQuestService.BONUS_PREFIX);
     }
 
     private static boolean bought(ParentReward r) {

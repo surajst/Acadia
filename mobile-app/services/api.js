@@ -1066,3 +1066,13 @@ export const reviewVolunteerTask = async (id, { rewarded, xp, comment }) =>
 export const getFamilyInbox = async () => (await api.get(`${FAMILY_URL}/inbox`)).data;
 /** What one child seems drawn to: sports, reading, art... */
 export const getChildInterests = async (id) => (await api.get(`${FAMILY_URL}/children/${id}/interests`)).data;
+
+// ─── Daily quests (family) ──────────────────────────────────────────────────
+
+/** Sets a daily quest for one child (studentId) or every child (studentId null). */
+export const createDailyQuest = async (body) => (await api.post(`${FAMILY_URL}/daily-quests`, body)).data;
+export const getChildDailyQuests = async (studentId) => (await api.get(`${FAMILY_URL}/daily-quests`, { params: { studentId } })).data;
+export const stopDailyQuest = async (id) => (await api.post(`${FAMILY_URL}/daily-quests/${id}/stop`)).data;
+export const reviewDailyDay = async (dayId, approved) => (await api.post(`${FAMILY_URL}/daily-quests/days/${dayId}/review`, { approved })).data;
+/** The child says today is done. */
+export const tickDailyQuest = async (id) => (await api.post(`${FAMILY_URL}/kid/daily-quests/${id}/done`)).data;

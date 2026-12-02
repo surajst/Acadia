@@ -1,5 +1,6 @@
 package com.concept.family.web;
 
+import com.concept.family.app.DailyQuestService;
 import com.concept.family.app.FamilyEngagementService;
 import com.concept.family.app.FamilyException;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -31,9 +33,11 @@ import java.util.UUID;
 public class FamilyEngagementController {
 
     private final FamilyEngagementService service;
+    private final DailyQuestService daily;
 
-    public FamilyEngagementController(FamilyEngagementService service) {
+    public FamilyEngagementController(FamilyEngagementService service, DailyQuestService daily) {
         this.service = service;
+        this.daily = daily;
     }
 
     // ─── Child ──────────────────────────────────────────────────────────────
@@ -41,7 +45,10 @@ public class FamilyEngagementController {
     @GetMapping("/kid/home")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<?> kidHome(Authentication auth) {
-        return ResponseEntity.ok(service.kidHome(auth));
+        // The home screen shows the child's daily quests too, in the same request.
+        Map<String, Object> home = new LinkedHashMap<>(service.kidHome(auth));
+        home.put("dailyQuests", daily.mine(auth));
+        return ResponseEntity.ok(home);
     }
 
     @GetMapping("/kid/profile")
