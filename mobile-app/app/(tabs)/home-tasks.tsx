@@ -1,14 +1,17 @@
 import { isAxiosError } from 'axios';
-import { useContext, useMemo, useState } from 'react';
-import {
-  ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
-} from 'react-native';
-import { useRouter } from 'expo-router';
+import { useContext, useEffect, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { approveParentQuest, assignParentQuest, decideParentReward } from '@/services/api';
-import { useTheme, type Theme } from '@/context/ThemeContext';
+import { BouncingDots } from '@/components/fun/Loaders';
+import { Bouncy, FadeIn } from '@/components/fun/Motion';
+import Emoji3D from '@/components/kid/Emoji3D';
+import { KidButton, KidCard, KidSection, kidText, useKidPalette } from '@/components/kid/KidChrome';
+import { K, KF, questPicture } from '@/components/kid/kidTheme';
+import { ChildPicker, ParentHero, ParentScreen, Pill, useFamilyChildren } from '@/components/parent/ParentChrome';
+import { approveParentQuest, assignParentQuest } from '@/services/api';
+import { coin, oops, success } from '@/utils/feedback';
 import { notify, notifySuccess } from '@/utils/notify';
-import { success as successSound, oops } from '@/utils/feedback';
 import { DataContext } from './_layout';
 
 const errorText = (e: unknown, fallback: string) =>
@@ -23,210 +26,241 @@ const QUEST_STATUS: Record<string, string> = {
   AWAITING_APPROVAL: 'Done -- waiting for you',
   APPROVED: 'Approved',
 };
-const REWARD_STATUS: Record<string, string> = {
-  AVAILABLE: 'On offer',
-  CLAIMED_AWAITING_DELIVERY: 'Claimed -- hand it over',
-  PENDING: 'Asked for',
-  APPROVED: 'Approved',
-  HELD: 'On hold',
-  DELIVERED: 'Given',
-};
+
+/** Everyday quests a parent can set in one tap. */
+const QUICK_QUESTS: { title: string; xp: number }[] = [
+  { title: 'Make your bed', xp: 20 },
+  { title: 'Read for 20 minutes', xp: 30 },
+  { title: 'Tidy your room', xp: 30 },
+  { title: 'Finish your homework', xp: 40 },
+  { title: 'Water the plants', xp: 15 },
+  { title: 'Help make dinner', xp: 40 },
+  { title: '30 minutes of outdoor play', xp: 30 },
+  { title: 'Practise your instrument', xp: 30 },
+  { title: 'Draw something new', xp: 30 },
+];
+const XP_CHOICES = [10, 20, 30, 50, 100];
 
 /**
- * A family parent's quests and rewards for one child: set them, approve the
- * quests the child says are done (which pays the XP), and mark claimed rewards
- * as given.
+ * A family parent's quests: one-tap quick quests or their own, for one child
+ * or for everyone; what is waiting to be approved; and every quest so far.
  *
- * Reads the parent dashboard already loaded by the tabs layout, for whichever
- * child is selected there, and refreshes it after every change so the home
- * screen and this one agree.
+ * The quest list is the parent dashboard the tabs layout loads for the chosen
+ * child, so approving here and on the home screen stay in step.
  */
 export default function HomeTasksScreen() {
-  const T = useTheme();
-  const s = useMemo(() => makeStyles(T), [T]);
   const router = useRouter();
+  const p = useKidPalette();
+  const { child: childParam } = useLocalSearchParams<{ child?: string }>();
   const { data, refreshData, selectedChildId, selectChild } = useContext(DataContext);
+  const { children: kids, refresh: refreshKids } = useFamilyChildren();
 
-  const children: any[] = Array.isArray(data?.children) ? data.children : [];
-  const child = data?.student ?? {};
-  const quests: any[] = Array.isArray(data?.parentQuests) ? data.parentQuests : [];
-  const rewards: any[] = Array.isArray(data?.parentRewards) ? data.parentRewards : [];
+  // null = everyone. Starts on the child named in the link, or the one the dashboard has loaded.
+  const [target, setTarget] = useState<string | null | undefined>(undefined);
+  const chosen = target === undefined ? (childParam ?? selectedChildId ?? data?.student?.id ?? kids?.[0]?.id ?? null) : target;
 
-  const waitingQuests = quests.filter((q) => AWAITING.includes(q.status));
-  const claimedRewards = rewards.filter((r) => r.status === 'CLAIMED_AWAITING_DELIVERY');
-  const otherQuests = quests.filter((q) => !AWAITING.includes(q.status));
-  const otherRewards = rewards.filter((r) => r.status !== 'CLAIMED_AWAITING_DELIVERY');
+  // Load the chosen child's quests when it is not the one the dashboard already has.
+  useEffect(() => {
+    if (chosen && chosen !== (selectedChildId ?? data?.student?.id)) selectChild(chosen);
+  }, [chosen, selectedChildId, data?.student?.id, selectChild]);
 
-  const [questTitle, setQuestTitle] = useState('');
-  const [questXp, setQuestXp] = useState('50');
+  const [title, setTitle] = useState('');
+  const [xp, setXp] = useState('50');
   const [busy, setBusy] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const run = async (key: string, action: () => Promise<unknown>, done?: string) => {
+  if (kids === null) return <ParentScreen loading>{null}</ParentScreen>;
+
+  const child = kids.find((c) => c.id === chosen) ?? null;
+  const loaded = !!chosen && data?.student?.id === chosen && Array.isArray(data?.parentQuests);
+  const quests: any[] = loaded ? data.parentQuests : [];
+  const waiting = quests.filter((q) => AWAITING.includes(q.status));
+  const others = quests.filter((q) => !AWAITING.includes(q.status));
+  const whoFor = child ? child.firstName : 'everyone';
+
+  const refreshAll = async () => {
+    await Promise.all([refreshData?.(), refreshKids().catch(() => {})]);
+  };
+
+  /** Sets a quest for the chosen child, or for every child. */
+  const setQuest = async (key: string, questTitle: string, questXp: number) => {
+    const targets = child ? [child] : kids;
+    if (targets.length === 0) return;
     setBusy(key);
     try {
-      await action();
-      successSound();
-      if (done) notifySuccess(done);
-      await refreshData();
+      for (const c of targets) await assignParentQuest({ studentId: c.id, title: questTitle, xpReward: questXp });
+      success();
+      notifySuccess('Quest set', `“${questTitle}” for ${child ? child.firstName : `all ${targets.length} children`} · ${questXp} XP`);
+      await refreshAll();
+      return true;
     } catch (e) {
       oops();
-      notify('Something went wrong', errorText(e, 'Please try again.'));
+      notify('Quest not set', errorText(e, 'Please try again.'));
+      return false;
     } finally {
       setBusy(null);
     }
   };
 
-  if (children.length === 0) {
-    return (
-      <View style={[s.page, s.content]}>
-        <View style={s.card}>
-          <Text style={s.cardTitle}>No children yet</Text>
-          <Text style={s.muted}>Add a child first, then set them quests and rewards here.</Text>
-          <TouchableOpacity style={s.primary} onPress={() => router.push('/family' as never)} accessibilityRole="button">
-            <Text style={s.primaryText}>Add a child</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
+  const approve = async (q: any) => {
+    setBusy(q.id);
+    try {
+      await approveParentQuest(q.id);
+      coin();
+      notifySuccess(`+${q.xpBounty} XP for ${child?.firstName ?? 'your child'}`);
+      await refreshAll();
+    } catch (e) {
+      oops();
+      notify('Not approved', errorText(e, 'Please try again.'));
+    } finally {
+      setBusy(null);
+    }
+  };
 
-  const xp = (raw: string) => parseInt(raw, 10);
+  const xpNum = parseInt(xp, 10);
 
   return (
-    <ScrollView
-      style={s.page}
-      contentContainerStyle={s.content}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing}
-        onRefresh={async () => { setRefreshing(true); await refreshData(); setRefreshing(false); }} tintColor={T.brand} />}
-    >
-      {children.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
-          {children.map((c) => {
-            const on = c.id === (selectedChildId ?? child.id);
-            return (
-              <TouchableOpacity key={c.id} style={[s.chip, on && s.chipOn]} onPress={() => selectChild(c.id)}
-                accessibilityRole="button" accessibilityState={{ selected: on }}>
-                <Text style={[s.chipText, on && s.chipTextOn]}>{c.firstName}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
+    <ParentScreen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refreshAll(); setRefreshing(false); }}>
+      <ParentHero title="Quests" emoji="⭐"
+        subtitle={child ? `Set quests for ${child.firstName} and approve what’s done.` : 'Set a quest for all your children at once.'} />
 
-      {(waitingQuests.length > 0 || claimedRewards.length > 0) && (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Waiting for you</Text>
-          {waitingQuests.map((q) => (
-            <View key={q.id} style={s.item}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={s.itemTitle}>{q.taskDescription}</Text>
-                <Text style={s.muted}>{child.firstName} says it’s done · +{q.xpBounty} XP</Text>
+      <View style={s.body}>
+        {kids.length === 0 ? (
+          <Bouncy onPress={() => router.replace('/family' as never)} accessibilityLabel="Add a child">
+            <KidCard tone="accent" style={s.row}>
+              <Emoji3D emoji="🙌" size={48} />
+              <View style={{ flex: 1 }}>
+                <Text style={kidText.title}>No children yet</Text>
+                <Text style={kidText.muted}>Add a child first, then set them quests here.</Text>
               </View>
-              <TouchableOpacity style={s.smallButton} disabled={busy !== null}
-                onPress={() => run(q.id, () => approveParentQuest(q.id), `+${q.xpBounty} XP for ${child.firstName}`)}
-                accessibilityRole="button">
-                {busy === q.id ? <ActivityIndicator color={T.surface} /> : <Text style={s.primaryText}>Approve</Text>}
-              </TouchableOpacity>
-            </View>
-          ))}
-          {claimedRewards.map((r) => (
-            <View key={r.id} style={s.item}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={s.itemTitle}>{r.rewardTitle}</Text>
-                <Text style={s.muted}>{child.firstName} claimed it for {r.xpCost} XP</Text>
-              </View>
-              <TouchableOpacity style={s.smallButton} disabled={busy !== null}
-                onPress={() => run(r.id, () => decideParentReward(r.id, 'deliver'))} accessibilityRole="button">
-                {busy === r.id ? <ActivityIndicator color={T.surface} /> : <Text style={s.primaryText}>Given</Text>}
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
-      )}
+            </KidCard>
+          </Bouncy>
+        ) : (
+          <>
+            <ChildPicker kids={kids} value={chosen} onChange={(id) => setTarget(id)} allowAll
+              counts={(id) => kids.find((k) => k.id === id)?.waitingQuests ?? 0} />
 
-      <View style={s.card}>
-        <Text style={s.cardTitle}>Set a quest for {child.firstName ?? 'your child'}</Text>
-        <TextInput style={s.input} value={questTitle} onChangeText={setQuestTitle}
-          placeholder="e.g. Read for 20 minutes" placeholderTextColor={T.text3} maxLength={120} />
-        <View style={s.row}>
-          <TextInput style={[s.input, { width: 110 }]} value={questXp}
-            onChangeText={(t) => setQuestXp(t.replace(/\D/g, '').slice(0, 4))}
-            keyboardType="number-pad" accessibilityLabel="XP for this quest" />
-          <Text style={s.muted}>XP when you approve it</Text>
-        </View>
-        <TouchableOpacity style={s.primary} disabled={busy !== null} accessibilityRole="button"
-          onPress={() => {
-            if (!questTitle.trim()) { notify('Quest not set', 'Give the quest a name.'); return; }
-            if (!(xp(questXp) >= 1 && xp(questXp) <= 1000)) { notify('Quest not set', 'A quest is worth 1 to 1000 XP.'); return; }
-            void run('quest', async () => {
-              await assignParentQuest({ studentId: child.id, title: questTitle.trim(), xpReward: xp(questXp) });
-              setQuestTitle('');
-            }, 'Quest set');
-          }}>
-          {busy === 'quest' ? <ActivityIndicator color={T.surface} /> : <Text style={s.primaryText}>Set quest</Text>}
-        </TouchableOpacity>
+            {/* ── Waiting for you ──────────────────────────────────────── */}
+            {waiting.length > 0 ? (
+              <FadeIn>
+                <KidSection emoji="⏳" title={`Waiting for you · ${waiting.length}`} />
+                <View style={{ gap: 10 }}>
+                  {waiting.map((q) => (
+                    <KidCard key={q.id} tone="cream" style={s.quest}>
+                      <View style={[s.tile, { backgroundColor: K.white }]}><Emoji3D emoji={questPicture(q.taskDescription)} size={34} /></View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={kidText.title} numberOfLines={2}>{q.taskDescription}</Text>
+                        <Text style={kidText.muted}>{child?.firstName} says it’s done · +{q.xpBounty} XP</Text>
+                      </View>
+                      <KidButton small kind="green" label="Approve" busy={busy === q.id} disabled={busy !== null}
+                        accessibilityLabel={`Approve ${q.taskDescription}`} onPress={() => approve(q)} />
+                    </KidCard>
+                  ))}
+                </View>
+              </FadeIn>
+            ) : null}
+
+            {/* ── Quick quests ─────────────────────────────────────────── */}
+            <FadeIn delay={40}>
+              <KidSection emoji="⚡" title="Quick quests" />
+              <Text style={[kidText.muted, { marginTop: -6, marginBottom: 10 }]}>One tap sets it for {whoFor}.</Text>
+              <View style={s.grid}>
+                {QUICK_QUESTS.map((q) => (
+                  <Bouncy key={q.title} testID={`quick-${q.title}`} disabled={busy !== null}
+                    accessibilityLabel={`Set ${q.title}, ${q.xp} XP, for ${whoFor}`}
+                    onPress={() => setQuest(`quick-${q.title}`, q.title, q.xp)} style={s.quick}>
+                    {busy === `quick-${q.title}` ? <BouncingDots color={p.accent} size={7} /> : <Emoji3D emoji={questPicture(q.title)} size={34} />}
+                    <Text style={s.quickTitle} numberOfLines={2}>{q.title}</Text>
+                    <Text style={s.quickXp}>{q.xp} XP</Text>
+                  </Bouncy>
+                ))}
+              </View>
+            </FadeIn>
+
+            {/* ── Your own quest ───────────────────────────────────────── */}
+            <FadeIn delay={80}>
+              <KidSection emoji="✏️" title="Your own quest" />
+              <KidCard style={{ gap: 12 }}>
+                <TextInput style={s.input} value={title} onChangeText={setTitle} maxLength={120}
+                  placeholder="e.g. Read for 20 minutes" placeholderTextColor={K.text3} accessibilityLabel="Quest" />
+                <View style={[s.row, { flexWrap: 'wrap', gap: 8 }]}>
+                  {XP_CHOICES.map((n) => {
+                    const on = xpNum === n;
+                    return (
+                      <Bouncy key={n} onPress={() => setXp(String(n))} sound={false} accessibilityLabel={`${n} XP`}
+                        style={[s.xpChip, on ? { backgroundColor: p.accent, borderColor: p.accent } : null]}>
+                        <Text style={[s.xpChipText, { color: on ? K.white : K.text2 }]}>{n}</Text>
+                      </Bouncy>
+                    );
+                  })}
+                  <TextInput style={[s.input, s.xpInput]} value={xp} keyboardType="number-pad"
+                    onChangeText={(t) => setXp(t.replace(/\D/g, '').slice(0, 4))} accessibilityLabel="XP for this quest" />
+                  <Text style={kidText.muted}>XP</Text>
+                </View>
+                <KidButton label={`Set quest${child ? '' : ' for everyone'}`} busy={busy === 'own'} disabled={busy !== null}
+                  accessibilityLabel="Set quest"
+                  onPress={async () => {
+                    if (!title.trim()) { notify('Quest not set', 'Give the quest a name.'); return; }
+                    if (!(xpNum >= 1 && xpNum <= 1000)) { notify('Quest not set', 'A quest is worth 1 to 1000 XP.'); return; }
+                    if (await setQuest('own', title.trim(), xpNum)) setTitle('');
+                  }} />
+              </KidCard>
+            </FadeIn>
+
+            {/* ── All quests ───────────────────────────────────────────── */}
+            {child ? (
+              <FadeIn delay={120}>
+                <KidSection emoji="📋" title={`${child.firstName}’s quests`} />
+                {!loaded ? <BouncingDots color={p.accent} style={{ alignSelf: 'center' }} /> : others.length === 0 ? (
+                  <KidCard style={s.row}>
+                    <Emoji3D emoji="💭" size={36} />
+                    <Text style={[kidText.muted, { flex: 1 }]}>No quests yet. Tap a quick quest above to start.</Text>
+                  </KidCard>
+                ) : (
+                  <KidCard style={{ gap: 12 }}>
+                    {others.map((q) => (
+                      <View key={q.id} style={s.row}>
+                        <Emoji3D emoji={q.status === 'APPROVED' ? '✅' : questPicture(q.taskDescription)} size={28} />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[kidText.body, { color: K.ink }]} numberOfLines={1}>{q.taskDescription}</Text>
+                          <Text style={kidText.muted}>{QUEST_STATUS[q.status] ?? q.status} · {q.xpBounty} XP</Text>
+                        </View>
+                        {q.status === 'APPROVED' ? <Pill text="Done" tone="green" /> : <Pill text="To do" />}
+                      </View>
+                    ))}
+                  </KidCard>
+                )}
+              </FadeIn>
+            ) : (
+              <KidCard tone="sky" style={s.row}>
+                <Emoji3D emoji="🙌" size={36} />
+                <Text style={[kidText.muted, { flex: 1 }]}>Setting for everyone. Pick a child above to see their quests.</Text>
+              </KidCard>
+            )}
+          </>
+        )}
       </View>
-
-      <TouchableOpacity style={s.card} onPress={() => router.push(`/store?child=${child.id}` as never)} accessibilityRole="button">
-        <Text style={s.cardTitle}>🎁 Rewards are in the Store</Text>
-        <Text style={s.muted}>Add rewards, price {child.firstName ?? 'your child'}’s wishes, and hand over what they buy.</Text>
-      </TouchableOpacity>
-
-      {otherQuests.length > 0 && (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Quests</Text>
-          {otherQuests.map((q) => (
-            <View key={q.id} style={s.item}>
-              <Text style={[s.itemTitle, { flex: 1 }]}>{q.taskDescription}</Text>
-              <Text style={s.status}>{QUEST_STATUS[q.status] ?? q.status} · {q.xpBounty} XP</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {otherRewards.length > 0 && (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Rewards</Text>
-          {otherRewards.map((r) => (
-            <View key={r.id} style={s.item}>
-              <Text style={[s.itemTitle, { flex: 1 }]}>{r.rewardTitle}</Text>
-              <Text style={s.status}>{REWARD_STATUS[r.status] ?? r.status} · {r.xpCost} XP</Text>
-            </View>
-          ))}
-        </View>
-      )}
-    </ScrollView>
+    </ParentScreen>
   );
 }
 
-const makeStyles = (T: Theme) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: T.bg },
-  content: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: T.surface, borderRadius: T.r, borderWidth: 1, borderColor: T.line, padding: 16, gap: 10 },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: T.text },
-  muted: { fontSize: 13, lineHeight: 18, color: T.text3, flexShrink: 1 },
-  row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  item: {
-    flexDirection: 'row', gap: 10, alignItems: 'center',
-    paddingTop: 10, borderTopWidth: 1, borderTopColor: T.line,
+const s = StyleSheet.create({
+  body: { paddingHorizontal: 16, paddingTop: 18, gap: 22 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  quest: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  tile: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  quick: {
+    width: 104, flexGrow: 1, alignItems: 'center', gap: 4, padding: 10, borderRadius: 20,
+    backgroundColor: K.white, borderWidth: 1.5, borderColor: K.line, minHeight: 112, justifyContent: 'center',
   },
-  itemTitle: { fontSize: 14.5, fontWeight: '600', color: T.text },
-  status: { fontSize: 12.5, fontWeight: '600', color: T.text3 },
+  quickTitle: { fontFamily: KF.heavy, fontSize: 12.5, color: K.ink, textAlign: 'center' },
+  quickXp: { fontFamily: KF.heavy, fontSize: 12, color: K.orangeInk },
   input: {
-    backgroundColor: T.surface2, borderWidth: 1, borderColor: T.line, borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, color: T.text,
+    fontFamily: KF.bold, fontSize: 15, color: K.ink, backgroundColor: K.bg, borderRadius: 16,
+    borderWidth: 1.5, borderColor: K.line, paddingHorizontal: 14, paddingVertical: 12,
   },
-  primary: { backgroundColor: T.brand, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
-  primaryText: { color: T.surface, fontSize: 14.5, fontWeight: '700' },
-  smallButton: { backgroundColor: T.brand, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14 },
-  chips: { gap: 8 },
-  chip: {
-    minHeight: 38, justifyContent: 'center', paddingHorizontal: 14,
-    borderRadius: T.pill, backgroundColor: T.surface, borderWidth: 1, borderColor: T.line,
-  },
-  chipOn: { backgroundColor: T.brand50, borderColor: T.brand },
-  chipText: { fontSize: 13, fontWeight: '600', color: T.text2 },
-  chipTextOn: { color: T.brand },
+  xpInput: { width: 76, paddingVertical: 8, textAlign: 'center' },
+  xpChip: { borderRadius: 999, borderWidth: 1.5, borderColor: K.line, paddingVertical: 7, paddingHorizontal: 13, backgroundColor: K.white },
+  xpChipText: { fontFamily: KF.heavy, fontSize: 14 },
 });

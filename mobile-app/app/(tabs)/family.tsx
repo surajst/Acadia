@@ -1,19 +1,21 @@
 import { isAxiosError } from 'axios';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
-} from 'react-native';
+import { useCallback, useContext, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
+import { Bouncy, FadeIn } from '@/components/fun/Motion';
+import Emoji3D from '@/components/kid/Emoji3D';
+import { KidButton, KidCard, KidSection, kidText, useKidPalette } from '@/components/kid/KidChrome';
+import { K, KF } from '@/components/kid/kidTheme';
+import { ParentHero, ParentScreen, useFamilyChildren } from '@/components/parent/ParentChrome';
 import {
-  addFamilyChild, changeParentPin, getFamilyChildren, openChildProfile, removeFamilyChild, updateFamilyChild,
+  addFamilyChild, changeParentPin, openChildProfile, removeFamilyChild, updateFamilyChild, type ChildCard,
 } from '@/services/api';
-import { useTheme, type Theme } from '@/context/ThemeContext';
 import { ask, notify, notifySuccess } from '@/utils/notify';
 import { DataContext } from './_layout';
 
-type Child = { id: string; firstName: string; lastName?: string; gradeName?: string | null; username?: string | null; xp: number };
+type Child = ChildCard;
 
 const errorText = (e: unknown, fallback: string) =>
   isAxiosError(e) && e.response?.data?.error ? String(e.response.data.error) : fallback;
@@ -28,14 +30,13 @@ const errorText = (e: unknown, fallback: string) =>
  * (switch-parent.tsx), so a child cannot wander into this screen.
  */
 export default function FamilyScreen() {
-  const T = useTheme();
-  const s = useMemo(() => makeStyles(T), [T]);
+  const kp = useKidPalette();
   const router = useRouter();
   const { startSession } = useAuth();
   const { refreshData } = useContext(DataContext);
 
-  const [children, setChildren] = useState<Child[] | null>(null);
-  const [loadError, setLoadError] = useState('');
+  const { children, refresh, error: failed } = useFamilyChildren();
+  const loadError = failed ? 'Could not load your children. Pull down to try again.' : '';
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -52,13 +53,7 @@ export default function FamilyScreen() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newParentPin, setNewParentPin] = useState('');
 
-  // Every setState here happens after the request settles, never in the
-  // effect's own body.
-  const load = useCallback(() => getFamilyChildren()
-    .then((list: Child[]) => { setLoadError(''); setChildren(list); })
-    .catch((e: unknown) => setLoadError(errorText(e, 'Could not load your children. Pull down to try again.'))), []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(() => refresh().catch(() => {}), [refresh]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -158,132 +153,118 @@ export default function FamilyScreen() {
     }
   };
 
+  if (children === null) return <ParentScreen loading error={loadError || undefined}>{null}</ParentScreen>;
+
   return (
-    <ScrollView
-      style={s.page}
-      contentContainerStyle={s.content}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={T.brand} />}
-    >
-      {children === null && !loadError && <ActivityIndicator color={T.brand} style={{ marginTop: 24 }} />}
-      {loadError ? <Text style={s.error}>{loadError}</Text> : null}
+    <ParentScreen onRefresh={onRefresh} refreshing={refreshing}>
+      <ParentHero title="Children" emoji="🧸"
+        subtitle="Add your children, hand them the phone, and look after their PINs." />
+      <View style={f.body}>
+        {loadError ? <Text style={f.error}>{loadError}</Text> : null}
 
-      {children && children.length === 0 && !adding && (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Add your first child</Text>
-          <Text style={s.muted}>
-            Each child gets a username and a PIN. They can use ACADIA on this phone -- tap their name
-            below to hand it over -- or sign in on their own device.
-          </Text>
-        </View>
-      )}
-
-      {children?.map((c) => (
-        <View key={c.id} style={s.card} testID={`family-child-${c.firstName}`}>
-          <View style={s.row}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={s.cardTitle}>{c.firstName} {c.lastName ?? ''}</Text>
-              <Text style={s.muted}>
-                {[c.gradeName && c.gradeName !== 'Home' ? c.gradeName : null, c.username ? `@${c.username}` : null, `${c.xp} XP`]
-                  .filter(Boolean).join(' · ')}
+        {children.length === 0 && !adding ? (
+          <KidCard tone="accent" style={f.row}>
+            <Emoji3D emoji="🧒" size={48} />
+            <View style={{ flex: 1 }}>
+              <Text style={kidText.title}>Add your first child</Text>
+              <Text style={kidText.muted}>
+                Each child gets a username and a PIN. They can use ACADIA on this phone -- hand it over from here --
+                or sign in on their own device.
               </Text>
             </View>
-          </View>
-          <TouchableOpacity style={s.primary} onPress={() => openAs(c)} disabled={busyId !== null}
-            accessibilityRole="button">
-            {busyId === c.id ? <ActivityIndicator color={T.surface} />
-              : <Text style={s.primaryText}>Hand the phone to {c.firstName}</Text>}
-          </TouchableOpacity>
-          <View style={s.row}>
-            <TouchableOpacity style={s.secondary} onPress={() => { setPinFor(pinFor === c.id ? null : c.id); setNewChildPin(''); }}
-              accessibilityRole="button">
-              <Text style={s.secondaryText}>Change PIN</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={s.secondary} onPress={() => remove(c)} accessibilityRole="button">
-              <Text style={[s.secondaryText, { color: T.dangerInk }]}>Remove</Text>
-            </TouchableOpacity>
-          </View>
-          {pinFor === c.id && (
-            <View style={s.row}>
-              <TextInput style={[s.input, { flex: 1 }]} value={newChildPin}
-                onChangeText={(t) => setNewChildPin(t.replace(/\D/g, '').slice(0, 6))}
-                placeholder="New PIN (4-6 digits)" placeholderTextColor={T.text3}
-                keyboardType="number-pad" secureTextEntry maxLength={6} />
-              <TouchableOpacity style={s.smallButton} onPress={() => saveChildPin(c)} accessibilityRole="button">
-                <Text style={s.primaryText}>Save</Text>
-              </TouchableOpacity>
+          </KidCard>
+        ) : null}
+
+        {children.map((c, i) => (
+          <FadeIn key={c.id} delay={i * 60}>
+            <KidCard testID={`family-child-${c.firstName}`} style={{ gap: 12 }}>
+              <View style={f.row}>
+                <View style={[f.avatar, { backgroundColor: kp.accentSoft }]}><Emoji3D emoji={c.avatar ?? '🦊'} size={40} /></View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={kidText.big}>{c.firstName} {c.lastName ?? ''}</Text>
+                  <Text style={kidText.muted}>
+                    {[c.gradeName && c.gradeName !== 'Home' ? c.gradeName : null, c.username ? `@${c.username}` : null,
+                      c.level ? `Level ${c.level.level}` : null, `${c.xp} XP`].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+              </View>
+              <KidButton label={`Hand the phone to ${c.firstName}`} busy={busyId === c.id} disabled={busyId !== null}
+                onPress={() => openAs(c)} />
+              <View style={[f.row, { gap: 8, flexWrap: 'wrap' }]}>
+                <KidButton small kind="ghost" label="📈 Progress" onPress={() => router.push(`/child-progress?id=${c.id}` as never)} />
+                <KidButton small kind="ghost" label="🧭 Interests" onPress={() => router.push(`/child-interests?id=${c.id}` as never)} />
+                <KidButton small kind="ghost" label="🔑 PIN" accessibilityLabel={`Change ${c.firstName}'s PIN`}
+                  onPress={() => { setPinFor(pinFor === c.id ? null : c.id); setNewChildPin(''); }} />
+                <Bouncy onPress={() => remove(c)} sound={false} accessibilityLabel={`Remove ${c.firstName}`}>
+                  <Text style={f.remove}>Remove</Text>
+                </Bouncy>
+              </View>
+              {pinFor === c.id ? (
+                <View style={f.row}>
+                  <TextInput style={[f.input, { flex: 1 }]} value={newChildPin}
+                    onChangeText={(t) => setNewChildPin(t.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="New PIN (4-6 digits)" placeholderTextColor={K.text3}
+                    keyboardType="number-pad" secureTextEntry maxLength={6} />
+                  <KidButton small label="Save" onPress={() => saveChildPin(c)} />
+                </View>
+              ) : null}
+            </KidCard>
+          </FadeIn>
+        ))}
+
+        {adding ? (
+          <KidCard style={{ gap: 10 }}>
+            <Text style={kidText.title}>Add a child</Text>
+            <TextInput style={f.input} value={firstName} onChangeText={setFirstName}
+              placeholder="First name" placeholderTextColor={K.text3} />
+            <TextInput style={f.input} value={gradeName} onChangeText={setGradeName}
+              placeholder="Class (optional), e.g. Class 6" placeholderTextColor={K.text3} />
+            <TextInput style={f.input} value={username} onChangeText={setUsername}
+              placeholder="Username, e.g. aarav.k" placeholderTextColor={K.text3} autoCapitalize="none" autoCorrect={false} />
+            <TextInput style={f.input} value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
+              placeholder="PIN (4-6 digits)" placeholderTextColor={K.text3}
+              keyboardType="number-pad" secureTextEntry maxLength={6} />
+            <Text style={kidText.muted}>Your child signs in with the username and PIN on their own device.</Text>
+            {addError ? <Text style={f.error}>{addError}</Text> : null}
+            <View style={f.row}>
+              <KidButton label="Add child" busy={busyId === 'add'} disabled={busyId !== null} onPress={add} style={{ flex: 1 }} />
+              <KidButton kind="ghost" label="Cancel" onPress={() => { setAdding(false); setAddError(''); }} />
             </View>
-          )}
-        </View>
-      ))}
+          </KidCard>
+        ) : (
+          <Bouncy onPress={() => setAdding(true)} accessibilityLabel="Add a child" style={[f.add, { borderColor: kp.accent }]}>
+            <Text style={[f.addText, { color: kp.accentInk }]}>+ Add a child</Text>
+          </Bouncy>
+        )}
 
-      {adding ? (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Add a child</Text>
-          <TextInput style={s.input} value={firstName} onChangeText={setFirstName}
-            placeholder="First name" placeholderTextColor={T.text3} />
-          <TextInput style={s.input} value={gradeName} onChangeText={setGradeName}
-            placeholder="Class (optional), e.g. Class 6" placeholderTextColor={T.text3} />
-          <TextInput style={s.input} value={username} onChangeText={setUsername}
-            placeholder="Username, e.g. aarav.k" placeholderTextColor={T.text3} autoCapitalize="none" autoCorrect={false} />
-          <TextInput style={s.input} value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
-            placeholder="PIN (4-6 digits)" placeholderTextColor={T.text3}
-            keyboardType="number-pad" secureTextEntry maxLength={6} />
-          <Text style={s.muted}>Your child signs in with the username and PIN on their own device.</Text>
-          {addError ? <Text style={s.error}>{addError}</Text> : null}
-          <View style={s.row}>
-            <TouchableOpacity style={[s.primary, { flex: 1 }]} onPress={add} disabled={busyId !== null} accessibilityRole="button">
-              {busyId === 'add' ? <ActivityIndicator color={T.surface} /> : <Text style={s.primaryText}>Add child</Text>}
-            </TouchableOpacity>
-            <TouchableOpacity style={s.secondary} onPress={() => { setAdding(false); setAddError(''); }} accessibilityRole="button">
-              <Text style={s.secondaryText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
+        <View>
+          <KidSection emoji="🔒" title="Parent PIN" />
+          <KidCard style={{ gap: 10 }}>
+            <Text style={kidText.muted}>Asked for when a child hands the phone back to you. Changing it needs your password.</Text>
+            <TextInput style={f.input} value={currentPassword} onChangeText={setCurrentPassword}
+              placeholder="Your password" placeholderTextColor={K.text3} secureTextEntry />
+            <TextInput style={f.input} value={newParentPin}
+              onChangeText={(t) => setNewParentPin(t.replace(/\D/g, '').slice(0, 4))}
+              placeholder="New 4-digit PIN" placeholderTextColor={K.text3}
+              keyboardType="number-pad" secureTextEntry maxLength={4} />
+            <KidButton kind="ghost" label="Change parent PIN" busy={busyId === 'parent-pin'} disabled={busyId !== null} onPress={saveParentPin} />
+          </KidCard>
         </View>
-      ) : (
-        <TouchableOpacity style={s.addButton} onPress={() => setAdding(true)} accessibilityRole="button">
-          <Text style={s.addButtonText}>+ Add a child</Text>
-        </TouchableOpacity>
-      )}
-
-      <View style={s.card}>
-        <Text style={s.cardTitle}>Parent PIN</Text>
-        <Text style={s.muted}>Asked for when a child hands the phone back to you. Changing it needs your password.</Text>
-        <TextInput style={s.input} value={currentPassword} onChangeText={setCurrentPassword}
-          placeholder="Your password" placeholderTextColor={T.text3} secureTextEntry />
-        <TextInput style={s.input} value={newParentPin}
-          onChangeText={(t) => setNewParentPin(t.replace(/\D/g, '').slice(0, 4))}
-          placeholder="New 4-digit PIN" placeholderTextColor={T.text3}
-          keyboardType="number-pad" secureTextEntry maxLength={4} />
-        <TouchableOpacity style={s.secondaryWide} onPress={saveParentPin} disabled={busyId !== null} accessibilityRole="button">
-          <Text style={s.secondaryText}>Change parent PIN</Text>
-        </TouchableOpacity>
       </View>
-    </ScrollView>
+    </ParentScreen>
   );
 }
 
-const makeStyles = (T: Theme) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: T.bg },
-  content: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: T.surface, borderRadius: T.r, borderWidth: 1, borderColor: T.line, padding: 16, gap: 10 },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: T.text },
-  muted: { fontSize: 13.5, lineHeight: 19, color: T.text3 },
-  row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+const f = StyleSheet.create({
+  body: { paddingHorizontal: 16, paddingTop: 18, gap: 18 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   input: {
-    backgroundColor: T.surface2, borderWidth: 1, borderColor: T.line, borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, color: T.text,
+    fontFamily: KF.bold, fontSize: 15, color: K.ink, backgroundColor: K.bg, borderRadius: 16,
+    borderWidth: 1.5, borderColor: K.line, paddingHorizontal: 14, paddingVertical: 12,
   },
-  primary: { backgroundColor: T.brand, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
-  primaryText: { color: T.surface, fontSize: 15, fontWeight: '700' },
-  smallButton: { backgroundColor: T.brand, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 16 },
-  secondary: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: T.line },
-  secondaryWide: { paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: T.line, alignItems: 'center' },
-  secondaryText: { color: T.text2, fontSize: 14, fontWeight: '600' },
-  addButton: {
-    borderRadius: T.r, borderWidth: 1.5, borderStyle: 'dashed', borderColor: T.brand,
-    paddingVertical: 16, alignItems: 'center', backgroundColor: T.brand50,
-  },
-  addButtonText: { color: T.brand, fontSize: 15, fontWeight: '700' },
-  error: { fontSize: 13.5, color: T.dangerInk, backgroundColor: T.danger50, borderRadius: 10, padding: 10 },
+  remove: { fontFamily: KF.heavy, fontSize: 13.5, color: '#B42318', paddingHorizontal: 8, paddingVertical: 8 },
+  add: { borderWidth: 2, borderStyle: 'dashed', borderRadius: 22, paddingVertical: 16, alignItems: 'center', backgroundColor: K.white },
+  addText: { fontFamily: KF.black, fontSize: 16 },
+  error: { fontFamily: KF.bold, fontSize: 13.5, color: '#9F1239', backgroundColor: '#FFE4E6', borderRadius: 12, padding: 10 },
 });

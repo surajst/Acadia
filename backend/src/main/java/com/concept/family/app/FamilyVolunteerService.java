@@ -215,7 +215,7 @@ public class FamilyVolunteerService {
 
     // ─── Internals ──────────────────────────────────────────────────────────
 
-    private Map<String, Object> view(VolunteerTask t) {
+    Map<String, Object> view(VolunteerTask t) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", t.getId());
         m.put("title", t.getTitle());

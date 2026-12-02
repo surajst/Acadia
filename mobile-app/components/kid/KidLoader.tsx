@@ -17,7 +17,11 @@ const LINES = ['Getting your quests…', 'Counting your coins…', 'Polishing yo
  * and the shape of the cards that are coming. Only the first visit sees it;
  * after that the screen opens straight away from what was already loaded.
  */
-export default function KidLoader({ error }: { error?: string }) {
+export default function KidLoader({ error, pictures = PICTURES, lines = LINES, calm = false }: {
+  error?: string; pictures?: string[]; lines?: string[];
+  /** The grown-ups' version: a plain sky, a smaller picture. */
+  calm?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [i, setI] = useState(0);
@@ -30,11 +34,11 @@ export default function KidLoader({ error }: { error?: string }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: K.bg }} accessibilityLabel={error ?? 'Loading'}>
-      <Sky style={{ paddingTop: insets.top + 28, paddingBottom: 44, alignItems: 'center' }}>
+      <Sky calm={calm} style={{ paddingTop: insets.top + 28, paddingBottom: 44, alignItems: 'center' }}>
         <Float amount={8} duration={700}>
-          <Emoji3D emoji={error ? '☁️' : PICTURES[i % PICTURES.length]} size={92} />
+          <Emoji3D emoji={error ? '☁️' : pictures[i % pictures.length]} size={calm ? 64 : 92} />
         </Float>
-        <Text style={s.line}>{error ?? LINES[i % LINES.length]}</Text>
+        <Text style={s.line}>{error ?? lines[i % lines.length]}</Text>
         {error ? null : <BouncingDots color={K.white} size={9} style={{ marginTop: 10 }} />}
       </Sky>
       {error ? null : (

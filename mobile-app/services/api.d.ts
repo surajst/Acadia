@@ -420,3 +420,29 @@ export function submitVolunteerTask(body: { title: string; note?: string; emoji?
 export function getMyVolunteerTasks(): Promise<VolunteerTask[]>;
 export function getChildVolunteerTasks(studentId: string): Promise<VolunteerTask[]>;
 export function reviewVolunteerTask(id: string, body: { rewarded: boolean; xp?: number; comment?: string }): Promise<VolunteerTask>;
+
+// ─── Parent insights (family) ───────────────────────────────────────────────
+
+export type InboxKind = 'QUEST' | 'HELPED' | 'HAND_OVER' | 'WISH';
+export interface InboxItem {
+  kind: InboxKind; id: string; childId: string; childName: string; childAvatar: string; at: string | null;
+  title: string; xp?: number; emoji?: string; note?: string | null; photoThumb?: string | null;
+}
+export interface FamilyInbox { total: number; counts: Record<InboxKind, number>; items: InboxItem[] }
+export interface InterestTag { key: string; label: string; emoji: string }
+export interface ChildCard {
+  id: string; firstName: string; lastName?: string; gradeName?: string | null; username?: string | null;
+  avatar: string; level: LevelInfo; balance: number; streak: number;
+  questsDone: number; waitingQuests: number; openQuests: number; wishes: number; toHandOver: number;
+  activeToday: boolean; volunteerToReview?: number; xp: number;
+  week: { label: string; xp: number; active: boolean; today: boolean }[];
+  weekXp: number; goal: StoreItem | null; interests: InterestTag[];
+}
+export interface InterestArea extends InterestTag { points: number; share: number; done: number; chose: number; examples: string[] }
+export interface QuestIdea { title: string; xp: number; area: string; emoji: string }
+export interface ChildInterests {
+  child: KidChild; signals: number; areas: InterestArea[]; ideas: QuestIdea[];
+  untried: (InterestTag & { idea: { title: string; xp: number } })[];
+}
+export function getFamilyInbox(): Promise<FamilyInbox>;
+export function getChildInterests(id: string): Promise<ChildInterests>;

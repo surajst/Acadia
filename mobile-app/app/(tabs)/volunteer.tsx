@@ -1,21 +1,21 @@
 import { isAxiosError } from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
-import { Card, SectionTitle } from '@/components/family/Bits';
+import { BouncingDots } from '@/components/fun/Loaders';
+import { ChildPicker, ParentHero, ParentScreen, useFamilyChildren } from '@/components/parent/ParentChrome';
 import { celebrate } from '@/components/fun/Celebration';
 import { Bouncy, FadeIn } from '@/components/fun/Motion';
 import Emoji3D from '@/components/kid/Emoji3D';
 import { KidButton, KidCard, KidScreen, KidSection, PageHero, kidText, useKidPalette } from '@/components/kid/KidChrome';
 import { K, KF, cardShadow } from '@/components/kid/kidTheme';
 import { useAuth } from '@/context/AuthContext';
-import { useTheme, type Theme } from '@/context/ThemeContext';
 import {
-  getChildVolunteerTasks, getFamilyChildren, getMyVolunteerTasks, reviewVolunteerTask, submitVolunteerTask,
+  getChildVolunteerTasks, getMyVolunteerTasks, reviewVolunteerTask, submitVolunteerTask,
   type VolunteerTask,
 } from '@/services/api';
 import { KID_VOLUNTEER, useCached } from '@/utils/cache';
@@ -178,21 +178,17 @@ const k = StyleSheet.create({
 const XP_CHOICES = [10, 25, 50, 100];
 
 function ParentVolunteer() {
-  const T = useTheme();
-  const s = useMemo(() => makeStyles(T), [T]);
+  const kp = useKidPalette();
   const params = useLocalSearchParams<{ child?: string }>();
-  const [children, setChildren] = useState<{ id: string; firstName: string }[] | null>(null);
-  const [childId, setChildId] = useState<string | null>(params.child ?? null);
+  const { children: kids, refresh: refreshKids } = useFamilyChildren();
+  const [picked, setPicked] = useState<string | null>(params.child ?? null);
+  const childId = picked ?? kids?.find((c) => (c.volunteerToReview ?? 0) > 0)?.id ?? kids?.[0]?.id ?? null;
   const [list, setList] = useState<VolunteerTask[] | null>(null);
   const [xp, setXp] = useState<Record<string, string>>({});
   const [comment, setComment] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [big, setBig] = useState<string | null>(null);
 
-  useEffect(() => {
-    getFamilyChildren().then((l: any[]) => { setChildren(l); setChildId((id) => id ?? l[0]?.id ?? null); })
-      .catch(() => setChildren([]));
-  }, []);
   const load = useCallback(() => {
     if (!childId) return Promise.resolve();
     return getChildVolunteerTasks(childId).then(setList).catch(() => setList([]));
@@ -207,6 +203,7 @@ function ParentVolunteer() {
       await reviewVolunteerTask(t.id, { rewarded, xp: rewarded ? amount : undefined, comment: comment[t.id]?.trim() || undefined });
       success();
       await load();
+      void refreshKids().catch(() => {});
     } catch (e) {
       oops();
       notify('Not saved', errorText(e, 'Please try again.'));
@@ -215,125 +212,112 @@ function ParentVolunteer() {
     }
   };
 
-  if (children === null) return <View style={[s.page, s.center]}><ActivityIndicator color={T.brand} /></View>;
-  if (children.length === 0) return <View style={[s.page, s.content]}><Card><Text style={s.muted}>Add a child first.</Text></Card></View>;
+  if (kids === null) return <ParentScreen loading>{null}</ParentScreen>;
 
   const waiting = (list ?? []).filter((t) => t.status === 'SUBMITTED');
   const answered = (list ?? []).filter((t) => t.status !== 'SUBMITTED');
-  const child = children.find((c) => c.id === childId);
+  const child = kids.find((c) => c.id === childId);
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      {children.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {children.map((c) => (
-            <Bouncy key={c.id} onPress={() => setChildId(c.id)}
-              style={[s.chip, { borderColor: c.id === childId ? T.brand : T.line, backgroundColor: c.id === childId ? T.brand50 : T.surface }]}>
-              <Text style={[s.chipText, { color: c.id === childId ? T.brand : T.text2 }]}>{c.firstName}</Text>
-            </Bouncy>
-          ))}
-        </ScrollView>
-      ) : null}
+    <ParentScreen>
+      <ParentHero title="Helped out" emoji="🙋"
+        subtitle={`Helpful things ${child?.firstName ?? 'your child'} did without being asked. Reward the ones that deserve it.`} />
+      <View style={pv.body}>
+        {kids.length === 0 ? (
+          <KidCard style={pv.row}><Emoji3D emoji="🙌" size={40} /><Text style={[kidText.muted, { flex: 1 }]}>Add a child first.</Text></KidCard>
+        ) : (
+          <ChildPicker kids={kids} value={childId} onChange={(id) => { setList(null); setPicked(id); }}
+            counts={(id) => kids.find((k) => k.id === id)?.volunteerToReview ?? 0} />
+        )}
 
-      <SectionTitle title={`To review${waiting.length ? ` · ${waiting.length}` : ''}`} />
-      {list === null ? <ActivityIndicator color={T.brand} /> : null}
-      {list && waiting.length === 0 ? (
-        <Card><Text style={s.muted}>Nothing to review. When {child?.firstName ?? 'your child'} sends something they did on their own, it shows up here.</Text></Card>
-      ) : null}
-
-      <View style={{ gap: 12 }}>
-        {waiting.map((t) => (
-          <FadeIn key={t.id}>
-            <Card tone="brand" testID={`volunteer-${t.title}`}>
-              <View style={s.row}>
-                <Text style={{ fontSize: 32 }}>{t.emoji}</Text>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[s.title, { color: T.text }]}>{t.title}</Text>
-                  <Text style={s.muted}>{new Date(t.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Text>
-                </View>
-              </View>
-              {t.note ? <Text style={[s.noteText, { color: T.text2 }]}>{t.note}</Text> : null}
-              {t.photo ? (
-                <Bouncy onPress={() => setBig(big === t.id ? null : t.id)} accessibilityLabel="Photo; tap to enlarge" sound={false}>
-                  <Image source={{ uri: big === t.id ? t.photo : (t.photoThumb ?? t.photo) }}
-                    style={big === t.id ? s.photoBig : s.photoSmall} resizeMode="cover" />
-                </Bouncy>
-              ) : null}
-
-              <Text style={[s.label, { color: T.text3 }]}>REWARD</Text>
-              <View style={[s.row, { flexWrap: 'wrap' }]}>
-                {XP_CHOICES.map((n) => (
-                  <Bouncy key={n} onPress={() => setXp((m) => ({ ...m, [t.id]: String(n) }))}
-                    style={[s.chip, { borderColor: xp[t.id] === String(n) ? T.success : T.line, backgroundColor: xp[t.id] === String(n) ? T.success50 : T.surface }]}>
-                    <Text style={[s.chipText, { color: xp[t.id] === String(n) ? T.successInk : T.text2 }]}>+{n}</Text>
-                  </Bouncy>
-                ))}
-                <TextInput style={[s.input, { width: 84, paddingVertical: 8 }]} value={xp[t.id] ?? ''} keyboardType="number-pad"
-                  onChangeText={(v) => setXp((m) => ({ ...m, [t.id]: v.replace(/\D/g, '').slice(0, 3) }))}
-                  placeholder="XP" placeholderTextColor={T.text3} accessibilityLabel={`XP for ${t.title}`} />
-              </View>
-              <TextInput style={[s.input, { marginTop: 10 }]} value={comment[t.id] ?? ''} maxLength={200}
-                onChangeText={(v) => setComment((m) => ({ ...m, [t.id]: v }))}
-                placeholder="A word for them (optional)" placeholderTextColor={T.text3} />
-              <View style={[s.row, { marginTop: 10 }]}>
-                <Bouncy onPress={() => review(t, true)} disabled={busy !== null} sound={false} style={[s.btn, { flex: 1, backgroundColor: T.success }]}>
-                  {busy === t.id ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnText, { color: '#fff' }]}>Reward</Text>}
-                </Bouncy>
-                <Bouncy onPress={() => review(t, false)} disabled={busy !== null} style={[s.btn, s.ghost, { borderColor: T.line }]}>
-                  <Text style={[s.btnText, { color: T.text2 }]}>No reward</Text>
-                </Bouncy>
-              </View>
-            </Card>
-          </FadeIn>
-        ))}
-      </View>
-
-      {answered.length > 0 ? (
-        <>
-          <SectionTitle title="Reviewed" />
-          <Card>
-            {answered.map((t, i) => (
-              <View key={t.id} style={[s.row, { paddingVertical: 8 }, i > 0 && { borderTopWidth: 1, borderTopColor: T.line }]}>
-                <Text style={{ fontSize: 22 }}>{t.emoji}</Text>
-                <Text style={[s.histTitle, { color: T.text }]} numberOfLines={1}>{t.title}</Text>
-                <Text style={{ fontSize: 13, fontWeight: '800', color: t.status === 'REWARDED' ? T.successInk : T.text3 }}>
-                  {t.status === 'REWARDED' ? `+${t.xp} XP` : 'No reward'}
-                </Text>
-              </View>
+        <View>
+          <KidSection emoji="📬" title={`To review${waiting.length ? ` · ${waiting.length}` : ''}`} />
+          {list === null && kids.length > 0 ? <BouncingDots color={kp.accent} style={{ alignSelf: 'center' }} /> : null}
+          {list && waiting.length === 0 ? (
+            <KidCard tone="mint" style={pv.row}>
+              <Emoji3D emoji="✨" size={36} />
+              <Text style={[kidText.muted, { flex: 1 }]}>Nothing to review. When {child?.firstName ?? 'your child'} sends something they did on their own, it shows up here.</Text>
+            </KidCard>
+          ) : null}
+          <View style={{ gap: 12 }}>
+            {waiting.map((t) => (
+              <FadeIn key={t.id}>
+                <KidCard tone="accent" testID={`volunteer-${t.title}`} style={{ gap: 10 }}>
+                  <View style={pv.row}>
+                    <View style={pv.tile}><Emoji3D emoji={t.emoji} size={34} /></View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={kidText.title}>{t.title}</Text>
+                      <Text style={kidText.muted}>{new Date(t.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Text>
+                    </View>
+                  </View>
+                  {t.note ? <Text style={[kidText.body, { color: K.ink }]}>{t.note}</Text> : null}
+                  {t.photo ? (
+                    <Bouncy onPress={() => setBig(big === t.id ? null : t.id)} accessibilityLabel="Photo; tap to enlarge" sound={false}>
+                      <Image source={{ uri: big === t.id ? t.photo : (t.photoThumb ?? t.photo) }}
+                        style={big === t.id ? pv.photoBig : pv.photoSmall} resizeMode="cover" />
+                    </Bouncy>
+                  ) : null}
+                  <Text style={pv.label}>REWARD</Text>
+                  <View style={[pv.row, { flexWrap: 'wrap', gap: 8 }]}>
+                    {XP_CHOICES.map((n) => {
+                      const on = xp[t.id] === String(n);
+                      return (
+                        <Bouncy key={n} onPress={() => setXp((m) => ({ ...m, [t.id]: String(n) }))} sound={false} accessibilityLabel={`+${n} XP`}
+                          style={[pv.chip, on ? { backgroundColor: K.greenInk, borderColor: K.greenInk } : null]}>
+                          <Text style={[pv.chipText, { color: on ? K.white : K.text2 }]}>+{n}</Text>
+                        </Bouncy>
+                      );
+                    })}
+                    <TextInput style={[pv.input, { width: 80, paddingVertical: 8, textAlign: 'center' }]} value={xp[t.id] ?? ''} keyboardType="number-pad"
+                      onChangeText={(v) => setXp((m) => ({ ...m, [t.id]: v.replace(/\D/g, '').slice(0, 3) }))}
+                      placeholder="XP" placeholderTextColor={K.text3} accessibilityLabel={`XP for ${t.title}`} />
+                  </View>
+                  <TextInput style={pv.input} value={comment[t.id] ?? ''} maxLength={200}
+                    onChangeText={(v) => setComment((m) => ({ ...m, [t.id]: v }))}
+                    placeholder="A word for them (optional)" placeholderTextColor={K.text3} />
+                  <View style={pv.row}>
+                    <KidButton kind="green" label="Reward" busy={busy === t.id} disabled={busy !== null} style={{ flex: 1 }} onPress={() => review(t, true)} />
+                    <KidButton kind="ghost" label="No reward" disabled={busy !== null} onPress={() => review(t, false)} />
+                  </View>
+                </KidCard>
+              </FadeIn>
             ))}
-          </Card>
-        </>
-      ) : null}
-    </ScrollView>
+          </View>
+        </View>
+
+        {answered.length > 0 ? (
+          <View>
+            <KidSection emoji="✅" title="Reviewed" />
+            <KidCard style={{ gap: 10 }}>
+              {answered.map((t) => (
+                <View key={t.id} style={pv.row}>
+                  <Emoji3D emoji={t.emoji} size={26} />
+                  <Text style={[kidText.body, { flex: 1, color: K.ink }]} numberOfLines={1}>{t.title}</Text>
+                  <Text style={[pv.result, { color: t.status === 'REWARDED' ? K.greenInk : K.text3 }]}>
+                    {t.status === 'REWARDED' ? `+${t.xp} XP` : 'No reward'}
+                  </Text>
+                </View>
+              ))}
+            </KidCard>
+          </View>
+        ) : null}
+      </View>
+    </ParentScreen>
   );
 }
 
-const makeStyles = (T: Theme) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: T.bg },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  content: { padding: 16, gap: 14, paddingBottom: 48 },
-  big: { fontSize: 19, fontWeight: '800' },
-  muted: { fontSize: 13.5, lineHeight: 19, color: T.text3 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  idea: { width: 112, borderRadius: 16, borderWidth: 1.5, padding: 10, alignItems: 'center', gap: 4 },
-  ideaText: { fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
+const pv = StyleSheet.create({
+  body: { paddingHorizontal: 16, paddingTop: 18, gap: 22 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  tile: { width: 52, height: 52, borderRadius: 16, backgroundColor: K.white, alignItems: 'center', justifyContent: 'center' },
+  label: { fontFamily: KF.heavy, fontSize: 11.5, color: K.text3, letterSpacing: 0.6 },
+  chip: { borderRadius: 999, borderWidth: 1.5, borderColor: K.line, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: K.white },
+  chipText: { fontFamily: KF.heavy, fontSize: 14 },
   input: {
-    backgroundColor: T.surface2, borderWidth: 1, borderColor: T.line, borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, color: T.text,
+    fontFamily: KF.bold, fontSize: 15, color: K.ink, backgroundColor: K.white, borderRadius: 16,
+    borderWidth: 1.5, borderColor: K.line, paddingHorizontal: 14, paddingVertical: 11,
   },
-  note: { minHeight: 80, textAlignVertical: 'top', marginVertical: 10 },
-  preview: { width: 72, height: 72, borderRadius: 12 },
-  thumb: { width: 52, height: 52, borderRadius: 10 },
-  btn: { borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  ghost: { borderWidth: 1 },
-  btnText: { fontSize: 14.5, fontWeight: '800' },
-  title: { fontSize: 16, fontWeight: '800' },
-  comment: { fontSize: 13.5, fontStyle: 'italic' },
-  chip: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
-  chipText: { fontSize: 13.5, fontWeight: '800' },
-  label: { fontSize: 12, fontWeight: '800', letterSpacing: 1, marginTop: 12, marginBottom: 6 },
-  noteText: { fontSize: 14.5, lineHeight: 21, marginTop: 10 },
-  photoSmall: { width: 120, height: 120, borderRadius: 12, marginTop: 10 },
-  photoBig: { width: '100%', aspectRatio: 1, borderRadius: 14, marginTop: 10 },
-  histTitle: { flex: 1, fontSize: 14.5, fontWeight: '600' },
+  photoSmall: { width: 120, height: 120, borderRadius: 14 },
+  photoBig: { width: '100%', aspectRatio: 1, borderRadius: 16 },
+  result: { fontFamily: KF.heavy, fontSize: 13.5 },
 });

@@ -20,6 +20,8 @@ export const KID_STORE = 'family/kid/store';
 export const KID_PROFILE = 'family/kid/profile';
 export const KID_VOLUNTEER = 'family/kid/volunteer';
 export const FAMILY_CHILDREN = 'family/children';
+export const FAMILY_INBOX = 'family/inbox';
+export const childInterestsKey = (id: string) => `family/children/${id}/interests`;
 
 type Entry = { data: unknown; at: number };
 

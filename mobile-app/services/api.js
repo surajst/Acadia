@@ -1059,3 +1059,10 @@ export const getChildVolunteerTasks = async (studentId) =>
   (await api.get(`${FAMILY_URL}/volunteer`, { params: { studentId } })).data;
 export const reviewVolunteerTask = async (id, { rewarded, xp, comment }) =>
   (await api.post(`${FAMILY_URL}/volunteer/${id}/review`, { rewarded, xp, comment })).data;
+
+// ─── Parent insights (family) ───────────────────────────────────────────────
+
+/** Everything waiting for the parent, across all their children. */
+export const getFamilyInbox = async () => (await api.get(`${FAMILY_URL}/inbox`)).data;
+/** What one child seems drawn to: sports, reading, art... */
+export const getChildInterests = async (id) => (await api.get(`${FAMILY_URL}/children/${id}/interests`)).data;
