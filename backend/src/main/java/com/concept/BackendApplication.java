@@ -6,7 +6,30 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class BackendApplication {
     public static void main(String[] args) {
+        useSchoolClock();
         SpringApplication.run(BackendApplication.class, args);
+    }
+
+    /**
+     * Sets the JVM's default zone to the school's before anything else starts.
+     *
+     * <p>{@link com.concept.config.SchoolTimeZoneConfig} also sets it, but only
+     * once Spring is half-way up -- after the connection pool, Flyway and the
+     * JDBC driver have already read the old default (UTC on Render). Dates
+     * written after the switch were then read back a day early: a child who
+     * opened the app this evening showed as active yesterday, and a daily
+     * quest ticked today came back as yesterday's. Setting the zone first
+     * means every part of the stack agrees from the start.
+     */
+    static void useSchoolClock() {
+        String zone = System.getProperty("app.school-timezone");
+        if (zone == null || zone.isBlank()) zone = System.getenv("APP_SCHOOL_TIMEZONE");
+        if (zone == null || zone.isBlank()) zone = "Asia/Kolkata";
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(java.time.ZoneId.of(zone)));
+        } catch (java.time.DateTimeException e) {
+            System.err.println("app.school-timezone is not a valid zone id: '" + zone + "'; leaving the JVM default in place.");
+        }
     }
 
     /**
