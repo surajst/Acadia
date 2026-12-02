@@ -1,32 +1,35 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import KidProfileView from '@/components/family/KidProfileView';
-import { useTheme } from '@/context/ThemeContext';
+import { KidButton } from '@/components/kid/KidChrome';
+import { ParentHero, ParentScreen } from '@/components/parent/ParentChrome';
 import { getChildProfile, type KidProfile } from '@/services/api';
+import { useCached } from '@/utils/cache';
 
 /** A family parent looking at one child's progress: the child's own profile, read-only. */
 export default function ChildProgressScreen() {
-  const T = useTheme();
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const [profile, setProfile] = useState<KidProfile | null>(null);
-  const [error, setError] = useState('');
+  const fetcher = useCallback(() => getChildProfile(id ?? ''), [id]);
+  const { data: profile, refresh, error: failed } = useCached<KidProfile>(`family/children/${id}/profile`, fetcher);
   const [refreshing, setRefreshing] = useState(false);
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/' as never));
 
-  const load = useCallback(() => {
-    if (!id) return Promise.resolve();
-    return getChildProfile(id).then((p) => { setError(''); setProfile(p); })
-      .catch(() => setError('Could not load this child’s progress.'));
-  }, [id]);
-  useEffect(() => { void load(); }, [load]);
-
+  if (!profile) {
+    return <ParentScreen tabs={false} loading error={failed ? 'Could not load this child’s progress.' : undefined}>{null}</ParentScreen>;
+  }
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={T.brand} />}>
-      {error ? <Text style={{ color: T.text3 }}>{error}</Text> : null}
-      {!profile && !error ? <View style={{ paddingTop: 40 }}><ActivityIndicator color={T.brand} /></View> : null}
-      {profile ? <KidProfileView profile={profile} editable={false} /> : null}
-    </ScrollView>
+    <ParentScreen tabs={false} refreshing={refreshing}
+      onRefresh={async () => { setRefreshing(true); await refresh().catch(() => {}); setRefreshing(false); }}>
+      <ParentHero onBack={back} eyebrow="Progress" title={profile.child.firstName} emoji={profile.child.avatar}
+        subtitle={`Level ${profile.level.level} · ${profile.level.lifetimeXp} XP earned · 🔥 ${profile.streak.current}-day streak`} />
+      <View style={{ padding: 16, paddingTop: 18, gap: 16 }}>
+        <KidButton kind="ghost" label={`🧭 What ${profile.child.firstName} enjoys`}
+          onPress={() => router.push(`/child-interests?id=${profile.child.id}` as never)} />
+        <KidProfileView profile={profile} editable={false} showIdentity={false} />
+      </View>
+    </ParentScreen>
   );
 }

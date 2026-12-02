@@ -32,8 +32,10 @@ function Sparkle({ size, opacity = 0.9 }: { size: number; opacity?: number }) {
  * drifting clouds, a few twinkles and rolling hills along the bottom edge.
  * Content goes on top; the sky only decorates and is hidden from screen readers.
  */
-export default function Sky({ children, style, hills = true, minHeight }: {
+export default function Sky({ children, style, hills = true, minHeight, calm = false }: {
   children: ReactNode; style?: StyleProp<ViewStyle>; hills?: boolean; minHeight?: number;
+  /** The grown-ups' version: the same colours, without clouds, hills or twinkles. */
+  calm?: boolean;
 }) {
   const { paletteId } = useThemePicker();
   const p = kidPalette(paletteId);
@@ -53,19 +55,23 @@ export default function Sky({ children, style, hills = true, minHeight }: {
           <Path d="M0 0 H400 V300 H0 Z" fill={`url(#${id})`} />
           <Circle cx="350" cy="40" r="70" fill="#FFFFFF" opacity={0.07} />
           <Circle cx="40" cy="250" r="90" fill="#FFFFFF" opacity={0.05} />
-          {hills ? (
+          {hills && !calm ? (
             <>
               <Path d="M0 270 C70 236 130 240 200 262 C270 284 330 250 400 236 V300 H0 Z" fill={p.hills[0]} opacity={0.55} />
               <Path d="M0 286 C90 262 170 270 240 284 C300 296 350 280 400 272 V300 H0 Z" fill={p.hills[1]} opacity={0.6} />
             </>
           ) : null}
         </Svg>
+        {calm ? null : (
+          <>
         <Float amount={4} duration={3200} style={[s.abs, { top: '3%', left: '40%' }]}><Cloud width={64} opacity={0.35} /></Float>
         <Float amount={3} duration={4200} style={[s.abs, { bottom: 4, right: '-3%' }]}><Cloud width={70} opacity={0.5} /></Float>
         <Float amount={3} duration={3600} style={[s.abs, { bottom: 0, left: '-4%' }]}><Cloud width={64} opacity={0.4} /></Float>
         <View style={[s.abs, { top: '14%', left: '42%' }]}><Sparkle size={12} /></View>
         <View style={[s.abs, { top: '40%', right: '20%' }]}><Sparkle size={9} opacity={0.7} /></View>
         <View style={[s.abs, { top: '30%', left: '10%' }]}><Sparkle size={7} opacity={0.6} /></View>
+          </>
+        )}
       </View>
       {children}
     </View>

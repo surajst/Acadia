@@ -59,6 +59,7 @@ export const SCREEN_TITLES = {
   store: 'Store',
   volunteer: 'Helped out',
   'child-progress': 'Progress',
+  'child-interests': 'Interests',
 } as const;
 
 export type ScreenName = keyof typeof SCREEN_TITLES;

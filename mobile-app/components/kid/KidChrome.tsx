@@ -20,7 +20,7 @@ export function useKidPalette() {
   return kidPalette(paletteId);
 }
 
-type TabDef = { key: string; label: string; route: string; icon: SymbolViewProps['name'] };
+export type TabDef = { key: string; label: string; route: string; icon: SymbolViewProps['name'] };
 
 const TABS: TabDef[] = [
   { key: 'home',   label: 'Home',   route: '/',          icon: { ios: 'house.fill', android: 'home', web: 'home' } },
@@ -35,7 +35,7 @@ const TABS: TabDef[] = [
  * replaces the screen rather than stacking it, so "back" never walks through
  * every tab the child has tapped.
  */
-export function KidTabBar() {
+export function KidTabBar({ tabs = TABS, idPrefix = 'kid-tab' }: { tabs?: TabDef[]; idPrefix?: string }) {
   const p = useKidPalette();
   const router = useRouter();
   const path = usePathname();
@@ -43,11 +43,11 @@ export function KidTabBar() {
   return (
     <View style={[s.tabWrap, { bottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
       <View style={[s.tabBar, cardShadow]} accessibilityRole="tablist">
-        {TABS.map((t) => {
+        {tabs.map((t) => {
           const active = t.route === '/' ? path === '/' : path.startsWith(t.route);
           return (
             <View key={t.key} style={{ flex: 1 }}>
-            <Bouncy sound={!active} accessibilityLabel={t.label} testID={`kid-tab-${t.key}`}
+            <Bouncy sound={!active} accessibilityLabel={t.label} testID={`${idPrefix}-${t.key}`}
               onPress={() => { if (!active) router.replace(t.route as never); }}
               style={[s.tab, active ? { backgroundColor: p.accent } : null]}>
               <SymbolView name={t.icon} tintColor={active ? K.white : K.text3} size={22} />
@@ -65,21 +65,25 @@ export function KidTabBar() {
  * A kid screen: no grown-up header bar, the page colour, room for the tab bar,
  * pull to refresh, and the tab bar itself.
  */
-export function KidScreen({ children, onRefresh, refreshing = false, loading, error, tabs = true }: {
+export function KidScreen({ children, onRefresh, refreshing = false, loading, error, tabs = true, tabBar, loader }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; loading?: boolean; error?: string; tabs?: boolean;
+  /** Another tab bar (the parent's) in place of the kid's. */
+  tabBar?: ReactNode;
+  /** Another first-load screen in place of the kid's. */
+  loader?: ReactNode;
 }) {
   return (
     <View style={s.page}>
       <Stack.Screen options={{ headerShown: false }} />
       {loading ? (
-        <KidLoader error={error} />
+        loader ?? <KidLoader error={error} />
       ) : (
         <ScrollView style={s.page} contentContainerStyle={{ paddingBottom: tabs ? TAB_BAR_SPACE : 32 }}
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={K.white} /> : undefined}>
           {children}
         </ScrollView>
       )}
-      {tabs ? <KidTabBar /> : null}
+      {tabs ? (tabBar ?? <KidTabBar />) : null}
     </View>
   );
 }

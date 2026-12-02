@@ -70,7 +70,7 @@ const OFF_WHEEL: Partial<Record<Role, string[]>> = {
   PRINCIPAL: ['approvals'],
   ADMIN: ['approvals'],
   // Reached from the parent's child cards and their profile, not the wheel.
-  FAMILY_PARENT: ['child-progress'],
+  FAMILY_PARENT: ['child-progress', 'child-interests'],
 };
 
 /**

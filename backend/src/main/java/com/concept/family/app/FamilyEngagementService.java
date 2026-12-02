@@ -414,7 +414,10 @@ public class FamilyEngagementService {
     /** One line per child for the parent's home and children list. */
     @Transactional(readOnly = true)
     public Map<String, Object> summary(Student kid) {
-        Facts f = facts(kid);
+        return summary(kid, facts(kid));
+    }
+
+    Map<String, Object> summary(Student kid, Facts f) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("avatar", avatarFor(kid).emoji());
         m.put("level", levelInfo(f.lifetimeXp));
@@ -439,10 +442,10 @@ public class FamilyEngagementService {
     // ─── Internals ──────────────────────────────────────────────────────────
 
     /** Everything the views are built from, loaded once per request. */
-    private record Facts(List<ParentQuest> quests, List<ParentReward> rewards, Set<LocalDate> days,
+    record Facts(List<ParentQuest> quests, List<ParentReward> rewards, Set<LocalDate> days,
                          int lifetimeXp, int balance, int questsDone, List<VolunteerTask> volunteer) {}
 
-    private Facts facts(Student kid) {
+    Facts facts(Student kid) {
         List<ParentQuest> quests = parentQuestRepository.findByStudentId(kid.getId());
         List<ParentReward> rewards = parentRewardRepository.findByStudentId(kid.getId());
         Set<LocalDate> days = activityRepository.findByStudentIdAndTenantIdOrderByDayDesc(kid.getId(), kid.getTenantId())
@@ -529,7 +532,7 @@ public class FamilyEngagementService {
         return m;
     }
 
-    private static Map<LocalDate, Integer> xpByDay(List<ParentQuest> quests) {
+    static Map<LocalDate, Integer> xpByDay(List<ParentQuest> quests) {
         Map<LocalDate, Integer> xp = new HashMap<>();
         for (ParentQuest q : quests) {
             if ("APPROVED".equals(q.getStatus()) && q.getApprovedAt() != null) {
@@ -648,7 +651,7 @@ public class FamilyEngagementService {
         return m;
     }
 
-    private Map<String, Object> childInfo(Student kid) {
+    Map<String, Object> childInfo(Student kid) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", kid.getId());
         m.put("firstName", kid.getFirstName());
@@ -674,7 +677,7 @@ public class FamilyEngagementService {
         return m;
     }
 
-    private Map<String, Object> goalInfo(Student kid, List<ParentReward> rewards, int balance) {
+    Map<String, Object> goalInfo(Student kid, List<ParentReward> rewards, int balance) {
         if (kid.getGoalRewardId() == null) return null;
         ParentReward item = rewards.stream().filter(r -> r.getId().equals(kid.getGoalRewardId())
                 && "AVAILABLE".equals(r.getStatus())).findFirst().orElse(null);
@@ -760,19 +763,19 @@ public class FamilyEngagementService {
         return kid;
     }
 
-    private Parent requireFamilyParent(Authentication auth) {
+    Parent requireFamilyParent(Authentication auth) {
         Parent parent = currentUserService.getCurrentParent(auth)
                 .orElseThrow(() -> FamilyException.forbidden("Only a parent can do this."));
         requireFamily(parent.getTenantId());
         return parent;
     }
 
-    private List<Student> children(Parent parent) {
+    List<Student> children(Parent parent) {
         return studentRepository.findByParentsContaining(parent).stream()
                 .filter(s -> s.getTenantId().equals(parent.getTenantId())).toList();
     }
 
-    private Student requireOwnChild(Authentication auth, UUID studentId) {
+    Student requireOwnChild(Authentication auth, UUID studentId) {
         Parent parent = requireFamilyParent(auth);
         return children(parent).stream().filter(s -> s.getId().equals(studentId)).findFirst()
                 .orElseThrow(() -> FamilyException.forbidden("That child isn't on your account."));
@@ -803,7 +806,7 @@ public class FamilyEngagementService {
         return LocalDate.now(ZONE);
     }
 
-    private static boolean isAwaiting(String status) {
+    static boolean isAwaiting(String status) {
         return "COMPLETED_AWAITING_APPROVAL".equals(status) || "AWAITING_APPROVAL".equals(status);
     }
 

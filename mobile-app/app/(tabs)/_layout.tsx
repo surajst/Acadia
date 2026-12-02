@@ -248,6 +248,7 @@ export default function TabLayout() {
         <Stack.Screen name="store" options={{ title: SCREEN_TITLES.store }} />
         <Stack.Screen name="volunteer" options={{ title: SCREEN_TITLES.volunteer }} />
         <Stack.Screen name="child-progress" options={{ title: SCREEN_TITLES['child-progress'] }} />
+        <Stack.Screen name="child-interests" options={{ title: SCREEN_TITLES['child-interests'] }} />
       </Stack>
     </DataContext.Provider>
   );

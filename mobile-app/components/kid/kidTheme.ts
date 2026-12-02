@@ -117,7 +117,7 @@ const QUEST_PICTURES: [RegExp, string][] = [
   [/dog|cat|pet|feed/i, '🐶'],
   [/shop|grocer/i, '🛒'],
   [/teeth|brush/i, '✨'],
-  [/run|walk|cycle|bike|exercise|sport|football|cricket|swim/i, '⚽'],
+  [/run|walk|cycle|bike|exercise|sport|football|cricket|swim|outdoor|play outside/i, '⚽'],
   [/draw|paint|art|colour|color/i, '🎨'],
   [/music|piano|guitar|practi[cs]e/i, '🎧'],
   [/grand|nani|dadi|help/i, '🙋'],
