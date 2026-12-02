@@ -7,6 +7,7 @@ import { coin, oops } from '../../utils/feedback';
 import { notify } from '../../utils/notify';
 import { FadeIn } from '../fun/Motion';
 import Emoji3D from './Emoji3D';
+import KidDailyQuests from './KidDailyQuests';
 import { CoinChip, KidButton, KidCard, KidScreen, KidSection, PageHero, XpTag, kidText, useKidPalette } from './KidChrome';
 import { K, KF, questPicture } from './kidTheme';
 
@@ -74,6 +75,8 @@ export default function KidQuests() {
             </View>
           )}
         </FadeIn>
+
+        <KidDailyQuests quests={home.dailyQuests ?? []} onChanged={load} />
 
         {home.waitingQuests.length ? (
           <FadeIn delay={120}>

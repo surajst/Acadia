@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { DataContext } from '../../app/(tabs)/_layout';
 import { useAuth } from '../../context/AuthContext';
 import {
-  approveParentQuest, declineWish, getFamilyInbox, markStoreItemGiven, openChildProfile, priceWish,
+  approveParentQuest, declineWish, getFamilyInbox, markStoreItemGiven, openChildProfile, priceWish, reviewDailyDay,
   reviewVolunteerTask, type ChildCard, type FamilyInbox, type InboxItem,
 } from '../../services/api';
 import { FAMILY_INBOX, useCached } from '../../utils/cache';
@@ -29,6 +29,7 @@ const greeting = () => {
 /** What each kind of inbox item is called, and its picture when it has none of its own. */
 const KIND: Record<InboxItem['kind'], { label: string; tone: 'accent' | 'green' | 'orange' | 'neutral'; emoji: string }> = {
   QUEST: { label: 'Quest done', tone: 'accent', emoji: '⭐' },
+  DAILY: { label: 'Daily quest', tone: 'orange', emoji: '🔥' },
   HELPED: { label: 'Helped out', tone: 'green', emoji: '🙋' },
   HAND_OVER: { label: 'Bought', tone: 'orange', emoji: '🎁' },
   WISH: { label: 'Wish', tone: 'neutral', emoji: '💭' },
@@ -197,7 +198,9 @@ function InboxCard({ item, busy, act, onReview }: {
   const k = KIND[item.kind];
   const key = `${item.kind}-${item.id}`;
   const disabled = busy !== null;
+  const dayWhen = item.date ? new Date(`${item.date}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const sub = item.kind === 'QUEST' ? `${item.childName} says it’s done · +${item.xp} XP`
+    : item.kind === 'DAILY' ? `Day ${item.dayNumber}${item.targetDays ? ` of ${item.targetDays}` : ''} · ${dayWhen} · +${item.xp} XP`
     : item.kind === 'HELPED' ? (item.note ? `“${item.note}”` : `${item.childName} did this on their own`)
     : item.kind === 'HAND_OVER' ? `${item.childName} bought it for ${item.xp} XP -- hand it over`
     : `${item.childName} wishes for this. Set a price:`;
@@ -208,7 +211,7 @@ function InboxCard({ item, busy, act, onReview }: {
           <View style={s.tileWrap}>
             {item.photoThumb
               ? <Image source={{ uri: item.photoThumb }} style={s.photo} accessibilityLabel={item.title} />
-              : <View style={s.tile}><Emoji3D emoji={item.kind === 'QUEST' ? questPicture(item.title) : (item.emoji ?? k.emoji)} size={34} /></View>}
+              : <View style={s.tile}><Emoji3D emoji={item.kind === 'QUEST' || (item.kind === 'DAILY' && !item.emoji) ? questPicture(item.title) : (item.emoji ?? k.emoji)} size={34} /></View>}
             <View style={s.avatarBadge}><Emoji3D emoji={item.childAvatar} size={18} /></View>
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -229,6 +232,16 @@ function InboxCard({ item, busy, act, onReview }: {
               onPress={() => act(key, () => markStoreItemGiven(item.id), `${item.title} handed over`)} />
           ) : null}
         </View>
+        {item.kind === 'DAILY' ? (
+          <View style={[s.row, { gap: 8 }]}>
+            <KidButton small kind="green" label="Approve" busy={busy === key} disabled={disabled} style={{ flex: 1 }}
+              accessibilityLabel={`Approve ${item.title} for ${item.childName} on ${dayWhen}`}
+              onPress={() => act(key, () => reviewDailyDay(item.id, true), `+${item.xp} XP for ${item.childName}`, coin)} />
+            <KidButton small kind="ghost" label="Not done" busy={busy === `${key}-no`} disabled={disabled} style={{ flex: 1 }}
+              accessibilityLabel={`Not done: ${item.title} for ${item.childName} on ${dayWhen}`}
+              onPress={() => act(`${key}-no`, () => reviewDailyDay(item.id, false), 'Marked not done', () => {})} />
+          </View>
+        ) : null}
         {item.kind === 'HELPED' ? (
           <View style={[s.row, { gap: 8 }]}>
             <KidButton small kind="green" label={`+${QUICK_HELP_XP} XP`} busy={busy === key} disabled={disabled} style={{ flex: 1 }}

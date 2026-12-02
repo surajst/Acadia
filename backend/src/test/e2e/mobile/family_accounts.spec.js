@@ -63,12 +63,22 @@ test.describe('Family accounts', () => {
     await page.getByPlaceholder('e.g. Read for 20 minutes').fill('Practise spelling words');
     await page.getByText('Set quest', { exact: true }).click();
     await settle(page);
-    await expect(page.getByText('Practise spelling words')).toBeVisible();
+    // Exact: the "Quest set" message repeats the name for a few seconds.
+    await expect(page.getByText('Practise spelling words', { exact: true })).toBeVisible();
 
     // A quick quest is one tap.
     await page.getByTestId('quick-Make your bed').click();
     await settle(page);
     await expect(page.getByText('Not done yet · 20 XP')).toBeVisible();
+
+    // A daily quest: every day for 21 days, 10 XP a day.
+    await page.getByLabel('New daily quest').click();
+    await page.getByPlaceholder('e.g. Read 20 pages').fill('Read 20 pages');
+    await page.getByLabel('10 XP a day').click();
+    await page.getByText('Start daily quest').click();
+    await settle(page);
+    await expect(page.getByTestId('daily-Read 20 pages')).toBeVisible();
+    await expect(page.getByTestId('daily-Read 20 pages').getByText('Day 0 of 21')).toBeVisible();
 
     await page.goto('/store');
     await settle(page);
@@ -92,7 +102,7 @@ test.describe('Family accounts', () => {
     await settle(page);
     await page.getByText('Hand the phone to Aarav').click();
     await settle(page);
-    await expect(page.getByText('Practise spelling words')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText('Practise spelling words', { exact: true })).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId('kid-streak')).toBeVisible();
     await dismissCelebration(page);
 
@@ -108,10 +118,16 @@ test.describe('Family accounts', () => {
     await settle(page);
     expect(await page.evaluate(() => window.location.pathname)).toBe('/');
 
-    // The child says the quest is done.
+    // The child ticks today's daily quest...
+    await page.getByLabel('Done today: Read 20 pages').first().click();
+    await settle(page);
+    await expect(page.getByText('Sent to your parent!')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('daily-Read 20 pages').getByText('⏳ Waiting for your parent to check today')).toBeVisible({ timeout: 15000 });
+
+    // ...and says the one-off quest is done.
     await page.getByLabel('I did it: Practise spelling words').click();
     await settle(page);
-    await expect(page.getByText('Waiting for your parent to check', { exact: false })).toBeVisible();
+    await expect(page.getByText(/Waiting for your parent to check · \d+ XP/)).toBeVisible();
 
     // The child picks their own colours (the first two themes are free).
     const theme = () => page.evaluate(() => window.localStorage.getItem('acadia-theme-palette-id'));
@@ -137,7 +153,7 @@ test.describe('Family accounts', () => {
     await page.getByText('Send to my parent').click();
     await settle(page);
     await dismissCelebration(page);
-    await expect(page.getByText('⏳ Waiting for your parent')).toBeVisible();
+    await expect(page.getByText('⏳ Waiting for your parent', { exact: true })).toBeVisible();
 
     // ── The phone comes back, with the parent PIN ────────────────────────────
     await page.goto('/switch-parent');
@@ -154,6 +170,13 @@ test.describe('Family accounts', () => {
     expect(await theme()).not.toBe('currentPurple');
     await expect(page.getByTestId('inbox-WISH-Puppy stickers')).toBeVisible();
     await expect(page.getByTestId('inbox-HELPED-Watered the plants')).toBeVisible();
+
+    // Today's daily quest tick is there too; approving it pays the day.
+    const dailyTick = page.getByTestId('inbox-DAILY-Read 20 pages');
+    await expect(dailyTick.getByText(/Day 1 of 21/)).toBeVisible();
+    await dailyTick.getByText('Approve', { exact: true }).click();
+    await settle(page);
+    await expect(page.getByTestId('inbox-DAILY-Read 20 pages')).toHaveCount(0);
 
     // ── The parent approves the quest from the inbox and prices the wish ─────
     await page.getByLabel('Approve Practise spelling words for Aarav').click();
@@ -208,8 +231,8 @@ test.describe('Family accounts', () => {
 
     await page.goto('/store');
     await settle(page);
-    // 50 from the quest + 25 for helping.
-    await expect(page.getByLabel('My Coins: 75').last()).toBeVisible();
+    // 50 from the quest + 10 for today's reading + 25 for helping.
+    await expect(page.getByLabel('My Coins: 85').last()).toBeVisible();
     // The home screen's store preview is still mounted under the store screen.
     await page.getByLabel(/Ice cream trip, 30 XP/).last().click();
     await page.getByText('Buy for 30 XP').click();

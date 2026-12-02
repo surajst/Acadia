@@ -756,7 +756,7 @@ public class FamilyEngagementService {
         }
     }
 
-    private Student requireFamilyKid(Authentication auth) {
+    Student requireFamilyKid(Authentication auth) {
         Student kid = currentUserService.getCurrentStudent(auth)
                 .orElseThrow(() -> FamilyException.forbidden("Only a child's profile can do this."));
         requireFamily(kid.getTenantId());
@@ -817,7 +817,7 @@ public class FamilyEngagementService {
         return cost;
     }
 
-    private static String cleanTitle(String raw, String message) {
+    static String cleanTitle(String raw, String message) {
         String t = raw == null ? "" : raw.trim();
         if (t.isEmpty() || t.length() > 60) {
             throw FamilyException.badRequest(t.isEmpty() ? message : "Keep it to 60 characters.");
@@ -826,7 +826,7 @@ public class FamilyEngagementService {
     }
 
     /** One emoji, or nothing: the tile shows a gift when there is none. */
-    private static String cleanEmoji(String raw) {
+    static String cleanEmoji(String raw) {
         if (raw == null) return null;
         String e = raw.trim();
         if (e.isEmpty() || e.length() > 16 || e.codePoints().anyMatch(Character::isLetterOrDigit)) {

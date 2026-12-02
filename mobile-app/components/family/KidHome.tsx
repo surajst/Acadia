@@ -17,6 +17,7 @@ import {
   CoinPrice, KidButton, KidCard, KidScreen, KidSection, SkyButton, XpTag, kidText, useKidPalette,
 } from '../kid/KidChrome';
 import { K, KF, cardShadow, questPicture } from '../kid/kidTheme';
+import KidDailyQuests from '../kid/KidDailyQuests';
 import Sky from '../kid/Sky';
 
 const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100];
@@ -159,6 +160,9 @@ export default function KidHome() {
         <FadeIn delay={40} style={{ marginTop: -26 }}>
           <StreakCard current={streak.current} best={streak.best} />
         </FadeIn>
+
+        {/* ── Every day ──────────────────────────────────────────────────── */}
+        <KidDailyQuests quests={home.dailyQuests ?? []} onChanged={load} />
 
         {/* ── Quests ─────────────────────────────────────────────────────── */}
         <FadeIn delay={100}>

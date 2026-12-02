@@ -375,7 +375,7 @@ export interface KidChild { id: string; firstName: string; lastName?: string; gr
 export interface KidQuest { id: string; title: string; xp: number; status: string }
 export interface KidHome {
   child: KidChild; level: LevelInfo; balance: number; streak: StreakInfo;
-  openQuests: KidQuest[]; waitingQuests: KidQuest[]; doneQuests?: KidQuest[]; store: StoreItem[]; claimed: StoreItem[];
+  openQuests: KidQuest[]; waitingQuests: KidQuest[]; doneQuests?: KidQuest[]; dailyQuests?: DailyQuest[]; store: StoreItem[]; claimed: StoreItem[];
   wishCount: number; goal: StoreItem | null;
   volunteer?: { waiting: number; answered: { id: string; title: string; emoji: string; rewarded: boolean; xp?: number | null; comment?: string | null }[] };
   badges: { unlocked: number; total: number; keys: string[]; recent: AchievementBadge[]; next: AchievementBadge | null };
@@ -423,10 +423,11 @@ export function reviewVolunteerTask(id: string, body: { rewarded: boolean; xp?: 
 
 // ─── Parent insights (family) ───────────────────────────────────────────────
 
-export type InboxKind = 'QUEST' | 'HELPED' | 'HAND_OVER' | 'WISH';
+export type InboxKind = 'QUEST' | 'DAILY' | 'HELPED' | 'HAND_OVER' | 'WISH';
 export interface InboxItem {
   kind: InboxKind; id: string; childId: string; childName: string; childAvatar: string; at: string | null;
   title: string; xp?: number; emoji?: string; note?: string | null; photoThumb?: string | null;
+  date?: string; dayNumber?: number; targetDays?: number | null;
 }
 export interface FamilyInbox { total: number; counts: Record<InboxKind, number>; items: InboxItem[] }
 export interface InterestTag { key: string; label: string; emoji: string }
@@ -434,7 +435,7 @@ export interface ChildCard {
   id: string; firstName: string; lastName?: string; gradeName?: string | null; username?: string | null;
   avatar: string; level: LevelInfo; balance: number; streak: number;
   questsDone: number; waitingQuests: number; openQuests: number; wishes: number; toHandOver: number;
-  activeToday: boolean; volunteerToReview?: number; xp: number;
+  activeToday: boolean; volunteerToReview?: number; xp: number; dailyToReview?: number;
   week: { label: string; xp: number; active: boolean; today: boolean }[];
   weekXp: number; goal: StoreItem | null; interests: InterestTag[];
 }
@@ -446,3 +447,27 @@ export interface ChildInterests {
 }
 export function getFamilyInbox(): Promise<FamilyInbox>;
 export function getChildInterests(id: string): Promise<ChildInterests>;
+
+// ─── Daily quests (family) ──────────────────────────────────────────────────
+
+export type DailyDayState = 'DONE' | 'WAITING' | 'MISSED' | 'TODAY' | 'FUTURE' | 'BEFORE';
+export interface DailyQuest {
+  id: string; studentId: string; childName: string; title: string; emoji: string | null;
+  xpPerDay: number; targetDays: number | null; bonusXp: number;
+  restartOnMiss: boolean; allowedMissesPerWeek: number;
+  status: 'ACTIVE' | 'COMPLETED' | 'STOPPED'; startedOn: string;
+  done: number; run: number; restarts: number; missesThisWeek: number;
+  progress: number | null; nextMilestone: number | null;
+  today: 'NONE' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'; canTick: boolean;
+  calendar: { date: string; label: string; day: number; state: DailyDayState }[];
+  waiting: { dayId: string; date: string }[];
+}
+export interface DailyQuestRequest {
+  studentId: string | null; title: string; emoji?: string | null; xpPerDay: number; targetDays: number | null;
+  bonusXp: number; restartOnMiss: boolean; allowedMissesPerWeek: number;
+}
+export function createDailyQuest(body: DailyQuestRequest): Promise<DailyQuest[]>;
+export function getChildDailyQuests(studentId: string): Promise<DailyQuest[]>;
+export function stopDailyQuest(id: string): Promise<DailyQuest>;
+export function reviewDailyDay(dayId: string, approved: boolean): Promise<DailyQuest>;
+export function tickDailyQuest(id: string): Promise<DailyQuest>;
