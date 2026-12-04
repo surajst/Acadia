@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useAuth } from '@/context/AuthContext';
 
 import {
   getKidHome, getKidProfile, getKidStore, getMyVolunteerTasks, type KidHome as KidHomeData, type StoreItem,
@@ -30,7 +32,13 @@ const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100];
  * badges earned since the last visit are celebrated once: what was already seen
  * is remembered on the device.
  */
-export default function KidHome() {
+export default function KidHome({ top }: {
+  /** Shown under the greeting: the School / Home switch on a school account. */
+  top?: ReactNode;
+} = {}) {
+  const { accountType } = useAuth();
+  const family = accountType === 'FAMILY';
+  const badgesRoute = family ? '/profile' : '/kid-badges';
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data: home, refresh, error: loadFailed } = useCached<KidHomeData>(KID_HOME, getKidHome);
@@ -109,16 +117,18 @@ export default function KidHome() {
       {/* ── Sky: avatar, hello, level, coins ─────────────────────────────── */}
       <Sky style={{ paddingTop: insets.top + 16, paddingHorizontal: 18, paddingBottom: 40 }}>
         <View style={s.row}>
-          <Bouncy onPress={() => router.replace('/profile' as never)} accessibilityLabel="Your profile and avatar" style={s.avatarRing}>
+          <Bouncy onPress={() => router.replace(badgesRoute as never)} accessibilityLabel="Your profile and avatar" style={s.avatarRing}>
             <Float amount={2}><Emoji3D emoji={child.avatar} size={50} /></Float>
           </Bouncy>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.hiSmall}>Hi there,</Text>
             <Text style={s.hiName} numberOfLines={1}>{child.firstName}! 👋</Text>
           </View>
-          <SkyButton icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} label="Switch to my parent" onPress={() => router.push('/switch-parent' as never)} />
+          {family ? <SkyButton icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} label="Switch to my parent" onPress={() => router.push('/switch-parent' as never)} /> : null}
           <SkyButton icon={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }} label="Settings" onPress={() => router.push('/settings' as never)} />
         </View>
+
+        {top ? <View style={{ marginTop: 18 }}>{top}</View> : null}
 
         <View style={[s.row, { marginTop: 22, alignItems: 'stretch' }]}>
           <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
@@ -178,7 +188,7 @@ export default function KidHome() {
               value={`${home.badges.unlocked} of ${home.badges.total}`}
               caption={home.badges.next ? `Next: ${home.badges.next.emoji} ${home.badges.next.title} -- ${home.badges.next.how}` : 'You have them all!'}
               progress={home.badges.next ? (home.badges.next.progress / home.badges.next.target) * 100 : 100}
-              onPress={() => router.replace('/profile' as never)} />
+              onPress={() => router.replace(badgesRoute as never)} />
           </TileGrid>
         </FadeIn>
       </View>

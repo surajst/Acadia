@@ -80,7 +80,7 @@ public class FamilyVolunteerService {
      */
     public Map<String, Object> submit(String rawTitle, String rawNote, String rawEmoji, byte[] photo,
                                       Authentication auth) {
-        Student kid = requireFamilyKid(auth);
+        Student kid = requireKid(auth);
         String title = clean(rawTitle, 80);
         if (title == null) {
             throw FamilyException.badRequest("Say what you did.");
@@ -136,7 +136,7 @@ public class FamilyVolunteerService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> mine(Authentication auth) {
-        Student kid = requireFamilyKid(auth);
+        Student kid = requireKid(auth);
         return tasks.findByStudentIdAndTenantIdOrderByCreatedAtDesc(kid.getId(), kid.getTenantId())
                 .stream().limit(50).map(this::view).toList();
     }
@@ -156,7 +156,7 @@ public class FamilyVolunteerService {
      */
     @Transactional
     public Map<String, Object> review(UUID taskId, Review req, Authentication auth) {
-        Parent parent = requireFamilyParent(auth);
+        Parent parent = requireParent(auth);
         VolunteerTask t = tasks.findByIdAndTenantId(taskId, parent.getTenantId())
                 .orElseThrow(() -> FamilyException.badRequest("That task isn't on your family's account."));
         Student kid = requireOwnChild(auth, t.getStudentId());
@@ -238,29 +238,20 @@ public class FamilyVolunteerService {
         return mediaStore.readUrl(key, LINK_LIFETIME).toString();
     }
 
-    private void requireFamily(UUID tenantId) {
-        boolean family = tenantId != null && tenantRepository.findById(tenantId).map(Tenant::isFamily).orElse(false);
-        if (!family) {
-            throw FamilyException.forbidden("This is only available on family accounts.");
-        }
-    }
-
-    private Student requireFamilyKid(Authentication auth) {
-        Student kid = currentUserService.getCurrentStudent(auth)
+    /** The signed-in child, on a family account or a school's. */
+    private Student requireKid(Authentication auth) {
+        return currentUserService.getCurrentStudent(auth)
                 .orElseThrow(() -> FamilyException.forbidden("Only a child's profile can do this."));
-        requireFamily(kid.getTenantId());
-        return kid;
     }
 
-    private Parent requireFamilyParent(Authentication auth) {
-        Parent parent = currentUserService.getCurrentParent(auth)
+    /** The signed-in parent, on a family account or a school's. */
+    private Parent requireParent(Authentication auth) {
+        return currentUserService.getCurrentParent(auth)
                 .orElseThrow(() -> FamilyException.forbidden("Only a parent can do this."));
-        requireFamily(parent.getTenantId());
-        return parent;
     }
 
     private Student requireOwnChild(Authentication auth, UUID studentId) {
-        Parent parent = requireFamilyParent(auth);
+        Parent parent = requireParent(auth);
         return studentRepository.findByParentsContaining(parent).stream()
                 .filter(s -> s.getTenantId().equals(parent.getTenantId()) && s.getId().equals(studentId))
                 .findFirst()

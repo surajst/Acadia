@@ -165,6 +165,8 @@ export function submitClassAttendance(attendanceRecord: AttendanceRecord[]): Pro
 export function getStudentProgress(): Promise<ApiObject>;
 export function getStudentAttendance(): Promise<ApiObject>;
 export function getStudentTasks(): Promise<any[]>;
+export function getMyHomework(): Promise<import('../components/school/Homework').HomeworkItem[]>;
+export function getChildHomework(studentId: string): Promise<import('../components/school/Homework').HomeworkItem[]>;
 export function getStudentSyllabus(): Promise<ApiObject>;
 export function getTaskQuestions(taskId: string): Promise<Record<string, string>>;
 export function submitTask(input: {

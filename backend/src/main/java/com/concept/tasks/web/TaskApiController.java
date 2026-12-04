@@ -141,6 +141,12 @@ public class TaskApiController {
         return ResponseEntity.ok(tasksService.studentTasks(authentication));
     }
 
+    @GetMapping("/parent/children/{studentId}/homework")
+    @PreAuthorize("hasRole('PARENT')")
+    public ResponseEntity<?> childHomework(@PathVariable UUID studentId, Authentication authentication) {
+        return ResponseEntity.ok(tasksService.childTasks(studentId, authentication));
+    }
+
     @GetMapping("/student/tasks/{taskId}/questions")
     @PreAuthorize("hasAnyRole('STUDENT')")
     public ResponseEntity<?> taskQuestions(@PathVariable UUID taskId, Authentication authentication) {

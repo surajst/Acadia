@@ -34,7 +34,7 @@ export default function ProfileScreen() {
   return <AccountProfileScreen />;
 }
 
-function FamilyKidProfileScreen() {
+export function FamilyKidProfileScreen() {
   const { data: profile, refresh, error: failed } = useCached<KidProfile>(KID_PROFILE, getKidProfile);
   const error = failed ? 'Could not load your profile. Pull down to try again.' : undefined;
   const [refreshing, setRefreshing] = useState(false);

@@ -34,7 +34,7 @@ test.describe('Native Web App E2E Tests', () => {
     // so a screen reader can say where it sits on the rim. Anchoring the match
     // at the start keeps it off the screen headings of the same name, which are
     // still mounted behind the current screen.
-    await page.getByRole('button', { name: /^Syllabus/ }).click();
+    await page.getByRole('button', { name: /^Syllabus, \d+ of \d+$/ }).click();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('text="Curriculum Overview" >> visible=true')).toBeVisible();
 
@@ -69,7 +69,7 @@ test.describe('Native Web App E2E Tests', () => {
     // push and return.
     await page.goBack();
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button', { name: /^Attendance/ }).click();
+    await page.getByRole('button', { name: /^Attendance, \d+ of \d+$/ }).click();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('text="Attendance Summary" >> visible=true')).toBeVisible();
     await expect(page.locator('text="Attendance History" >> visible=true')).toBeVisible();
@@ -77,33 +77,20 @@ test.describe('Native Web App E2E Tests', () => {
     // 6. Navigate to Quests, another spoke.
     await page.goBack();
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button', { name: /^Quests/ }).click();
+    await page.getByRole('button', { name: /^Quests, \d+ of \d+$/ }).click();
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('text="Parent Quests" >> visible=true')).toBeVisible();
+    // Students' Quests is the home-quests screen now (quests their parents set),
+    // with the store a tab away: real quests to tick, or an honest empty state.
+    await expect(page.locator('text="Your Quests" >> visible=true')).toBeVisible();
     await expect(
-      page.locator('text="No quests right now." >> visible=true').or(page.locator('text=/Status:/ >> visible=true').first())
-    ).toBeVisible();
-    
-    await expect(page.locator('text=/Rewards/ >> visible=true').first()).toBeVisible();
-    // A bare /XP/ matched the dashboard's own XP figures, which stay mounted but
-    // hidden behind this screen, so .first() resolved to one of those and failed
-    // the visibility check. Reward costs are the only place that renders a
-    // negative XP figure, so match that shape instead.
-    // "No rewards available yet." never existed in the app, so this only ever
-    // passed through the negative-XP branch -- which was satisfied by a
-    // hardcoded "Extra Screen Time -100 XP" card standing in for the empty
-    // state. That invented card is gone, so the test was resting on data no
-    // school had. It now accepts the real empty state or a real reward cost.
-    await expect(
-      page.getByText('Nothing to claim yet')
-        .or(page.getByText('No rewards set up'))
-        .or(page.getByText(/-\d+ XP/).first())
+      page.locator('text=/Nothing to do right now/ >> visible=true')
+        .or(page.getByRole('button', { name: /^I did it: / }).first())
     ).toBeVisible();
 
     // 7. Navigate to Challenges, another spoke.
     await page.goBack();
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button', { name: /^Challenges/ }).click();
+    await page.getByRole('button', { name: /^Challenges, \d+ of \d+$/ }).click();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('text="Active Challenges" >> visible=true')).toBeVisible();
     // A seeded student now HAS challenges: ScreenContentSeeder assigns four
@@ -185,7 +172,7 @@ test.describe('Native Web App E2E Tests', () => {
     // <h1> screen headings and hidden tabs stay mounted, so a plain text=
     // locator can resolve to a heading behind the current screen and then fail
     // on an intercepted click. Syllabus is a spoke on the home wheel.
-    await page.getByRole('button', { name: /^Syllabus/ }).click();
+    await page.getByRole('button', { name: /^Syllabus, \d+ of \d+$/ }).click();
     await page.waitForLoadState('networkidle');
     
     // The chips are built from whatever subjects the curriculum actually holds,

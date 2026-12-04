@@ -32,7 +32,7 @@ export function useHandOver() {
 
 /** A child at a glance: level, this week, their goal and their interests, with the next things to do. */
 export default function ChildCardView({ c, busy, onOpen, onInterests, onQuest, onHandOver }: {
-  c: ChildCard; busy: string | null; onOpen?: () => void; onInterests: () => void; onQuest: () => void; onHandOver: () => void;
+  c: ChildCard; busy: string | null; onOpen?: () => void; onInterests: () => void; onQuest: () => void; onHandOver?: () => void;
 }) {
   const p = useKidPalette();
   const week = c.week ?? [];
@@ -105,8 +105,10 @@ export default function ChildCardView({ c, busy, onOpen, onInterests, onQuest, o
       )}
 
       <View style={[s.row, { gap: 8 }]}>
-        <KidButton small label={`📱 Hand to ${c.firstName}`} busy={busy === c.id} disabled={busy !== null}
-          accessibilityLabel={`Hand the phone to ${c.firstName}`} onPress={onHandOver} style={{ flex: 1.4 }} />
+        {onHandOver ? (
+          <KidButton small label={`📱 Hand to ${c.firstName}`} busy={busy === c.id} disabled={busy !== null}
+            accessibilityLabel={`Hand the phone to ${c.firstName}`} onPress={onHandOver} style={{ flex: 1.4 }} />
+        ) : null}
         <KidButton small kind="ghost" label="⭐ Quest" onPress={onQuest} style={{ flex: 1 }} accessibilityLabel={`Set a quest for ${c.firstName}`} />
       </View>
     </KidCard>

@@ -207,7 +207,10 @@ public class FamilyService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> children(Authentication auth) {
-        Parent parent = requireFamilyParent(auth);
+        // Listing works for a school's parents too: their Home side shows each
+        // child's card. Adding, changing and removing children stays family-only.
+        Parent parent = currentUserService.getCurrentParent(auth)
+                .orElseThrow(() -> FamilyException.forbidden("Only a parent can do this."));
         return familyChildren(parent).stream()
                 .sorted(Comparator.comparing(Student::getFirstName, String.CASE_INSENSITIVE_ORDER))
                 .map(this::childView)
