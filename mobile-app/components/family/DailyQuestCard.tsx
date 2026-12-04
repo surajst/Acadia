@@ -22,7 +22,7 @@ export function missRule(q: Pick<DailyQuest, 'restartOnMiss' | 'allowedMissesPer
  * far for one with no end), the current run, the last two weeks day by day,
  * and the rule for missed days.
  *
- * The child sees "Done today"; the parent sees the days waiting for them, with
+ * The child sees "I did it today!"; the parent sees the days waiting for them, with
  * Approve and Not done, and can stop the quest.
  */
 export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop }: {
@@ -95,8 +95,9 @@ export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop
         q.canTick ? (
           <View style={{ gap: 6 }}>
             {q.today === 'REJECTED' ? <Text style={[kidText.muted, { color: K.orangeInk }]}>Your parent said not yet today -- do it and tick again.</Text> : null}
-            <KidButton kind="green" label="Done today ✓" busy={busy === q.id} disabled={!!busy}
-              accessibilityLabel={`Done today: ${q.title}`} onPress={onTick} />
+            <KidButton kind="green" label="👍 I did it today!" busy={busy === q.id} disabled={!!busy}
+              accessibilityLabel={`I did it today: ${q.title}`} onPress={onTick} />
+            <Text style={[kidText.muted, { textAlign: 'center', fontSize: 12 }]}>Tap after you’ve done it -- your parent will check.</Text>
           </View>
         ) : (
           <View style={[s.status, { backgroundColor: q.today === 'APPROVED' ? K.mint : K.cream }]}>

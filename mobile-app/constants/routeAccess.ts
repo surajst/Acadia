@@ -69,8 +69,11 @@ const ALIASES: Record<string, string> = {
 const OFF_WHEEL: Partial<Record<Role, string[]>> = {
   PRINCIPAL: ['approvals'],
   ADMIN: ['approvals'],
-  // Reached from the parent's child cards and their profile, not the wheel.
-  FAMILY_PARENT: ['child-progress', 'child-interests'],
+  // Reached from the parent's child cards and their profile, not the wheel;
+  // the rest open from the tiles on the parent's Home and Quests screens.
+  FAMILY_PARENT: ['child-progress', 'child-interests', 'needs-you', 'quest-approvals', 'daily-quests', 'quest-new', 'quest-history'],
+  // Opens from the "Every day" tile on the child's home.
+  FAMILY_STUDENT: ['kid-daily'],
 };
 
 /**

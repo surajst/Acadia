@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
 import { claimQuest, getKidHome, type KidHome } from '../../services/api';
 import { KID_HOME, useCached } from '../../utils/cache';
@@ -7,7 +8,7 @@ import { coin, oops } from '../../utils/feedback';
 import { notify } from '../../utils/notify';
 import { FadeIn } from '../fun/Motion';
 import Emoji3D from './Emoji3D';
-import KidDailyQuests from './KidDailyQuests';
+import HubTile, { TileGrid } from '../fun/HubTile';
 import { CoinChip, KidButton, KidCard, KidScreen, KidSection, PageHero, XpTag, kidText, useKidPalette } from './KidChrome';
 import { K, KF, questPicture } from './kidTheme';
 
@@ -17,6 +18,7 @@ import { K, KF, questPicture } from './kidTheme';
  * not something that just disappears.
  */
 export default function KidQuests() {
+  const router = useRouter();
   const p = useKidPalette();
   const { data: home, refresh, error: loadFailed } = useCached<KidHome>(KID_HOME, getKidHome);
   const error = loadFailed ? 'Could not load your quests. Pull down to try again.' : undefined;
@@ -76,7 +78,15 @@ export default function KidQuests() {
           )}
         </FadeIn>
 
-        <KidDailyQuests quests={home.dailyQuests ?? []} onChanged={load} />
+        {(home.dailyQuests ?? []).some((d) => d.status === 'ACTIVE') ? (
+          <TileGrid>
+            <HubTile wide tone={(home.dailyQuests ?? []).some((d) => d.canTick) ? 'orange' : 'green'} emoji="🔥" title="Every day"
+              testID="tile-every-day"
+              value={(() => { const n = (home.dailyQuests ?? []).filter((d) => d.canTick).length; return n ? `${n} to tick today` : 'All ticked today ✓'; })()}
+              caption="Your daily quests" badge={(home.dailyQuests ?? []).filter((d) => d.canTick).length}
+              onPress={() => router.push('/kid-daily' as never)} />
+          </TileGrid>
+        ) : null}
 
         {home.waitingQuests.length ? (
           <FadeIn delay={120}>

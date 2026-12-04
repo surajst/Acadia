@@ -11,10 +11,14 @@ import { FadeIn } from '../fun/Motion';
 import { KidSection, kidText } from './KidChrome';
 
 /**
- * A family child's daily quests, with "Done today" on each. A quest that has
+ * A family child's daily quests, with "I did it today!" on each. A quest that has
  * just been finished is celebrated once on this device.
  */
-export default function KidDailyQuests({ quests, onChanged }: { quests: DailyQuest[]; onChanged: () => Promise<unknown> }) {
+export default function KidDailyQuests({ quests, onChanged, hideTitle = false }: {
+  quests: DailyQuest[]; onChanged: () => Promise<unknown>;
+  /** Leave out the section title, on a screen whose header already says it. */
+  hideTitle?: boolean;
+}) {
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,10 +55,14 @@ export default function KidDailyQuests({ quests, onChanged }: { quests: DailyQue
   const toDo = quests.filter((q) => q.canTick).length;
   return (
     <FadeIn>
-      <KidSection emoji="🔥" title="Every day" />
-      <Text style={[kidText.muted, { marginTop: -6, marginBottom: 10 }]}>
-        {toDo ? `${toDo} to do today. Tick it when it’s done!` : 'All ticked for today. See you tomorrow!'}
-      </Text>
+      {hideTitle ? null : (
+        <>
+          <KidSection emoji="🔥" title="Every day" />
+          <Text style={[kidText.muted, { marginTop: -6, marginBottom: 10 }]}>
+            {toDo ? `${toDo} to do today. Tick it when it’s done!` : 'All ticked for today. See you tomorrow!'}
+          </Text>
+        </>
+      )}
       <View style={{ gap: 12 }}>
         {quests.map((q) => <DailyQuestCard key={q.id} q={q} mode="kid" busy={busy} onTick={() => tick(q)} />)}
       </View>

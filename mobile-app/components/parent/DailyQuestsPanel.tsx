@@ -38,8 +38,10 @@ const MISSES = [0, 1, 2, 3];
  * number of days or with no end, XP per day, a bonus, and what a missed day
  * does -- for one child or everyone.
  */
-export default function DailyQuestsPanel({ child, kids, onChanged }: {
+export default function DailyQuestsPanel({ child, kids, onChanged, onlyWaiting = false }: {
   child: ChildCard | null; kids: ChildCard[]; onChanged: () => void;
+  /** Just the daily quests with ticks to approve: for the approvals screen. */
+  onlyWaiting?: boolean;
 }) {
   const p = useKidPalette();
   const fetcher = useCallback(() => (child ? getChildDailyQuests(child.id) : Promise.resolve([] as DailyQuest[])), [child]);
@@ -83,7 +85,21 @@ export default function DailyQuestsPanel({ child, kids, onChanged }: {
     }), `Daily quest started for ${who}`).then(() => { setTitle(''); setOpen(false); });
   };
 
-  const active = (list ?? []).filter((q) => q.status === 'ACTIVE');
+  const active = (list ?? []).filter((q) => q.status === 'ACTIVE' && (!onlyWaiting || q.waiting.length > 0));
+  if (onlyWaiting) {
+    if (!child || active.length === 0) return null;
+    return (
+      <FadeIn>
+        <KidSection emoji="🔥" title={`Daily ticks to approve · ${active.reduce((n, q) => n + q.waiting.length, 0)}`} />
+        <View style={{ gap: 12 }}>
+          {active.map((q) => (
+            <DailyQuestCard key={q.id} q={q} mode="parent" busy={busy}
+              onReview={(dayId, ok) => run(dayId, () => reviewDailyDay(dayId, ok), ok ? `+${q.xpPerDay} XP for ${q.childName}` : 'Marked not done', ok ? coin : () => {})} />
+          ))}
+        </View>
+      </FadeIn>
+    );
+  }
   const ended = (list ?? []).filter((q) => q.status !== 'ACTIVE');
 
   const chip = (label: string, on: boolean, onPress: () => void, a11y?: string) => (

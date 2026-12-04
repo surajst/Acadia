@@ -60,6 +60,12 @@ export const SCREEN_TITLES = {
   volunteer: 'Helped out',
   'child-progress': 'Progress',
   'child-interests': 'Interests',
+  'needs-you': 'Needs you',
+  'quest-approvals': 'To approve',
+  'daily-quests': 'Daily quests',
+  'quest-new': 'New quest',
+  'quest-history': 'Quest history',
+  'kid-daily': 'Every day',
 } as const;
 
 export type ScreenName = keyof typeof SCREEN_TITLES;

@@ -1,23 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  claimQuest, getKidHome, getKidProfile, getKidStore, getMyVolunteerTasks, type KidHome as KidHomeData, type StoreItem,
+  getKidHome, getKidProfile, getKidStore, getMyVolunteerTasks, type KidHome as KidHomeData, type StoreItem,
 } from '../../services/api';
 import { KID_HOME, KID_PROFILE, KID_STORE, KID_VOLUNTEER, prefetch, useCached } from '../../utils/cache';
-import { coin, oops } from '../../utils/feedback';
-import { notify } from '../../utils/notify';
+import { coin } from '../../utils/feedback';
 import { celebrate } from '../fun/Celebration';
+import HubTile, { TileGrid } from '../fun/HubTile';
 import { Bouncy, FadeIn, FillBar, Float } from '../fun/Motion';
 import Emoji3D from '../kid/Emoji3D';
 import {
-  CoinPrice, KidButton, KidCard, KidScreen, KidSection, SkyButton, XpTag, kidText, useKidPalette,
+  CoinPrice, KidCard, KidScreen, SkyButton, kidText,
 } from '../kid/KidChrome';
-import { K, KF, cardShadow, questPicture } from '../kid/kidTheme';
-import KidDailyQuests from '../kid/KidDailyQuests';
+import { K, KF, cardShadow } from '../kid/kidTheme';
 import Sky from '../kid/Sky';
 
 const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100];
@@ -33,12 +32,10 @@ const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100];
  */
 export default function KidHome() {
   const router = useRouter();
-  const p = useKidPalette();
   const insets = useSafeAreaInsets();
   const { data: home, refresh, error: loadFailed } = useCached<KidHomeData>(KID_HOME, getKidHome);
   const error = loadFailed ? 'Could not load your home screen. Pull down to try again.' : '';
   const [refreshing, setRefreshing] = useState(false);
-  const [claiming, setClaiming] = useState<string | null>(null);
   const load = useCallback(() => refresh().catch(() => {}), [refresh]);
 
   // Warm the other tabs while the child looks at this one, so opening them is instant.
@@ -99,26 +96,13 @@ export default function KidHome() {
     setRefreshing(false);
   };
 
-  const onClaim = async (id: string, title: string) => {
-    setClaiming(id);
-    try {
-      await claimQuest(id);
-      coin();
-      notify('Sent to your parent!', `They'll check "${title}" and give you the XP.`, 'success');
-      await load();
-    } catch {
-      oops();
-      notify('Could not claim', 'Please try again.');
-    } finally {
-      setClaiming(null);
-    }
-  };
-
   if (!home) return <KidScreen loading error={error || undefined} onRefresh={load}>{null}</KidScreen>;
 
   const { child, level, streak } = home;
   const openStore = () => router.replace('/store' as never);
-  const quests = [...home.openQuests.map((q) => ({ ...q, waiting: false })), ...home.waitingQuests.map((q) => ({ ...q, waiting: true }))];
+  const daily = (home.dailyQuests ?? []).filter((d) => d.status === 'ACTIVE');
+  const toTick = daily.filter((d) => d.canTick).length;
+  const affordable = home.store.filter((i) => i.affordable).length;
 
   return (
     <KidScreen onRefresh={onRefresh} refreshing={refreshing}>
@@ -161,137 +145,41 @@ export default function KidHome() {
           <StreakCard current={streak.current} best={streak.best} />
         </FadeIn>
 
-        {/* ── Every day ──────────────────────────────────────────────────── */}
-        <KidDailyQuests quests={home.dailyQuests ?? []} onChanged={load} />
-
-        {/* ── Quests ─────────────────────────────────────────────────────── */}
-        <FadeIn delay={100}>
-          <KidSection emoji="🎯" title="Your Quests" action="All Quests" onAction={() => router.replace('/quests' as never)} />
-          {quests.length === 0 ? (
-            <KidCard style={s.row}>
-              <Emoji3D emoji="💭" size={44} />
-              <Text style={[kidText.body, { flex: 1 }]}>No quests right now. Ask your parent for one -- every quest earns XP!</Text>
-            </KidCard>
-          ) : (
-            <View style={{ gap: 10 }}>
-              {quests.slice(0, 4).map((q, i) => (
-                <FadeIn key={q.id} delay={140 + i * 60}>
-                  <KidCard style={s.questCard}>
-                    <View style={[s.iconTile, { backgroundColor: q.waiting ? K.cream : p.accentSoft }]}>
-                      <Emoji3D emoji={q.waiting ? '⏳' : questPicture(q.title)} size={40} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={kidText.title} numberOfLines={2}>{q.title}</Text>
-                      {q.waiting
-                        ? <Text style={kidText.muted}>Waiting for your parent to check · {q.xp} XP</Text>
-                        : <XpTag xp={q.xp} />}
-                    </View>
-                    {q.waiting ? null : (
-                      <KidButton label="I did it!" small busy={claiming === q.id} disabled={claiming !== null}
-                        onPress={() => onClaim(q.id, q.title)} accessibilityLabel={`I did it: ${q.title}`} />
-                    )}
-                  </KidCard>
-                </FadeIn>
-              ))}
-              {quests.length > 4 ? (
-                <Text style={[kidText.muted, { textAlign: 'center' }]}>+{quests.length - 4} more in All Quests</Text>
-              ) : null}
-            </View>
-          )}
-        </FadeIn>
-
-        {/* ── Goal ───────────────────────────────────────────────────────── */}
-        <FadeIn delay={180}>
-          {home.goal ? (
-            <Bouncy onPress={openStore} accessibilityLabel={`Saving for ${home.goal.title}`}>
-              <KidCard tone={home.goal.affordable ? 'mint' : 'sky'} style={s.row}>
-                <Float><Emoji3D emoji={home.goal.emoji} size={58} /></Float>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[kidText.muted, { color: home.goal.affordable ? K.greenInk : K.skyInk }]}>SAVING FOR</Text>
-                  <Text style={kidText.title} numberOfLines={1}>{home.goal.title}</Text>
-                  <FillBar percent={home.goal.progress ?? 0} color={home.goal.affordable ? K.green : p.accent} track={K.white} height={12} style={{ marginTop: 8 }} />
-                  <Text style={[kidText.muted, { marginTop: 6 }]}>
-                    {home.goal.affordable ? 'You have enough! Tap to buy it.' : `${home.goal.needed} more coins -- ${home.goal.progress}% there`}
-                  </Text>
-                </View>
-              </KidCard>
-            </Bouncy>
-          ) : (
-            <Bouncy onPress={openStore} accessibilityLabel="Pick something to save for">
-              <KidCard tone="sky" style={s.row}>
-                <Float><Emoji3D emoji="🐷" size={58} /></Float>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={kidText.title}>Pick something to save for!</Text>
-                  <Text style={kidText.muted}>Choose a goal in the store and watch it fill up.</Text>
-                </View>
-                <Text style={[s.chev, { color: K.skyInk }]}>›</Text>
-              </KidCard>
-            </Bouncy>
-          )}
-        </FadeIn>
-
-        {/* ── Helped out ─────────────────────────────────────────────────── */}
-        <FadeIn delay={220}>
-          <Bouncy onPress={() => router.replace('/volunteer' as never)} accessibilityLabel="Tell your parent something helpful you did">
-            <KidCard tone="mint" style={s.row}>
-              <Float amount={3}><Emoji3D emoji="🙋" size={52} /></Float>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={kidText.title}>Did something helpful?</Text>
-                <Text style={kidText.muted}>
-                  {home.volunteer?.waiting ? `${home.volunteer.waiting} waiting for your parent. ` : ''}Tell your parent and earn XP.
-                </Text>
-              </View>
-              <Text style={[s.chev, { color: K.greenInk }]}>›</Text>
-            </KidCard>
-          </Bouncy>
-        </FadeIn>
-
-        {/* ── Store ──────────────────────────────────────────────────────── */}
-        <FadeIn delay={260}>
-          <KidSection emoji="🏪" title="Store" action="Open Store" onAction={openStore} />
-          {home.store.length === 0 ? (
-            <Bouncy onPress={openStore} accessibilityLabel="Make a wish">
-              <KidCard style={s.row}>
-                <Emoji3D emoji="💭" size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text style={kidText.title}>Make a wish</Text>
-                  <Text style={kidText.muted}>
-                    {home.wishCount > 0 ? `${home.wishCount} wish${home.wishCount > 1 ? 'es' : ''} waiting for your parent to price.` : 'Tell your parent what you’d like. They set the price.'}
-                  </Text>
-                </View>
-              </KidCard>
-            </Bouncy>
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.storeRow}>
-              {home.store.map((item) => (
-                <KidStoreCard key={item.id} item={item} isGoal={home.goal?.id === item.id} onPress={openStore} />
-              ))}
-            </ScrollView>
-          )}
-          {home.claimed.length > 0 ? (
-            <Text style={[kidText.muted, { marginTop: 8 }]}>🎁 {home.claimed.length} reward{home.claimed.length > 1 ? 's' : ''} on the way from your parent.</Text>
-          ) : null}
-        </FadeIn>
-
-        {/* ── Badges ─────────────────────────────────────────────────────── */}
-        <FadeIn delay={300}>
-          <KidSection emoji="🏆" title={`Badges · ${home.badges.unlocked}/${home.badges.total}`} action="See all" onAction={() => router.replace('/profile' as never)} />
-          <KidCard>
-            <View style={[s.row, { flexWrap: 'wrap' }]}>
-              {home.badges.recent.length ? home.badges.recent.map((b) => (
-                <View key={b.key} style={s.badge} accessibilityLabel={b.title}>
-                  <Emoji3D emoji={b.emoji} size={40} />
-                  <Text style={s.badgeName} numberOfLines={1}>{b.title}</Text>
-                </View>
-              )) : <Text style={kidText.muted}>Your first badge is one quest away.</Text>}
-            </View>
-            {home.badges.next ? (
-              <View style={{ marginTop: 12 }}>
-                <Text style={kidText.muted}>Next: {home.badges.next.emoji} {home.badges.next.title} -- {home.badges.next.how}</Text>
-                <FillBar percent={(home.badges.next.progress / home.badges.next.target) * 100} color={K.orange} track={K.track} height={8} style={{ marginTop: 6 }} />
-              </View>
+        {/* ── Tiles: each opens its own screen ─────────────────────────── */}
+        <FadeIn delay={80}>
+          <TileGrid>
+            {daily.length ? (
+              <HubTile wide tone={toTick ? 'orange' : 'green'} emoji="🔥" title="Every day" testID="tile-every-day"
+                value={toTick ? `${toTick} to tick today` : 'All ticked today ✓'}
+                caption={daily.map((d) => (d.targetDays ? `${d.title} · day ${d.done} of ${d.targetDays}` : `${d.title} · ${d.done} days`)).join('\n')}
+                badge={toTick} onPress={() => router.push('/kid-daily' as never)} />
             ) : null}
-          </KidCard>
+            <HubTile tone="purple" emoji="🎯" title="Quests" testID="tile-quests"
+              value={home.openQuests.length ? `${home.openQuests.length} to do` : 'All done!'}
+              caption={home.waitingQuests.length ? `${home.waitingQuests.length} waiting for your parent` : home.openQuests[0]?.title ?? 'Ask your parent for one'}
+              badge={home.openQuests.length} onPress={() => router.replace('/quests' as never)} />
+            {home.goal ? (
+              <HubTile tone="green" emoji={home.goal.emoji} title="Saving for" testID="tile-goal"
+                value={home.goal.affordable ? 'Ready!' : `${home.goal.progress ?? 0}%`}
+                caption={home.goal.affordable ? `You can buy ${home.goal.title}` : `${home.goal.title} · ${home.goal.needed} to go`}
+                progress={home.goal.progress ?? 0} onPress={openStore} />
+            ) : (
+              <HubTile tone="green" emoji="🐷" title="Saving for" testID="tile-goal"
+                value="Pick a goal" caption="Choose something in the store" onPress={openStore} />
+            )}
+            <HubTile tone="sky" emoji="🛍️" title="Store" testID="tile-store"
+              value={affordable ? `${affordable} to buy` : `${home.store.length} rewards`}
+              caption={home.claimed.length ? `🎁 ${home.claimed.length} on the way` : home.wishCount ? `💭 ${home.wishCount} wish${home.wishCount > 1 ? 'es' : ''} waiting` : 'Spend your coins'}
+              onPress={openStore} />
+            <HubTile tone="pink" emoji="🙋" title="Helped out" testID="tile-helped"
+              value="Tell your parent" caption={home.volunteer?.waiting ? `${home.volunteer.waiting} waiting for your parent` : 'Did something helpful? Earn XP'}
+              onPress={() => router.replace('/volunteer' as never)} />
+            <HubTile wide tone="gold" emoji="🏆" title="Badges" testID="tile-badges"
+              value={`${home.badges.unlocked} of ${home.badges.total}`}
+              caption={home.badges.next ? `Next: ${home.badges.next.emoji} ${home.badges.next.title} -- ${home.badges.next.how}` : 'You have them all!'}
+              progress={home.badges.next ? (home.badges.next.progress / home.badges.next.target) * 100 : 100}
+              onPress={() => router.replace('/profile' as never)} />
+          </TileGrid>
         </FadeIn>
       </View>
     </KidScreen>
