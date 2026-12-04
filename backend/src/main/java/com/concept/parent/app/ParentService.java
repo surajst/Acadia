@@ -520,6 +520,40 @@ public class ParentService {
         return Map.of("status", "success", "questId", quest.getId());
     }
 
+    /**
+     * The parent renames a quest or changes its XP, any time before approving
+     * it. Approved quests are paid and stay as they were; the rows that pay a
+     * daily quest's days are changed from the daily quest, not here.
+     */
+    @Transactional
+    public Map<String, Object> editQuestApi(UUID id, String title, Integer xpReward, Authentication authentication) {
+        UUID tenantId = currentUserService.getCurrentTenantId(authentication).orElse(null);
+        ParentQuest quest = parentQuestRepository.findByIdAndTenantId(id, tenantId)
+                .orElseThrow(() -> ParentException.badRequest("Quest not found"));
+        Parent parent = currentUserService.getCurrentParent(authentication).orElse(null);
+        if (parent == null || !quest.getStudent().getParents().contains(parent)) {
+            throw ParentException.forbidden("Not authorized for this quest");
+        }
+        String desc = quest.getTaskDescription() == null ? "" : quest.getTaskDescription();
+        if (desc.startsWith("\uD83D\uDD01 ") || desc.startsWith("\uD83C\uDFC1 ")) {
+            throw ParentException.badRequest("Change this from the daily quest instead.");
+        }
+        String t = title == null ? desc : title.trim();
+        if (t.isEmpty() || t.length() > 120) {
+            throw ParentException.badRequest("Give the quest a name of up to 120 characters.");
+        }
+        int xp = xpReward == null ? quest.getXpBounty() : xpReward;
+        if (xp < 1 || xp > AssignQuestRequest.MAX_XP_REWARD) {
+            throw ParentException.badRequest("A quest is worth 1 to " + AssignQuestRequest.MAX_XP_REWARD + " XP.");
+        }
+        if (parentQuestRepository.editIfNotApproved(id, tenantId, t, xp) == 0) {
+            throw ParentException.conflict("This quest is already approved, so it can't be changed.");
+        }
+        quest.setTaskDescription(t);
+        quest.setXpBounty(xp);
+        return Map.of("status", "success", "questId", id, "title", t, "xpReward", xp);
+    }
+
     public List<Map<String, Object>> childAttendance(Authentication authentication) {
         Parent parent = currentUserService.getCurrentParent(authentication).orElse(null);
         Student child = resolveChildForParent(parent);

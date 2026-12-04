@@ -9,6 +9,10 @@ import com.concept.family.data.DailyQuest;
 import com.concept.family.data.DailyQuestDay;
 import com.concept.family.data.DailyQuestDayRepository;
 import com.concept.family.data.DailyQuestRepository;
+import com.concept.parent.app.AssignQuestRequest;
+import com.concept.parent.app.ParentException;
+import com.concept.parent.app.ParentService;
+import com.concept.student.app.StudentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +48,8 @@ public class DailyQuestTest {
     @Autowired private FamilyInsightsService insights;
     @Autowired private DailyQuestRepository questRepo;
     @Autowired private DailyQuestDayRepository dayRepo;
+    @Autowired private ParentService parentService;
+    @Autowired private StudentService studentService;
 
     private Authentication parent;
     private Authentication kid;
@@ -172,5 +178,51 @@ public class DailyQuestTest {
         Authentication other = as(email, "PARENT");
         assertThrows(FamilyException.class, () -> daily.review(dayId, new DailyQuestService.Review(true), other));
         assertThrows(FamilyException.class, () -> daily.forChild(kidId, other));
+    }
+
+    @Test
+    void theParentChangesADailyQuestAndTheNewXpPays() {
+        UUID id = create(21, 100);
+        Map<String, Object> v = daily.edit(id, new DailyQuestService.EditRequest("Read 30 pages", 15, 300), parent);
+        assertEquals("Read 30 pages", v.get("title"));
+        assertEquals(15, v.get("xpPerDay"));
+        assertEquals(300, v.get("bonusXp"));
+        daily.tickToday(id, kid);
+        int before = balance();
+        daily.review(waitingDayId(), new DailyQuestService.Review(true), parent);
+        assertEquals(before + 15, balance());
+
+        // Out of range, another family, or after it has ended: refused.
+        assertThrows(FamilyException.class, () -> daily.edit(id, new DailyQuestService.EditRequest(null, 0, null), parent));
+        String email = "other" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+        familyService.signup(new FamilyService.SignupRequest("Ravi Rao", email, "correct-horse", "1111", true));
+        Authentication other = as(email, "PARENT");
+        assertThrows(FamilyException.class, () -> daily.edit(id, new DailyQuestService.EditRequest("Mine now", 20, null), other));
+        daily.stop(id, parent);
+        assertThrows(FamilyException.class, () -> daily.edit(id, new DailyQuestService.EditRequest("Read", 10, null), parent));
+    }
+
+    @Test
+    void aOneOffQuestCanBeChangedUntilItIsApproved() {
+        AssignQuestRequest req = new AssignQuestRequest();
+        req.setStudentId(kidId);
+        req.setTitle("Make your bed");
+        req.setXpReward(20);
+        UUID questId = (UUID) parentService.assignQuestApi(req, parent).get("questId");
+
+        Map<String, Object> edited = parentService.editQuestApi(questId, "Make your bed neatly", 35, parent);
+        assertEquals(35, edited.get("xpReward"));
+        assertThrows(ParentException.class, () -> parentService.editQuestApi(questId, "Make your bed", 0, parent));
+        assertThrows(ParentException.class, () -> parentService.editQuestApi(questId, " ", 20, parent));
+
+        // Still changeable while it waits for approval; the approval pays the new XP.
+        studentService.claimQuestApi(questId, kid);
+        parentService.editQuestApi(questId, "Make your bed neatly", 40, parent);
+        int before = balance();
+        parentService.approveQuestApi(questId, parent);
+        assertEquals(before + 40, balance());
+
+        // Once paid, it stays as it was.
+        assertThrows(ParentException.class, () -> parentService.editQuestApi(questId, "Make your bed", 500, parent));
     }
 }

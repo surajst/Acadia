@@ -60,6 +60,9 @@ public class DailyQuestService {
 
     public record Review(Boolean approved) {}
 
+    /** What a parent may change on a running daily quest: its name and what it pays. */
+    public record EditRequest(String title, Integer xpPerDay, Integer bonusXp) {}
+
     private final DailyQuestRepository quests;
     private final DailyQuestDayRepository days;
     private final ParentQuestRepository parentQuests;
@@ -142,6 +145,27 @@ public class DailyQuestService {
             q.setFinishedAt(Instant.now());
             quests.save(q);
         }
+        return view(q, ticks(List.of(q)), kid);
+    }
+
+    /**
+     * The parent renames a running daily quest or changes what it pays. Days
+     * already paid keep what they paid; the new XP counts from the next approval.
+     * Length and missed-day rules stay as they were, since the progress so far
+     * was earned under them.
+     */
+    @Transactional
+    public Map<String, Object> edit(UUID id, EditRequest req, Authentication auth) {
+        Parent parent = engagement.requireFamilyParent(auth);
+        if (req == null) throw FamilyException.badRequest("Nothing to change.");
+        DailyQuest q = quests.findByIdAndTenantId(id, parent.getTenantId())
+                .orElseThrow(() -> FamilyException.badRequest("That daily quest isn't on your family's account."));
+        Student kid = engagement.requireOwnChild(auth, q.getStudentId());
+        if (!"ACTIVE".equals(q.getStatus())) throw FamilyException.conflict("That daily quest has ended, so it can't be changed.");
+        if (req.title() != null) q.setTitle(FamilyEngagementService.cleanTitle(req.title(), "Give the daily quest a name."));
+        if (req.xpPerDay() != null) q.setXpPerDay(between(req.xpPerDay(), 1, MAX_XP_PER_DAY, "XP per day"));
+        if (req.bonusXp() != null) q.setBonusXp(between(req.bonusXp(), 0, MAX_BONUS, "Bonus"));
+        quests.save(q);
         return view(q, ticks(List.of(q)), kid);
     }
 

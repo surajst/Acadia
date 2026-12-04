@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import {
-  createDailyQuest, getChildDailyQuests, reviewDailyDay, stopDailyQuest, type ChildCard, type DailyQuest,
+  createDailyQuest, editDailyQuest, getChildDailyQuests, reviewDailyDay, stopDailyQuest, type ChildCard, type DailyQuest,
 } from '../../services/api';
 import { useCached } from '../../utils/cache';
 import { coin, oops, success } from '../../utils/feedback';
@@ -76,6 +76,21 @@ export default function DailyQuestsPanel({ child, kids, onChanged, onlyWaiting =
     }
   };
 
+  /** Saves a change to a running daily quest; true when it worked. */
+  const edit = async (q: DailyQuest, e: { title: string; xp: number; bonus?: number }) => {
+    try {
+      await editDailyQuest(q.id, { title: e.title, xpPerDay: e.xp, bonusXp: e.bonus });
+      success();
+      notifySuccess('Daily quest updated', `“${e.title}” · ${e.xp} XP a day`);
+      await after();
+      return true;
+    } catch (err) {
+      oops();
+      notify('Not saved', errorText(err, 'Please try again.'));
+      return false;
+    }
+  };
+
   const start = () => {
     if (!title.trim()) { oops(); notify('Name it', 'What should they do every day?'); return; }
     const who = child ? child.firstName : `all ${kids.length} children`;
@@ -93,7 +108,7 @@ export default function DailyQuestsPanel({ child, kids, onChanged, onlyWaiting =
         <KidSection emoji="🔥" title={`Daily ticks to approve · ${active.reduce((n, q) => n + q.waiting.length, 0)}`} />
         <View style={{ gap: 12 }}>
           {active.map((q) => (
-            <DailyQuestCard key={q.id} q={q} mode="parent" busy={busy}
+            <DailyQuestCard key={q.id} q={q} mode="parent" busy={busy} onEdit={(e) => edit(q, e)}
               onReview={(dayId, ok) => run(dayId, () => reviewDailyDay(dayId, ok), ok ? `+${q.xpPerDay} XP for ${q.childName}` : 'Marked not done', ok ? coin : () => {})} />
           ))}
         </View>
@@ -121,6 +136,7 @@ export default function DailyQuestsPanel({ child, kids, onChanged, onlyWaiting =
         {active.map((q) => (
           <DailyQuestCard key={q.id} q={q} mode="parent" busy={busy}
             onReview={(dayId, ok) => run(dayId, () => reviewDailyDay(dayId, ok), ok ? `+${q.xpPerDay} XP for ${q.childName}` : 'Marked not done', ok ? coin : () => {})}
+            onEdit={(e) => edit(q, e)}
             onStop={async () => {
               if (await ask(`Stop “${q.title}”?`, `${q.childName} keeps the XP already earned. This can’t be restarted.`, { confirmLabel: 'Stop', destructive: true })) {
                 void run(q.id, () => stopDailyQuest(q.id), 'Daily quest stopped', () => {});

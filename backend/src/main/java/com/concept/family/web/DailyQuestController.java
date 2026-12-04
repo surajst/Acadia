@@ -42,6 +42,12 @@ public class DailyQuestController {
         return ResponseEntity.ok(service.forChild(studentId, auth));
     }
 
+    @PostMapping("/daily-quests/{id}/edit")
+    @PreAuthorize("hasRole('PARENT')")
+    public ResponseEntity<?> edit(@PathVariable UUID id, @RequestBody DailyQuestService.EditRequest req, Authentication auth) {
+        return ResponseEntity.ok(service.edit(id, req, auth));
+    }
+
     @PostMapping("/daily-quests/{id}/stop")
     @PreAuthorize("hasRole('PARENT')")
     public ResponseEntity<?> stop(@PathVariable UUID id, Authentication auth) {

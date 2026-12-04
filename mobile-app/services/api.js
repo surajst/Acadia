@@ -984,6 +984,10 @@ export const assignParentQuest = async ({ studentId, title, xpReward }) => {
   return response.data;
 };
 
+/** Renames a quest or changes its XP, any time before it is approved. */
+export const editParentQuest = async (questId, { title, xpReward }) =>
+  (await api.post(`${PARENT_URL}/quests/${questId}/edit`, { title, xpReward })).data;
+
 export const approveParentQuest = async (questId) => {
   const response = await api.post(`${PARENT_URL}/approve-quest/${questId}`);
   return response.data;
@@ -1072,6 +1076,8 @@ export const getChildInterests = async (id) => (await api.get(`${FAMILY_URL}/chi
 /** Sets a daily quest for one child (studentId) or every child (studentId null). */
 export const createDailyQuest = async (body) => (await api.post(`${FAMILY_URL}/daily-quests`, body)).data;
 export const getChildDailyQuests = async (studentId) => (await api.get(`${FAMILY_URL}/daily-quests`, { params: { studentId } })).data;
+export const editDailyQuest = async (id, { title, xpPerDay, bonusXp }) =>
+  (await api.post(`${FAMILY_URL}/daily-quests/${id}/edit`, { title, xpPerDay, bonusXp })).data;
 export const stopDailyQuest = async (id) => (await api.post(`${FAMILY_URL}/daily-quests/${id}/stop`)).data;
 export const reviewDailyDay = async (dayId, approved) => (await api.post(`${FAMILY_URL}/daily-quests/days/${dayId}/review`, { approved })).data;
 /** The child says today is done. */

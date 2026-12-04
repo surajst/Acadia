@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { DataContext } from '../../app/(tabs)/_layout';
-import { approveParentQuest, assignParentQuest, type ChildCard } from '../../services/api';
+import { approveParentQuest, assignParentQuest, editParentQuest, type ChildCard } from '../../services/api';
 import { coin, oops, success } from '../../utils/feedback';
 import { notify, notifySuccess } from '../../utils/notify';
 import { BouncingDots } from '../fun/Loaders';
@@ -13,6 +13,7 @@ import Emoji3D from '../kid/Emoji3D';
 import { KidButton, KidCard, KidSection, kidText, useKidPalette } from '../kid/KidChrome';
 import { K, KF, questPicture } from '../kid/kidTheme';
 import { ChildPicker, ParentHero, ParentScreen, Pill, useFamilyChildren } from './ParentChrome';
+import QuestEditor, { EditLink, type QuestEdit } from './QuestEditor';
 
 const errorText = (e: unknown, fallback: string) =>
   isAxiosError(e) && e.response?.data?.error ? String(e.response.data.error) : fallback;
@@ -120,7 +121,22 @@ export function useChildQuests({ allowAll = false }: { allowAll?: boolean } = {}
     }
   };
 
-  return { kids, chosen, setTarget, child, loaded, waiting, history, busy, setQuest, approve, refreshAll };
+  /** Renames a quest or changes its XP; true when it saved. */
+  const editQuest = async (x: any, e: QuestEdit) => {
+    try {
+      await editParentQuest(x.id, { title: e.title, xpReward: e.xp });
+      success();
+      notifySuccess('Quest updated', `“${e.title}” · ${e.xp} XP`);
+      await refreshAll();
+      return true;
+    } catch (err) {
+      oops();
+      notify('Not saved', errorText(err, 'Please try again.'));
+      return false;
+    }
+  };
+
+  return { kids, chosen, setTarget, child, loaded, waiting, history, busy, setQuest, approve, editQuest, refreshAll };
 }
 
 /**
@@ -148,8 +164,18 @@ export function QuestsDetail({ title, emoji, subtitle, allowAll = false, childre
   );
 }
 
+/** One quest's editor, opened from its row. */
+function QuestRowEditor({ q, x, onDone }: { q: ReturnType<typeof useChildQuests>; x: any; onDone: () => void }) {
+  return (
+    <QuestEditor name={x.taskDescription} initial={{ title: x.taskDescription, xp: x.xpBounty }}
+      xpChoices={XP_CHOICES} maxXp={1000} onCancel={onDone}
+      onSave={async (e) => { const ok = await q.editQuest(x, e); if (ok) onDone(); return ok; }} />
+  );
+}
+
 /** One-off quests the child says are done, each with Approve. */
 export function WaitingList({ q }: { q: ReturnType<typeof useChildQuests> }) {
+  const [editing, setEditing] = useState<string | null>(null);
   if (!q.child) return null;
   if (!q.loaded) return <BouncingDots color={K.orange} style={{ alignSelf: 'center' }} />;
   return (
@@ -163,14 +189,18 @@ export function WaitingList({ q }: { q: ReturnType<typeof useChildQuests> }) {
       ) : (
         <View style={{ gap: 10 }}>
           {q.waiting.map((w) => (
-            <KidCard key={w.id} tone="cream" style={s.quest}>
-              <View style={[s.tile, { backgroundColor: K.white }]}><Emoji3D emoji={questPicture(w.taskDescription)} size={34} /></View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={kidText.title} numberOfLines={2}>{w.taskDescription}</Text>
-                <Text style={kidText.muted}>{q.child?.firstName} says it’s done · +{w.xpBounty} XP</Text>
+            <KidCard key={w.id} tone="cream" style={{ gap: 10, paddingVertical: 12 }} testID={`waiting-${w.taskDescription}`}>
+              <View style={s.row}>
+                <View style={[s.tile, { backgroundColor: K.white }]}><Emoji3D emoji={questPicture(w.taskDescription)} size={34} /></View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={kidText.title} numberOfLines={2}>{w.taskDescription}</Text>
+                  <Text style={kidText.muted}>{q.child?.firstName} says it’s done · +{w.xpBounty} XP</Text>
+                  {editing === w.id ? null : <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><EditLink name={w.taskDescription} onPress={() => setEditing(w.id)} /></View>}
+                </View>
+                <KidButton small kind="green" label="Approve" busy={q.busy === w.id} disabled={q.busy !== null || editing === w.id}
+                  accessibilityLabel={`Approve ${w.taskDescription}`} onPress={() => q.approve(w)} />
               </View>
-              <KidButton small kind="green" label="Approve" busy={q.busy === w.id} disabled={q.busy !== null}
-                accessibilityLabel={`Approve ${w.taskDescription}`} onPress={() => q.approve(w)} />
+              {editing === w.id ? <QuestRowEditor q={q} x={w} onDone={() => setEditing(null)} /> : null}
             </KidCard>
           ))}
         </View>
@@ -190,7 +220,7 @@ export function NewQuest({ q }: { q: ReturnType<typeof useChildQuests> }) {
     <>
       <FadeIn>
         <KidSection emoji="⚡" title="Quick quests" />
-        <Text style={[kidText.muted, { marginTop: -6, marginBottom: 10 }]}>One tap sets it for {whoFor}.</Text>
+        <Text style={[kidText.muted, { marginTop: -6, marginBottom: 10 }]}>One tap sets it for {whoFor}. Change the name or XP any time from Quest history.</Text>
         <View style={s.grid}>
           {QUICK_QUESTS.map((x) => (
             <Bouncy key={x.title} testID={`quick-${x.title}`} disabled={q.busy !== null}
@@ -238,6 +268,7 @@ export function NewQuest({ q }: { q: ReturnType<typeof useChildQuests> }) {
 
 /** Every one-off quest the chosen child has had: to do, and done. */
 export function QuestHistory({ q }: { q: ReturnType<typeof useChildQuests> }) {
+  const [editing, setEditing] = useState<string | null>(null);
   if (!q.child) {
     return (
       <KidCard tone="sky" style={s.row}>
@@ -252,13 +283,17 @@ export function QuestHistory({ q }: { q: ReturnType<typeof useChildQuests> }) {
   const list = (items: any[]) => (
     <KidCard style={{ gap: 12 }}>
       {items.map((x) => (
-        <View key={x.id} style={s.row}>
-          <Emoji3D emoji={x.status === 'APPROVED' ? '✅' : questPicture(x.taskDescription)} size={28} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[kidText.body, { color: K.ink }]} numberOfLines={1}>{x.taskDescription}</Text>
-            <Text style={kidText.muted}>{QUEST_STATUS[x.status] ?? x.status} · {x.xpBounty} XP</Text>
+        <View key={x.id} style={{ gap: 8 }} testID={`history-${x.taskDescription}`}>
+          <View style={s.row}>
+            <Emoji3D emoji={x.status === 'APPROVED' ? '✅' : questPicture(x.taskDescription)} size={28} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[kidText.body, { color: K.ink }]} numberOfLines={1}>{x.taskDescription}</Text>
+              <Text style={kidText.muted}>{QUEST_STATUS[x.status] ?? x.status} · {x.xpBounty} XP</Text>
+            </View>
+            {x.status === 'APPROVED' ? <Pill text="Done" tone="green" />
+              : editing === x.id ? null : <EditLink name={x.taskDescription} onPress={() => setEditing(x.id)} />}
           </View>
-          {x.status === 'APPROVED' ? <Pill text="Done" tone="green" /> : <Pill text="To do" />}
+          {editing === x.id ? <QuestRowEditor q={q} x={x} onDone={() => setEditing(null)} /> : null}
         </View>
       ))}
     </KidCard>

@@ -46,6 +46,14 @@ public class ParentApiController {
         return ResponseEntity.ok(parentService.assignQuestApi(dto, authentication));
     }
 
+    public record EditQuest(String title, Integer xpReward) {}
+
+    @PostMapping("/quests/{id}/edit")
+    @PreAuthorize("hasRole('PARENT')")
+    public ResponseEntity<?> editQuest(@PathVariable UUID id, @RequestBody EditQuest body, Authentication authentication) {
+        return ResponseEntity.ok(parentService.editQuestApi(id, body.title(), body.xpReward(), authentication));
+    }
+
     public record NewReward(UUID studentId, String title, Integer xpCost) {}
 
     @PostMapping("/rewards")

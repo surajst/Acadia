@@ -82,6 +82,13 @@ test.describe('Family accounts', () => {
     await expect(page.getByText('Practise spelling words', { exact: true })).toBeVisible({ timeout: 30000 });
     await expect(page.getByText('Not done yet · 20 XP')).toBeVisible();
 
+    // A set quest can be changed: the parent makes the bed worth 25 XP.
+    await page.getByLabel('Edit Make your bed').click();
+    await page.getByLabel('XP for Make your bed').fill('25');
+    await page.getByLabel('Save changes to Make your bed').click();
+    await settle(page);
+    await expect(page.getByText('Not done yet · 25 XP')).toBeVisible({ timeout: 15000 });
+
     // A daily quest: every day for 21 days, 10 XP a day.
     await page.goto('/home-tasks');
     await settle(page);
@@ -95,6 +102,13 @@ test.describe('Family accounts', () => {
     await settle(page);
     await expect(page.getByTestId('daily-Read 20 pages')).toBeVisible();
     await expect(page.getByTestId('daily-Read 20 pages').getByText('Day 0 of 21')).toBeVisible();
+
+    // And a daily quest's XP: 15 a day instead of 10.
+    await page.getByLabel('Edit Read 20 pages').click();
+    await page.getByLabel('15 XP a day').click();
+    await page.getByLabel('Save changes to Read 20 pages').click();
+    await settle(page);
+    await expect(page.getByTestId('daily-Read 20 pages').getByText(/\+15 XP a day/)).toBeVisible({ timeout: 15000 });
 
     await page.goto('/store');
     await settle(page);
@@ -267,8 +281,8 @@ test.describe('Family accounts', () => {
 
     await page.goto('/store');
     await settle(page);
-    // 50 from the quest + 10 for today's reading + 25 for helping.
-    await expect(page.getByLabel('My Coins: 85').last()).toBeVisible();
+    // 50 from the quest + 15 for today's reading (after the edit) + 25 for helping.
+    await expect(page.getByLabel('My Coins: 90').last()).toBeVisible();
     // The home screen's store preview is still mounted under the store screen.
     await page.getByLabel(/Ice cream trip, 30 XP/).last().click();
     await page.getByText('Buy for 30 XP').click();
