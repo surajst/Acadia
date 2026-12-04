@@ -56,7 +56,7 @@ public class FamilyInsightsService {
      */
     @Transactional(readOnly = true)
     public Map<String, Object> inbox(Authentication auth) {
-        Parent parent = engagement.requireFamilyParent(auth);
+        Parent parent = engagement.requireParent(auth);
         List<Map<String, Object>> items = new ArrayList<>();
         for (Student kid : engagement.children(parent)) {
             Facts f = engagement.facts(kid);

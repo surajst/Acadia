@@ -128,7 +128,7 @@ public class FamilyEngagementService {
     /** The child's home screen. Opening it is what counts today towards the streak. */
     @Transactional
     public Map<String, Object> kidHome(Authentication auth) {
-        Student kid = requireFamilyKid(auth);
+        Student kid = requireKid(auth);
         boolean newToday = checkIn(kid);
         Facts f = facts(kid);
 
@@ -185,7 +185,7 @@ public class FamilyEngagementService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> kidProfile(Authentication auth) {
-        return profile(requireFamilyKid(auth));
+        return profile(requireKid(auth));
     }
 
     /** The same profile, for the parent looking at one of their children. */
@@ -196,7 +196,7 @@ public class FamilyEngagementService {
 
     @Transactional
     public Map<String, Object> setAvatar(AvatarRequest req, Authentication auth) {
-        Student kid = requireFamilyKid(auth);
+        Student kid = requireKid(auth);
         Avatar avatar = AVATARS.stream().filter(a -> req != null && a.key().equals(req.key())).findFirst()
                 .orElseThrow(() -> FamilyException.badRequest("Choose one of the avatars shown."));
         int level = level(facts(kid).lifetimeXp);
@@ -210,7 +210,7 @@ public class FamilyEngagementService {
 
     @Transactional
     public Map<String, Object> setGoal(GoalRequest req, Authentication auth) {
-        Student kid = requireFamilyKid(auth);
+        Student kid = requireKid(auth);
         if (req == null || req.rewardId() == null) {
             kid.setGoalRewardId(null);
         } else {
@@ -230,13 +230,13 @@ public class FamilyEngagementService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> kidStore(Authentication auth) {
-        Student kid = requireFamilyKid(auth);
+        Student kid = requireKid(auth);
         return storePage(kid);
     }
 
     @Transactional
     public Map<String, Object> addWish(WishRequest req, Authentication auth) {
-        Student kid = requireFamilyKid(auth);
+        Student kid = requireKid(auth);
         String title = cleanTitle(req == null ? null : req.title(), "Say what you'd like.");
         long open = parentRewardRepository.findByStudentIdAndStatus(kid.getId(), "WISH").size();
         if (open >= MAX_OPEN_WISHES) {
@@ -270,7 +270,7 @@ public class FamilyEngagementService {
      */
     @Transactional
     public Map<String, Object> buy(UUID itemId, Authentication auth) {
-        Student kid = requireFamilyKid(auth);
+        Student kid = requireKid(auth);
         ParentReward item = requireKidsItem(kid, itemId);
         if (!"AVAILABLE".equals(item.getStatus())) {
             throw FamilyException.conflict("That isn't in the store any more.");
@@ -282,8 +282,9 @@ public class FamilyEngagementService {
         StudentMetric metric = metricFor(kid);
         int parentXp = nz(metric.getParentXp());
         int schoolXp = nz(metric.getSchoolXp());
-        if (parentXp + schoolXp < cost) {
-            throw FamilyException.conflict("You need " + (cost - parentXp - schoolXp) + " more XP for that.");
+        int available = spendable(kid, metric);
+        if (available < cost) {
+            throw FamilyException.conflict("You need " + (cost - available) + " more XP for that.");
         }
         if (parentXp >= cost) {
             metric.setParentXp(parentXp - cost);
@@ -316,7 +317,7 @@ public class FamilyEngagementService {
         bought.setCreatedAt(Instant.now());
         parentRewardRepository.save(bought);
 
-        int balance = nz(metric.getParentXp()) + nz(metric.getSchoolXp());
+        int balance = spendable(kid, metric);
         Map<String, Object> m = new HashMap<>();
         m.put("item", storeView(bought, balance));
         m.put("balance", balance);
@@ -333,7 +334,7 @@ public class FamilyEngagementService {
     /** Adds an item to one child's store, or to every child's when no child is named. */
     @Transactional
     public Map<String, Object> addItem(StoreItemRequest req, Authentication auth) {
-        Parent parent = requireFamilyParent(auth);
+        Parent parent = requireParent(auth);
         if (req == null) throw FamilyException.badRequest("Describe the item.");
         String title = cleanTitle(req.title(), "Give the item a name.");
         int cost = requireCost(req.xpCost());
@@ -453,7 +454,7 @@ public class FamilyEngagementService {
         int lifetime = quests.stream().filter(q -> "APPROVED".equals(q.getStatus())).mapToInt(q -> nz(q.getXpBounty())).sum();
         int questsDone = (int) quests.stream().filter(q -> "APPROVED".equals(q.getStatus())).count();
         StudentMetric metric = studentMetricRepository.findByStudentId(kid.getId()).orElse(null);
-        int balance = metric == null ? 0 : nz(metric.getParentXp()) + nz(metric.getSchoolXp());
+        int balance = spendable(kid, metric);
         List<VolunteerTask> volunteer = volunteerTasks == null ? List.of()
                 : volunteerTasks.findByStudentIdAndTenantIdOrderByCreatedAtDesc(kid.getId(), kid.getTenantId());
         return new Facts(quests, rewards, days, lifetime, balance, questsDone, volunteer);
@@ -749,25 +750,34 @@ public class FamilyEngagementService {
 
     // ─── Access ─────────────────────────────────────────────────────────────
 
-    private void requireFamily(UUID tenantId) {
-        boolean family = tenantId != null && tenantRepository.findById(tenantId).map(Tenant::isFamily).orElse(false);
-        if (!family) {
-            throw FamilyException.forbidden("This is only available on family accounts.");
-        }
+    /** True for a family account; false for a school. */
+    boolean isFamily(UUID tenantId) {
+        return tenantId != null && tenantRepository.findById(tenantId).map(Tenant::isFamily).orElse(false);
     }
 
-    Student requireFamilyKid(Authentication auth) {
-        Student kid = currentUserService.getCurrentStudent(auth)
+    /**
+     * What the child can spend in their parent's store. A family child spends
+     * everything they have; a school child spends only what home earned them,
+     * since school points belong to the school's own rewards.
+     */
+    int spendable(Student kid, StudentMetric metric) {
+        if (metric == null) return 0;
+        return isFamily(kid.getTenantId()) ? nz(metric.getParentXp()) + nz(metric.getSchoolXp()) : nz(metric.getParentXp());
+    }
+
+    /**
+     * The signed-in child. Home features work for family and school children
+     * alike: a school child's parents set their home quests and store.
+     */
+    Student requireKid(Authentication auth) {
+        return currentUserService.getCurrentStudent(auth)
                 .orElseThrow(() -> FamilyException.forbidden("Only a child's profile can do this."));
-        requireFamily(kid.getTenantId());
-        return kid;
     }
 
-    Parent requireFamilyParent(Authentication auth) {
-        Parent parent = currentUserService.getCurrentParent(auth)
+    /** The signed-in parent, on a family account or a school's. */
+    Parent requireParent(Authentication auth) {
+        return currentUserService.getCurrentParent(auth)
                 .orElseThrow(() -> FamilyException.forbidden("Only a parent can do this."));
-        requireFamily(parent.getTenantId());
-        return parent;
     }
 
     List<Student> children(Parent parent) {
@@ -776,7 +786,7 @@ public class FamilyEngagementService {
     }
 
     Student requireOwnChild(Authentication auth, UUID studentId) {
-        Parent parent = requireFamilyParent(auth);
+        Parent parent = requireParent(auth);
         return children(parent).stream().filter(s -> s.getId().equals(studentId)).findFirst()
                 .orElseThrow(() -> FamilyException.forbidden("That child isn't on your account."));
     }
@@ -791,7 +801,7 @@ public class FamilyEngagementService {
     }
 
     private ParentReward requireParentsItem(Authentication auth, UUID itemId) {
-        Parent parent = requireFamilyParent(auth);
+        Parent parent = requireParent(auth);
         ParentReward item = parentRewardRepository.findByIdAndTenantId(itemId, parent.getTenantId())
                 .orElseThrow(() -> FamilyException.badRequest("That item isn't in your family's store."));
         if (item.getStudent() == null || !item.getStudent().getParents().contains(parent)) {

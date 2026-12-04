@@ -83,7 +83,7 @@ public class DailyQuestService {
     /** Sets a daily quest for one child, or for every child when no child is named. */
     @Transactional
     public List<Map<String, Object>> create(CreateRequest req, Authentication auth) {
-        Parent parent = engagement.requireFamilyParent(auth);
+        Parent parent = engagement.requireParent(auth);
         if (req == null) throw FamilyException.badRequest("Tell us about the daily quest.");
         String title = FamilyEngagementService.cleanTitle(req.title(), "Give the daily quest a name.");
         int xp = between(req.xpPerDay(), 1, MAX_XP_PER_DAY, "XP per day");
@@ -136,7 +136,7 @@ public class DailyQuestService {
     /** The parent ends a quest. What was earned stays earned. */
     @Transactional
     public Map<String, Object> stop(UUID id, Authentication auth) {
-        Parent parent = engagement.requireFamilyParent(auth);
+        Parent parent = engagement.requireParent(auth);
         DailyQuest q = quests.findByIdAndTenantId(id, parent.getTenantId())
                 .orElseThrow(() -> FamilyException.badRequest("That daily quest isn't on your family's account."));
         Student kid = engagement.requireOwnChild(auth, q.getStudentId());
@@ -156,7 +156,7 @@ public class DailyQuestService {
      */
     @Transactional
     public Map<String, Object> edit(UUID id, EditRequest req, Authentication auth) {
-        Parent parent = engagement.requireFamilyParent(auth);
+        Parent parent = engagement.requireParent(auth);
         if (req == null) throw FamilyException.badRequest("Nothing to change.");
         DailyQuest q = quests.findByIdAndTenantId(id, parent.getTenantId())
                 .orElseThrow(() -> FamilyException.badRequest("That daily quest isn't on your family's account."));
@@ -172,7 +172,7 @@ public class DailyQuestService {
     /** Approves or rejects one day's tick. An approval pays the day, and the bonus when it finishes the quest. */
     @Transactional
     public Map<String, Object> review(UUID dayId, Review req, Authentication auth) {
-        Parent parent = engagement.requireFamilyParent(auth);
+        Parent parent = engagement.requireParent(auth);
         DailyQuestDay day = days.findByIdAndTenantId(dayId, parent.getTenantId())
                 .orElseThrow(() -> FamilyException.badRequest("That day isn't on your family's account."));
         Student kid = engagement.requireOwnChild(auth, day.getStudentId());
@@ -220,13 +220,13 @@ public class DailyQuestService {
     /** The child's daily quests: the active ones, and any finished in the last three days. */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> mine(Authentication auth) {
-        return views(engagement.requireFamilyKid(auth), true);
+        return views(engagement.requireKid(auth), true);
     }
 
     /** The child says today is done; it waits for the parent. */
     @Transactional
     public Map<String, Object> tickToday(UUID id, Authentication auth) {
-        Student kid = engagement.requireFamilyKid(auth);
+        Student kid = engagement.requireKid(auth);
         DailyQuest q = quests.findByIdAndTenantId(id, kid.getTenantId())
                 .filter(x -> x.getStudentId().equals(kid.getId()))
                 .orElseThrow(() -> FamilyException.badRequest("That daily quest isn't yours."));

@@ -1,4 +1,9 @@
-import React, { useMemo } from 'react';
+import HubTile, { TileGrid } from './fun/HubTile';
+import { homeworkSummary, type HomeworkItem } from './school/Homework';
+import { SpaceSwitch } from './school/Space';
+import { getChildHomework } from '../services/api';
+import { useCached } from '../utils/cache';
+import React, { useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import ParentHeader from './ui/ParentHeader';
@@ -76,6 +81,8 @@ export default function ParentDashboard({
       />
 
       <View style={s.body}>
+        {!family && <SpaceSwitch />}
+        {!family && child.id && <ChildHomeworkTile childId={child.id} childName={child.firstName} />}
         {children.length > 1 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.childRow}>
             {children.map((c) => {
@@ -219,3 +226,22 @@ const makeStyles = (T: Theme) => StyleSheet.create({
   awardPoints: { color: T.successInk, fontWeight: '700' },
   awardReason: { fontSize: 12.5, color: T.text3, marginTop: 2 },
 });
+
+/** The selected child's homework at a glance; opens the full list. */
+function ChildHomeworkTile({ childId, childName }: { childId: string; childName?: string }) {
+  const router = useRouter();
+  const fetcher = useCallback(() => getChildHomework(childId), [childId]);
+  const { data } = useCached<HomeworkItem[]>(`school/homework/${childId}`, fetcher);
+  const hw = homeworkSummary(data);
+  return (
+    <TileGrid>
+      <HubTile wide tone={hw.overdue ? 'orange' : hw.toDo ? 'purple' : 'green'} emoji="📚"
+        title={`${childName ?? 'Your child'}'s homework`} testID="tile-child-homework"
+        value={data === undefined ? '…' : hw.toDo ? `${hw.toDo} to do` : 'All caught up ✓'}
+        caption={hw.overdue ? `${hw.overdue} overdue · ${hw.subjects.slice(0, 3).join(', ')}`
+          : hw.subjects.length ? hw.subjects.slice(0, 3).join(', ') : 'Nothing set right now'}
+        badge={hw.overdue + hw.dueToday}
+        onPress={() => router.push(`/homework?id=${childId}` as never)} />
+    </TileGrid>
+  );
+}

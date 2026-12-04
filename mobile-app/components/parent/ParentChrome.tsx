@@ -1,3 +1,4 @@
+import { useAuth } from '@/context/AuthContext';
 import { type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,8 +27,14 @@ const PARENT_TABS: TabDef[] = [
   { key: 'children', label: 'Children', route: '/family',     icon: { ios: 'person.2.fill', android: 'group', web: 'group' } },
 ];
 
+/** On a school account the school manages the children, so that tab is their homework instead. */
+const SCHOOL_PARENT_TABS: TabDef[] = PARENT_TABS.map((t) => (t.key === 'children'
+  ? { key: 'homework', label: 'Homework', route: '/homework', icon: { ios: 'book.fill', android: 'menu_book', web: 'menu_book' } }
+  : t));
+
 export function ParentTabBar() {
-  return <KidTabBar tabs={PARENT_TABS} idPrefix="parent-tab" />;
+  const { accountType } = useAuth();
+  return <KidTabBar tabs={accountType === 'FAMILY' ? PARENT_TABS : SCHOOL_PARENT_TABS} idPrefix="parent-tab" />;
 }
 
 const LOADING_LINES = ['Loading your family…', 'Checking what’s new…', 'Almost there…'];

@@ -368,7 +368,26 @@ public class TasksService {
     }
 
     public Object studentTasks(Authentication authentication) {
-        Student student = requireStudent(authentication);
+        return tasksFor(requireStudent(authentication));
+    }
+
+    /**
+     * A parent's view of one child's homework and other work set by teachers:
+     * the same list, status and due dates the child sees. Only for the
+     * parent's own child, in the same school.
+     */
+    @Transactional(readOnly = true)
+    public Object childTasks(UUID studentId, Authentication authentication) {
+        com.concept.shared.data.Parent parent = currentUserService.getCurrentParent(authentication)
+                .orElseThrow(() -> TasksException.forbidden("Only a parent can see a child's homework."));
+        Student child = studentRepository.findByParentsContaining(parent).stream()
+                .filter(s -> s.getId().equals(studentId) && s.getTenantId().equals(parent.getTenantId()))
+                .findFirst()
+                .orElseThrow(() -> TasksException.forbidden("That child isn't linked to your account."));
+        return tasksFor(child);
+    }
+
+    private List<StudentTaskView> tasksFor(Student student) {
         // The section, not just the grade: a class task set for 6-A used to
         // appear on every 6-B child's list, because the grade was all the
         // student's tasks were ever matched on.
