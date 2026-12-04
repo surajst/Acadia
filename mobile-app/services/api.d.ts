@@ -469,5 +469,7 @@ export interface DailyQuestRequest {
 export function createDailyQuest(body: DailyQuestRequest): Promise<DailyQuest[]>;
 export function getChildDailyQuests(studentId: string): Promise<DailyQuest[]>;
 export function stopDailyQuest(id: string): Promise<DailyQuest>;
+export function editDailyQuest(id: string, edit: { title?: string; xpPerDay?: number; bonusXp?: number }): Promise<DailyQuest>;
+export function editParentQuest(questId: string, edit: { title?: string; xpReward?: number }): Promise<{ status: string; title: string; xpReward: number }>;
 export function reviewDailyDay(dayId: string, approved: boolean): Promise<DailyQuest>;
 export function tickDailyQuest(id: string): Promise<DailyQuest>;

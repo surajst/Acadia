@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { DailyQuest } from '../../services/api';
@@ -5,6 +6,7 @@ import { Bouncy, FillBar } from '../fun/Motion';
 import Emoji3D from '../kid/Emoji3D';
 import { KidButton, KidCard, kidText, useKidPalette } from '../kid/KidChrome';
 import { K, KF, questPicture } from '../kid/kidTheme';
+import QuestEditor, { EditLink, type QuestEdit } from '../parent/QuestEditor';
 
 const shortDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -22,16 +24,19 @@ export function missRule(q: Pick<DailyQuest, 'restartOnMiss' | 'allowedMissesPer
  * far for one with no end), the current run, the last two weeks day by day,
  * and the rule for missed days.
  *
- * The child sees "Done today"; the parent sees the days waiting for them, with
+ * The child sees "I did it today!"; the parent sees the days waiting for them, with
  * Approve and Not done, and can stop the quest.
  */
-export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop }: {
+export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop, onEdit }: {
   q: DailyQuest; mode: 'kid' | 'parent'; busy?: string | null;
   onTick?: () => void;
   onReview?: (dayId: string, approved: boolean) => void;
   onStop?: () => void;
+  /** The parent changes the name, XP a day or bonus; true when it saved. */
+  onEdit?: (e: QuestEdit) => Promise<boolean>;
 }) {
   const p = useKidPalette();
+  const [editing, setEditing] = useState(false);
   const finished = q.status === 'COMPLETED';
   const stopped = q.status === 'STOPPED';
   const headline = q.targetDays
@@ -95,8 +100,9 @@ export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop
         q.canTick ? (
           <View style={{ gap: 6 }}>
             {q.today === 'REJECTED' ? <Text style={[kidText.muted, { color: K.orangeInk }]}>Your parent said not yet today -- do it and tick again.</Text> : null}
-            <KidButton kind="green" label="Done today ✓" busy={busy === q.id} disabled={!!busy}
-              accessibilityLabel={`Done today: ${q.title}`} onPress={onTick} />
+            <KidButton kind="green" label="👍 I did it today!" busy={busy === q.id} disabled={!!busy}
+              accessibilityLabel={`I did it today: ${q.title}`} onPress={onTick} />
+            <Text style={[kidText.muted, { textAlign: 'center', fontSize: 12 }]}>Tap after you’ve done it -- your parent will check.</Text>
           </View>
         ) : (
           <View style={[s.status, { backgroundColor: q.today === 'APPROVED' ? K.mint : K.cream }]}>
@@ -121,10 +127,22 @@ export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop
         </View>
       ) : null}
 
-      {mode === 'parent' && q.status === 'ACTIVE' && onStop ? (
-        <Bouncy onPress={onStop} sound={false} accessibilityLabel={`Stop ${q.title}`} style={{ alignSelf: 'flex-end' }}>
-          <Text style={s.stop}>Stop this daily quest</Text>
-        </Bouncy>
+      {mode === 'parent' && q.status === 'ACTIVE' && onEdit && editing ? (
+        <QuestEditor name={q.title} initial={{ title: q.title, xp: q.xpPerDay, bonus: q.bonusXp }}
+          xpChoices={[5, 10, 15, 20, 50]} maxXp={200} xpLabel="XP a day"
+          bonusChoices={[0, 50, 100, 200]} maxBonus={2000} onCancel={() => setEditing(false)}
+          onSave={async (e) => { const ok = await onEdit(e); if (ok) setEditing(false); return ok; }} />
+      ) : null}
+
+      {mode === 'parent' && q.status === 'ACTIVE' && (onStop || onEdit) && !editing ? (
+        <View style={[s.row, { justifyContent: 'flex-end', gap: 14 }]}>
+          {onEdit ? <EditLink name={q.title} onPress={() => setEditing(true)} /> : null}
+          {onStop ? (
+            <Bouncy onPress={onStop} sound={false} accessibilityLabel={`Stop ${q.title}`}>
+              <Text style={s.stop}>Stop this daily quest</Text>
+            </Bouncy>
+          ) : null}
+        </View>
       ) : null}
     </KidCard>
   );

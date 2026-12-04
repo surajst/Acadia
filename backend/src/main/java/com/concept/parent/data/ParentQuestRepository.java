@@ -28,4 +28,15 @@ public interface ParentQuestRepository extends TenantScopedRepository<ParentQues
             + "where q.id = :id and q.tenantId = :tenantId and q.status in :from")
     int approveIfAwaiting(@Param("id") UUID id, @Param("tenantId") UUID tenantId,
                           @Param("from") Collection<String> from);
+
+    /**
+     * Changes a quest's name and XP, but only while it is not yet approved, in
+     * one statement -- so an approval in another tab can never pay a half-edited
+     * quest, and an approved quest's XP never changes after it was paid.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("update ParentQuest q set q.taskDescription = :title, q.xpBounty = :xp "
+            + "where q.id = :id and q.tenantId = :tenantId and q.status <> 'APPROVED'")
+    int editIfNotApproved(@Param("id") UUID id, @Param("tenantId") UUID tenantId,
+                          @Param("title") String title, @Param("xp") int xp);
 }

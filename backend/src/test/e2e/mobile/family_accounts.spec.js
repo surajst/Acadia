@@ -58,20 +58,43 @@ test.describe('Family accounts', () => {
     await expect(page.getByTestId('family-child-Aarav')).toBeVisible();
 
     // ── A quest, and something in the store ──────────────────────────────────
+    // The Quests tab is a set of tiles; each opens its own screen.
     await page.goto('/home-tasks');
+    await settle(page);
+    await expect(page.getByTestId('tile-approve')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('tile-history')).toBeVisible();
+    await page.getByTestId('tile-new').click();
+    await page.waitForURL(/\/quest-new/, { timeout: 90000 });
     await settle(page);
     await page.getByPlaceholder('e.g. Read for 20 minutes').fill('Practise spelling words');
     await page.getByText('Set quest', { exact: true }).click();
     await settle(page);
     // Exact: the "Quest set" message repeats the name for a few seconds.
-    await expect(page.getByText('Practise spelling words', { exact: true })).toBeVisible();
+    await expect(page.getByText('Quest set').first()).toBeVisible();
 
     // A quick quest is one tap.
     await page.getByTestId('quick-Make your bed').click();
     await settle(page);
+
+    // Both are in the quest history.
+    await page.goto('/quest-history?child=all');
+    await settle(page);
+    await expect(page.getByText('Practise spelling words', { exact: true })).toBeVisible({ timeout: 30000 });
     await expect(page.getByText('Not done yet · 20 XP')).toBeVisible();
 
+    // A set quest can be changed: the parent makes the bed worth 25 XP.
+    await page.getByLabel('Edit Make your bed').click();
+    await page.getByLabel('XP for Make your bed').fill('25');
+    await page.getByLabel('Save changes to Make your bed').click();
+    await settle(page);
+    await expect(page.getByText('Not done yet · 25 XP')).toBeVisible({ timeout: 15000 });
+
     // A daily quest: every day for 21 days, 10 XP a day.
+    await page.goto('/home-tasks');
+    await settle(page);
+    await page.getByTestId('tile-daily').click();
+    await page.waitForURL(/\/daily-quests/, { timeout: 90000 });
+    await settle(page);
     await page.getByLabel('New daily quest').click();
     await page.getByPlaceholder('e.g. Read 20 pages').fill('Read 20 pages');
     await page.getByLabel('10 XP a day').click();
@@ -79,6 +102,13 @@ test.describe('Family accounts', () => {
     await settle(page);
     await expect(page.getByTestId('daily-Read 20 pages')).toBeVisible();
     await expect(page.getByTestId('daily-Read 20 pages').getByText('Day 0 of 21')).toBeVisible();
+
+    // And a daily quest's XP: 15 a day instead of 10.
+    await page.getByLabel('Edit Read 20 pages').click();
+    await page.getByLabel('15 XP a day').click();
+    await page.getByLabel('Save changes to Read 20 pages').click();
+    await settle(page);
+    await expect(page.getByTestId('daily-Read 20 pages').getByText(/\+15 XP a day/)).toBeVisible({ timeout: 15000 });
 
     await page.goto('/store');
     await settle(page);
@@ -88,28 +118,31 @@ test.describe('Family accounts', () => {
     await settle(page);
     await expect(page.getByText('Ice cream trip')).toBeVisible();
 
-    // The parent's home now shows the child with a level, and the tab bar goes to the quests.
+    // The parent's home is tiles: one per child, and "Needs you".
     await page.goto('/');
     await settle(page);
     await expect(page.getByTestId('child-card-Aarav')).toBeVisible({ timeout: 30000 });
-    await expect(page.getByText('All caught up')).toBeVisible();
+    await expect(page.getByTestId('tile-needs-you').getByText('All caught up')).toBeVisible();
     await page.getByTestId('parent-tab-quests').click();
     await settle(page);
-    await expect(page.getByText('Quick quests')).toBeVisible();
+    await expect(page.getByTestId('tile-new').last()).toBeVisible();
 
     // ── Hand the phone to the child ──────────────────────────────────────────
     await page.goto('/family');
     await settle(page);
     await page.getByText('Hand the phone to Aarav').click();
     await settle(page);
-    await expect(page.getByText('Practise spelling words', { exact: true })).toBeVisible({ timeout: 30000 });
-    await expect(page.getByTestId('kid-streak')).toBeVisible();
+    await expect(page.getByTestId('kid-streak')).toBeVisible({ timeout: 30000 });
     await dismissCelebration(page);
+    // The child's home is tiles too; quests and daily quests each open their own screen.
+    await expect(page.getByTestId('tile-quests')).toBeVisible();
+    await expect(page.getByTestId('tile-every-day')).toBeVisible();
 
-    // The kid screens have their own tab bar; the quests tab lists the quest too.
+    // The kid screens have their own tab bar; the quests tab lists the quest.
     await page.getByTestId('kid-tab-quests').click();
     await settle(page);
     await expect(page.getByText('Your Quests', { exact: true }).last()).toBeVisible();
+    await expect(page.getByText('Practise spelling words', { exact: true }).last()).toBeVisible();
     await page.getByTestId('kid-tab-home').last().click();
     await settle(page);
 
@@ -118,14 +151,19 @@ test.describe('Family accounts', () => {
     await settle(page);
     expect(await page.evaluate(() => window.location.pathname)).toBe('/');
 
-    // The child ticks today's daily quest...
-    await page.getByLabel('Done today: Read 20 pages').first().click();
+    // The child opens "Every day" and ticks today's daily quest...
+    await page.getByTestId('tile-every-day').click();
+    await page.waitForURL(/\/kid-daily/, { timeout: 90000 });
+    await settle(page);
+    await page.getByLabel('I did it today: Read 20 pages').last().click();
     await settle(page);
     await expect(page.getByText('Sent to your parent!')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('daily-Read 20 pages').getByText('⏳ Waiting for your parent to check today')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('daily-Read 20 pages').last().getByText('⏳ Waiting for your parent to check today')).toBeVisible({ timeout: 15000 });
 
     // ...and says the one-off quest is done.
-    await page.getByLabel('I did it: Practise spelling words').click();
+    await page.goto('/quests');
+    await settle(page);
+    await page.getByLabel('I did it: Practise spelling words').last().click();
     await settle(page);
     await expect(page.getByText(/Waiting for your parent to check · \d+ XP/)).toBeVisible();
 
@@ -164,6 +202,11 @@ test.describe('Family accounts', () => {
 
     await page.getByTestId('parent-pin').fill('4321');
     await settle(page);
+    // Home's "Needs you" tile counts what is waiting, and opens the list.
+    await expect(page.getByTestId('tile-needs-you')).toBeVisible({ timeout: 30000 });
+    await page.getByTestId('tile-needs-you').click();
+    await page.waitForURL(/\/needs-you/, { timeout: 90000 });
+    await settle(page);
     // Everything the child did is waiting in one "Needs you" list.
     await expect(page.getByTestId('inbox-QUEST-Practise spelling words')).toBeVisible({ timeout: 30000 });
     // The parent's phone is back in the parent's colours, not the child's.
@@ -184,7 +227,10 @@ test.describe('Family accounts', () => {
     await expect(page.getByTestId('inbox-QUEST-Practise spelling words')).toHaveCount(0);
     await page.goto('/home-tasks');
     await settle(page);
-    await expect(page.getByText('Approved · 50 XP')).toBeVisible();
+    await page.getByTestId('tile-history').click();
+    await page.waitForURL(/\/quest-history/, { timeout: 90000 });
+    await settle(page);
+    await expect(page.getByText('Approved · 50 XP').last()).toBeVisible();
 
     await page.goto('/store');
     await settle(page);
@@ -207,9 +253,13 @@ test.describe('Family accounts', () => {
     await expect(page.getByText('+25 XP').last()).toBeVisible();
 
     // What Aarav seems to enjoy, from what he did and asked for -- with quest ideas to match.
+    // The child's tile on home opens their progress, with the interests button.
     await page.goto('/');
     await settle(page);
-    await page.getByLabel("Aarav's interests").click();
+    await page.getByTestId('child-card-Aarav').click();
+    await page.waitForURL(/\/child-progress/, { timeout: 90000 });
+    await settle(page);
+    await page.getByLabel("Aarav's interests").last().click();
     await settle(page);
     await expect(page.getByTestId('interests-headline')).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId('interest-top-nature')).toBeVisible();
@@ -231,8 +281,8 @@ test.describe('Family accounts', () => {
 
     await page.goto('/store');
     await settle(page);
-    // 50 from the quest + 10 for today's reading + 25 for helping.
-    await expect(page.getByLabel('My Coins: 85').last()).toBeVisible();
+    // 50 from the quest + 15 for today's reading (after the edit) + 25 for helping.
+    await expect(page.getByLabel('My Coins: 90').last()).toBeVisible();
     // The home screen's store preview is still mounted under the store screen.
     await page.getByLabel(/Ice cream trip, 30 XP/).last().click();
     await page.getByText('Buy for 30 XP').click();
