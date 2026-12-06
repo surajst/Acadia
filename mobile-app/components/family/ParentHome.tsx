@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -30,9 +30,15 @@ const waitingFor = (c: ChildCard) =>
  * streak, this week), and shortcuts to a new quest and daily quests. Each tile
  * opens its own screen. Handing the phone to a child stays one tap away below.
  */
-export default function ParentHome() {
+export default function ParentHome({ top }: {
+  /** Under the greeting: the School / Home switch on a school account. */
+  top?: ReactNode;
+} = {}) {
   const router = useRouter();
-  const { firstName } = useAuth();
+  const { firstName, accountType } = useAuth();
+  // A school's children have their own logins, so there's no phone to hand over,
+  // and the school adds and removes them.
+  const family = accountType === 'FAMILY';
   const { children: kids, refresh: refreshKids } = useFamilyChildren();
   const { data: inbox, refresh: refreshInbox } = useInbox();
   const { busy, handOver } = useHandOver();
@@ -59,20 +65,28 @@ export default function ParentHome() {
             <HeroStat value={weekXp} label="XP this week" />
           </View>
         ) : null}
+        {top ? <View style={{ marginTop: 16 }}>{top}</View> : null}
       </ParentHero>
 
       <View style={s.body}>
         {kids.length === 0 ? (
           <FadeIn>
-            <Bouncy onPress={() => router.replace('/family' as never)} accessibilityLabel="Add your first child">
-              <KidCard tone="accent" style={s.row}>
-                <Emoji3D emoji="🙌" size={48} />
-                <View style={{ flex: 1 }}>
-                  <Text style={kidText.title}>Add your first child</Text>
-                  <Text style={kidText.muted}>Give them a username and PIN. Then set quests, fill the store, and watch them level up.</Text>
-                </View>
+            {family ? (
+              <Bouncy onPress={() => router.replace('/family' as never)} accessibilityLabel="Add your first child">
+                <KidCard tone="accent" style={s.row}>
+                  <Emoji3D emoji="🙌" size={48} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={kidText.title}>Add your first child</Text>
+                    <Text style={kidText.muted}>Give them a username and PIN. Then set quests, fill the store, and watch them level up.</Text>
+                  </View>
+                </KidCard>
+              </Bouncy>
+            ) : (
+              <KidCard style={s.row}>
+                <Emoji3D emoji="🏫" size={44} />
+                <Text style={[kidText.body, { flex: 1 }]}>No children are linked to your account yet. The school office can link them.</Text>
               </KidCard>
-            </Bouncy>
+            )}
           </FadeIn>
         ) : (
           <>
@@ -100,7 +114,7 @@ export default function ParentHome() {
               </TileGrid>
             </FadeIn>
 
-            <FadeIn delay={80}>
+            {family ? <FadeIn delay={80}>
               <KidSection emoji="📱" title="Hand the phone to" />
               <View style={[s.row, { flexWrap: 'wrap', gap: 8 }]}>
                 {kids.map((c) => (
@@ -108,7 +122,7 @@ export default function ParentHome() {
                     accessibilityLabel={`Hand the phone to ${c.firstName}`} onPress={() => handOver(c)} />
                 ))}
               </View>
-            </FadeIn>
+            </FadeIn> : null}
           </>
         )}
       </View>

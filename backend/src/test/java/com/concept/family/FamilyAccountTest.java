@@ -230,7 +230,7 @@ public class FamilyAccountTest {
     }
 
     @Test
-    public void aSchoolsParentCannotUseFamilyEndpoints() {
+    public void aSchoolsParentCannotManageChildrenOnFamilyEndpoints() {
         // Any pre-existing school parent in the demo data will do; make one if none.
         User schoolParent = userRepository.findAll().stream()
                 .filter(u -> u.getRole() == com.concept.user.UserRole.PARENT)
@@ -239,8 +239,13 @@ public class FamilyAccountTest {
         if (schoolParent == null) {
             return;
         }
-        FamilyException e = assertThrows(FamilyException.class,
-                () -> familyService.children(as(schoolParent.getEmail(), "PARENT")));
+        // Listing is shared (their Home side shows each child's card), but a
+        // school's children are the school's to add, so managing them is refused.
+        Authentication parent = as(schoolParent.getEmail(), "PARENT");
+        familyService.children(parent);
+        FamilyException e = assertThrows(FamilyException.class, () -> familyService.addChild(
+                new FamilyService.ChildRequest("Kiran", null, null, "kiran" + UUID.randomUUID().toString().substring(0, 6), "2468"),
+                parent));
         assertEquals(403, e.status());
         assertFalse(e.getMessage().isBlank());
     }

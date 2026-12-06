@@ -331,6 +331,27 @@ export const getStudentTasks = async () => {
   return response.data;
 };
 
+// The student's own homework with whether each piece is handed in or checked.
+// /api/student/tasks (TaskApiController), not /api/mobile/student/tasks, which
+// returns the bare task rows without the hand-in status.
+export const getMyHomework = async () => {
+  const token = await AsyncStorage.getItem('userToken');
+  const response = await axios.get(`${BASE_HOST}/api/student/tasks`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.data;
+};
+
+// A parent's view of one child's homework: the same list the child sees.
+// Mapped at /api (TaskApiController), not /api/mobile.
+export const getChildHomework = async (studentId) => {
+  const token = await AsyncStorage.getItem('userToken');
+  const response = await axios.get(`${BASE_HOST}/api/parent/children/${studentId}/homework`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.data;
+};
+
 export const getStudentSyllabus = async () => {
   const response = await api.get('/student/syllabus');
   return response.data;

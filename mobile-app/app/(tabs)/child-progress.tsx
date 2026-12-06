@@ -1,3 +1,4 @@
+import { useAuth } from '@/context/AuthContext';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,6 +20,7 @@ export default function ChildProgressScreen() {
   const { children: kids } = useFamilyChildren();
   const card = kids?.find((c) => c.id === id) ?? null;
   const { busy, handOver } = useHandOver();
+  const { accountType } = useAuth();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/' as never));
 
   if (!profile) {
@@ -34,7 +36,7 @@ export default function ChildProgressScreen() {
           <ChildCardView c={card} busy={busy}
             onInterests={() => router.push(`/child-interests?id=${card.id}` as never)}
             onQuest={() => router.push(`/quest-new?child=${card.id}` as never)}
-            onHandOver={() => handOver(card)} />
+            onHandOver={accountType === 'FAMILY' ? () => handOver(card) : undefined} />
         ) : null}
         <KidButton kind="ghost" label={`🧭 What ${profile.child.firstName} enjoys`}
           onPress={() => router.push(`/child-interests?id=${profile.child.id}` as never)} />

@@ -4,12 +4,13 @@ import { useContext, useState, useEffect, useMemo } from 'react';
 import { DataContext } from './_layout';
 import { getUnreadNotificationCount } from '../../services/api';
 import { startTrip, stopTrip, isTripActive } from '../../services/driverLocationTask';
-import StudentDashboard from '../../components/StudentDashboard';
 import HomeWheel from '../../components/HomeWheel';
 import TeacherDashboard from '../../components/TeacherDashboard';
 import ParentDashboard from '../../components/ParentDashboard';
 import KidHome from '../../components/family/KidHome';
 import ParentHome from '../../components/family/ParentHome';
+import SchoolStudentHome from '../../components/school/SchoolStudentHome';
+import { SpaceSwitch, useSpace } from '../../components/school/Space';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 import { notify } from '../../utils/notify';
 
@@ -23,6 +24,7 @@ export default function DashboardScreen() {
   const selectedChildId = ctx?.selectedChildId ?? null;
   const selectChild = ctx?.selectChild ?? (() => {});
   const { firstName, schoolName, accountType } = useAuth();
+  const [space] = useSpace();
   const [refreshing, setRefreshing] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [tripActive, setTripActive] = useState(false);
@@ -114,6 +116,11 @@ export default function DashboardScreen() {
     return <KidHome />;
   }
 
+  // A school parent has the same two sides: School (fees, attendance, homework)
+  // and Home (the quests, store and daily quests they set for their child).
+  if (role === 'PARENT' && space === 'home') {
+    return <ParentHome top={<SpaceSwitch onSky />} />;
+  }
   if (role === 'PARENT') {
     return (
       <ParentDashboard
@@ -127,16 +134,12 @@ export default function DashboardScreen() {
     );
   }
 
+  // A school student has two sides: School (homework, the day, the wheel) and
+  // Home (the quests, daily quests and store their parents set).
   if (role === 'STUDENT') {
-    return (
-      <StudentDashboard
-        data={data}
-        schoolName={schoolName}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        refreshData={refreshData}
-      />
-    );
+    return space === 'home'
+      ? <KidHome top={<SpaceSwitch onSky />} />
+      : <SchoolStudentHome data={data} schoolName={schoolName} refreshing={refreshing} onRefresh={onRefresh} />;
   }
 
   // Only DRIVER and PRINCIPAL reach here -- every other role returned above.

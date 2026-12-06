@@ -66,6 +66,8 @@ export const SCREEN_TITLES = {
   'quest-new': 'New quest',
   'quest-history': 'Quest history',
   'kid-daily': 'Every day',
+  'kid-badges': 'Badges',
+  homework: 'Homework',
 } as const;
 
 export type ScreenName = keyof typeof SCREEN_TITLES;

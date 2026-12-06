@@ -40,7 +40,8 @@ function EmptyCard({ title, subtitle }: { title: string; subtitle: string }) {
 
 export default function QuestsScreen() {
   const { accountType, userRole } = useAuth();
-  if (accountType === 'FAMILY' && userRole === 'STUDENT') return <KidQuests />;
+  if (userRole === 'STUDENT') return <KidQuests />;
+  void accountType;
   return <SchoolQuestsScreen />;
 }
 

@@ -1,3 +1,4 @@
+import { useAuth } from '@/context/AuthContext';
 import { type ReactNode } from 'react';
 import {
   ActivityIndicator, Platform, RefreshControl, ScrollView, StyleSheet, Text, View,
@@ -35,7 +36,10 @@ const TABS: TabDef[] = [
  * replaces the screen rather than stacking it, so "back" never walks through
  * every tab the child has tapped.
  */
-export function KidTabBar({ tabs = TABS, idPrefix = 'kid-tab' }: { tabs?: TabDef[]; idPrefix?: string }) {
+export function KidTabBar({ tabs: given, idPrefix = 'kid-tab' }: { tabs?: TabDef[]; idPrefix?: string }) {
+  const { accountType } = useAuth();
+  // A school child's badges live on their own screen: /profile is their school account.
+  const tabs = given ?? (accountType === 'FAMILY' ? TABS : TABS.map((t) => (t.key === 'badges' ? { ...t, route: '/kid-badges' } : t)));
   const p = useKidPalette();
   const router = useRouter();
   const path = usePathname();
