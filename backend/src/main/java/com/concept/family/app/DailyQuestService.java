@@ -253,6 +253,51 @@ public class DailyQuestService {
         return view(q, ticks(List.of(q)), kid);
     }
 
+    /**
+     * The child takes today off. It earns nothing and uses one of the week's
+     * allowed misses, but keeps the run of days going. When the quest restarts
+     * on misses and none are left this week, a skip is refused rather than
+     * letting it start the quest again.
+     */
+    @Transactional
+    public Map<String, Object> skipToday(UUID id, Authentication auth) {
+        Student kid = engagement.requireKid(auth);
+        DailyQuest q = quests.findByIdAndTenantId(id, kid.getTenantId())
+                .filter(x -> x.getStudentId().equals(kid.getId()))
+                .orElseThrow(() -> FamilyException.badRequest("That daily quest isn't yours."));
+        if (!"ACTIVE".equals(q.getStatus())) throw FamilyException.conflict("That daily quest has ended.");
+        LocalDate today = FamilyEngagementService.today();
+        List<DailyQuestDay> all = ticks(List.of(q));
+        DailyQuestDay day = all.stream().filter(d -> d.getDailyQuestId().equals(q.getId()) && today.equals(d.getQuestDay()))
+                .findFirst().orElse(null);
+        if (day != null && !"REJECTED".equals(day.getStatus())) {
+            throw FamilyException.conflict("SKIPPED".equals(day.getStatus()) ? "Today is already skipped." : "Today is already ticked.");
+        }
+        Integer left = skipsLeft(q, progress(q, all));
+        if (left != null && left == 0) {
+            throw FamilyException.conflict("No skips left this week -- skipping would start the quest again.");
+        }
+        if (day == null) {
+            day = new DailyQuestDay();
+            day.setId(UUID.randomUUID());
+            day.setTenantId(kid.getTenantId());
+            day.setAcademicYearId(kid.getAcademicYearId());
+            day.setDailyQuestId(q.getId());
+            day.setStudentId(kid.getId());
+            day.setQuestDay(today);
+        }
+        day.setStatus("SKIPPED");
+        day.setSubmittedAt(Instant.now());
+        day.setReviewedAt(null);
+        days.save(day);
+        return view(q, ticks(List.of(q)), kid);
+    }
+
+    /** Skips left this week: null when misses don't restart the quest (no limit). */
+    private static Integer skipsLeft(DailyQuest q, DailyProgress.Result p) {
+        return q.isRestartOnMiss() ? Math.max(0, q.getAllowedMissesPerWeek() - p.missesThisWeek()) : null;
+    }
+
     // ─── Shared ─────────────────────────────────────────────────────────────
 
     /** Ticks waiting for the parent, across one child's quests: for the inbox and the child cards. */
@@ -340,12 +385,17 @@ public class DailyQuestService {
         m.put("run", p.run());
         m.put("restarts", p.restarts());
         m.put("missesThisWeek", p.missesThisWeek());
+        m.put("skipped", p.skipped());
+        Integer left = skipsLeft(q, p);
+        m.put("skipsLeftThisWeek", left);
         m.put("progress", q.getTargetDays() == null ? null : Math.min(100, Math.round(p.done() * 100f / q.getTargetDays())));
         m.put("nextMilestone", q.getTargetDays() != null ? null
                 : MILESTONES.stream().filter(x -> x > p.done()).findFirst().orElse(null));
         String t = map.get(today);
         m.put("today", t == null ? "NONE" : t);
-        m.put("canTick", "ACTIVE".equals(q.getStatus()) && (t == null || "REJECTED".equals(t)));
+        boolean open = "ACTIVE".equals(q.getStatus()) && (t == null || "REJECTED".equals(t));
+        m.put("canTick", open);
+        m.put("canSkip", open && (left == null || left > 0));
         List<Map<String, Object>> cal = new ArrayList<>();
         for (int i = CALENDAR_DAYS - 1; i >= 0; i--) {
             LocalDate d = today.minusDays(i);

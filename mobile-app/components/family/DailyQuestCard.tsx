@@ -27,9 +27,11 @@ export function missRule(q: Pick<DailyQuest, 'restartOnMiss' | 'allowedMissesPer
  * The child sees "I did it today!"; the parent sees the days waiting for them, with
  * Approve and Not done, and can stop the quest.
  */
-export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop, onEdit }: {
+export default function DailyQuestCard({ q, mode, busy, onTick, onSkip, onReview, onStop, onEdit }: {
   q: DailyQuest; mode: 'kid' | 'parent'; busy?: string | null;
   onTick?: () => void;
+  /** The child takes today off (after confirming). */
+  onSkip?: () => void;
   onReview?: (dayId: string, approved: boolean) => void;
   onStop?: () => void;
   /** The parent changes the name, XP a day or bonus; true when it saved. */
@@ -78,11 +80,13 @@ export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop
             <View style={[s.dot,
               c.state === 'DONE' ? { backgroundColor: K.orange, borderColor: K.orange }
                 : c.state === 'WAITING' ? { backgroundColor: K.cream, borderColor: K.orange, borderStyle: 'dashed' }
+                : c.state === 'SKIPPED' ? { backgroundColor: K.white, borderColor: K.text3, borderStyle: 'dotted' }
                 : c.state === 'MISSED' ? { backgroundColor: K.bg, borderColor: K.line }
                 : c.state === 'TODAY' ? { borderColor: p.accent }
                 : { borderColor: 'transparent', backgroundColor: 'transparent' }]}>
               {c.state === 'DONE' ? <Text style={s.tick}>✓</Text>
                 : c.state === 'WAITING' ? <Text style={s.wait}>…</Text>
+                : c.state === 'SKIPPED' ? <Text style={s.miss}>–</Text>
                 : c.state === 'MISSED' ? <Text style={s.miss}>×</Text> : null}
             </View>
             <Text style={[s.calLabel, c.date === q.calendar[q.calendar.length - 1].date ? { color: p.accentInk } : null]}>{c.label}</Text>
@@ -94,6 +98,7 @@ export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop
         {reward}
         {'\n'}{missRule(q)}{missesLeft !== null && q.allowedMissesPerWeek > 0 && !finished ? ` · ${missesLeft} left this week` : ''}
         {q.restarts > 0 ? ` · started again ${q.restarts}×` : ''}
+        {q.skipped > 0 ? `\n⏭️ Skipped ${q.skipped} day${q.skipped === 1 ? '' : 's'}` : ''}
       </Text>
 
       {mode === 'kid' && q.status === 'ACTIVE' ? (
@@ -103,11 +108,24 @@ export default function DailyQuestCard({ q, mode, busy, onTick, onReview, onStop
             <KidButton kind="green" label="👍 I did it today!" busy={busy === q.id} disabled={!!busy}
               accessibilityLabel={`I did it today: ${q.title}`} onPress={onTick} />
             <Text style={[kidText.muted, { textAlign: 'center', fontSize: 12 }]}>Tap after you’ve done it -- your parent will check.</Text>
+            {onSkip ? (
+              q.canSkip ? (
+                <Bouncy onPress={onSkip} sound={false} disabled={!!busy} accessibilityLabel={`Skip today: ${q.title}`} style={s.skip}>
+                  <Text style={[s.skipText, { color: p.accentInk }]}>
+                    ⏭️ Skip today{q.skipsLeftThisWeek !== null ? ` · ${q.skipsLeftThisWeek} skip${q.skipsLeftThisWeek === 1 ? '' : 's'} left this week` : ''}
+                  </Text>
+                </Bouncy>
+              ) : (
+                <Text style={[kidText.muted, { textAlign: 'center', fontSize: 12 }]}>No skips left this week.</Text>
+              )
+            ) : null}
           </View>
         ) : (
-          <View style={[s.status, { backgroundColor: q.today === 'APPROVED' ? K.mint : K.cream }]}>
-            <Text style={[s.statusText, { color: q.today === 'APPROVED' ? K.greenInk : K.orangeInk }]}>
-              {q.today === 'APPROVED' ? '🎉 Done for today! Come back tomorrow.' : '⏳ Waiting for your parent to check today'}
+          <View style={[s.status, { backgroundColor: q.today === 'APPROVED' ? K.mint : q.today === 'SKIPPED' ? K.bg : K.cream }]}>
+            <Text style={[s.statusText, { color: q.today === 'APPROVED' ? K.greenInk : q.today === 'SKIPPED' ? K.text2 : K.orangeInk }]}>
+              {q.today === 'APPROVED' ? '🎉 Done for today! Come back tomorrow.'
+                : q.today === 'SKIPPED' ? '⏭️ Skipped today. Your streak is safe -- see you tomorrow!'
+                : '⏳ Waiting for your parent to check today'}
             </Text>
           </View>
         )
@@ -165,4 +183,6 @@ const s = StyleSheet.create({
   statusText: { fontFamily: KF.heavy, fontSize: 14, textAlign: 'center' },
   waitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: K.cream, borderRadius: 16, padding: 8, paddingLeft: 12 },
   stop: { fontFamily: KF.heavy, fontSize: 13, color: '#B42318', paddingVertical: 4 },
+  skip: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 },
+  skipText: { fontFamily: KF.heavy, fontSize: 13.5, textAlign: 'center' },
 });

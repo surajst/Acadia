@@ -225,4 +225,39 @@ public class DailyQuestTest {
         // Once paid, it stays as it was.
         assertThrows(ParentException.class, () -> parentService.editQuestApi(questId, "Make your bed", 500, parent));
     }
+
+    @Test
+    void theChildSkipsADayWithinTheWeeksAllowance() {
+        UUID id = create(21, 100);   // restarts on misses, 1 allowed a week
+        Map<String, Object> before = daily.mine(kid).get(0);
+        int left = (Integer) before.get("skipsLeftThisWeek");
+        org.junit.jupiter.api.Assumptions.assumeTrue(left == 1, "no misses yet this week");
+
+        Map<String, Object> v = daily.skipToday(id, kid);
+        assertEquals("SKIPPED", v.get("today"));
+        assertEquals(1, v.get("skipped"));
+        assertEquals(0, v.get("skipsLeftThisWeek"));
+        assertEquals(false, v.get("canTick"));
+        assertEquals(false, v.get("canSkip"));
+        assertEquals(0, insights.inbox(parent).get("total"), "a skip isn't something for the parent to approve");
+
+        // Not twice, and no tick after a skip.
+        assertThrows(FamilyException.class, () -> daily.skipToday(id, kid));
+        assertThrows(FamilyException.class, () -> daily.tickToday(id, kid));
+    }
+
+    @Test
+    void noSkipLeftMeansNoSkip() {
+        UUID id = (UUID) daily.create(new DailyQuestService.CreateRequest(kidId, "Practise piano", "🎹", 10, 14, 0, true, 0), parent)
+                .get(0).get("id");
+        assertEquals(false, daily.mine(kid).stream().filter(q -> id.equals(q.get("id"))).findFirst().orElseThrow().get("canSkip"));
+        assertThrows(FamilyException.class, () -> daily.skipToday(id, kid));
+
+        // Without the restart rule there's no limit, and skips are still counted.
+        UUID free = (UUID) daily.create(new DailyQuestService.CreateRequest(kidId, "Read", "📚", 10, null, 0, false, 0), parent)
+                .get(0).get("id");
+        Map<String, Object> v = daily.skipToday(free, kid);
+        assertEquals(null, v.get("skipsLeftThisWeek"));
+        assertEquals(1, v.get("skipped"));
+    }
 }
