@@ -452,7 +452,7 @@ export function getChildInterests(id: string): Promise<ChildInterests>;
 
 // ─── Daily quests (family) ──────────────────────────────────────────────────
 
-export type DailyDayState = 'DONE' | 'WAITING' | 'MISSED' | 'TODAY' | 'FUTURE' | 'BEFORE';
+export type DailyDayState = 'DONE' | 'WAITING' | 'SKIPPED' | 'MISSED' | 'TODAY' | 'FUTURE' | 'BEFORE';
 export interface DailyQuest {
   id: string; studentId: string; childName: string; title: string; emoji: string | null;
   xpPerDay: number; targetDays: number | null; bonusXp: number;
@@ -460,7 +460,9 @@ export interface DailyQuest {
   status: 'ACTIVE' | 'COMPLETED' | 'STOPPED'; startedOn: string;
   done: number; run: number; restarts: number; missesThisWeek: number;
   progress: number | null; nextMilestone: number | null;
-  today: 'NONE' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'; canTick: boolean;
+  today: 'NONE' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'SKIPPED'; canTick: boolean;
+  /** Days skipped since the start; skips left this week (null: no limit); whether today can be skipped. */
+  skipped: number; skipsLeftThisWeek: number | null; canSkip: boolean;
   calendar: { date: string; label: string; day: number; state: DailyDayState }[];
   waiting: { dayId: string; date: string }[];
 }
@@ -475,3 +477,4 @@ export function editDailyQuest(id: string, edit: { title?: string; xpPerDay?: nu
 export function editParentQuest(questId: string, edit: { title?: string; xpReward?: number }): Promise<{ status: string; title: string; xpReward: number }>;
 export function reviewDailyDay(dayId: string, approved: boolean): Promise<DailyQuest>;
 export function tickDailyQuest(id: string): Promise<DailyQuest>;
+export function skipDailyQuest(id: string): Promise<DailyQuest>;

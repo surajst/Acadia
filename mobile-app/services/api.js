@@ -1103,3 +1103,4 @@ export const stopDailyQuest = async (id) => (await api.post(`${FAMILY_URL}/daily
 export const reviewDailyDay = async (dayId, approved) => (await api.post(`${FAMILY_URL}/daily-quests/days/${dayId}/review`, { approved })).data;
 /** The child says today is done. */
 export const tickDailyQuest = async (id) => (await api.post(`${FAMILY_URL}/kid/daily-quests/${id}/done`)).data;
+export const skipDailyQuest = async (id) => (await api.post(`${FAMILY_URL}/kid/daily-quests/${id}/skip`)).data;

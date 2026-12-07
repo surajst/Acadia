@@ -74,6 +74,12 @@ public class DailyQuestController {
         return ResponseEntity.ok(service.tickToday(id, auth));
     }
 
+    @PostMapping("/kid/daily-quests/{id}/skip")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<?> skip(@PathVariable UUID id, Authentication auth) {
+        return ResponseEntity.ok(service.skipToday(id, auth));
+    }
+
     @ExceptionHandler(FamilyException.class)
     public ResponseEntity<?> handle(FamilyException e) {
         return ResponseEntity.status(e.status()).body(Map.of("error", e.getMessage()));

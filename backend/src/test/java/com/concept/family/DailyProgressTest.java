@@ -81,4 +81,28 @@ class DailyProgressTest {
         assertEquals(2, r.run());
         assertEquals(DailyProgress.State.TODAY, DailyProgress.state(MON.plusDays(2), MON, MON.plusDays(2), null));
     }
+
+    @Test
+    void aSkippedDayKeepsTheRunButUsesAMiss() {
+        // Done Mon, Tue; skipped Wed; done Thu; today is Fri.
+        Map<LocalDate, String> t = approved(0, 1, 3);
+        t.put(MON.plusDays(2), "SKIPPED");
+        DailyProgress.Result r = DailyProgress.of(MON, MON.plusDays(4), t, true, 1);
+        assertEquals(3, r.done());
+        assertEquals(3, r.run(), "the skip is stepped over, not a break");
+        assertEquals(1, r.missesThisWeek());
+        assertEquals(1, r.skipped());
+        assertEquals(0, r.restarts());
+        assertEquals(DailyProgress.State.SKIPPED, DailyProgress.state(MON.plusDays(2), MON, MON.plusDays(4), "SKIPPED"));
+    }
+
+    @Test
+    void skippingTodayCountsAtOnce() {
+        Map<LocalDate, String> t = approved(0, 1);
+        t.put(MON.plusDays(2), "SKIPPED");
+        DailyProgress.Result r = DailyProgress.of(MON, MON.plusDays(2), t, true, 2);
+        assertEquals(1, r.missesThisWeek(), "today's skip uses a miss straight away");
+        assertEquals(2, r.run());
+        assertEquals(1, r.skipped());
+    }
 }

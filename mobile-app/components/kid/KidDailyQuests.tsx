@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { tickDailyQuest, type DailyQuest } from '../../services/api';
+import { skipDailyQuest, tickDailyQuest, type DailyQuest } from '../../services/api';
 import { coin, oops } from '../../utils/feedback';
-import { notify } from '../../utils/notify';
+import { ask, notify } from '../../utils/notify';
 import DailyQuestCard from '../family/DailyQuestCard';
 import { celebrate } from '../fun/Celebration';
 import { FadeIn } from '../fun/Motion';
@@ -52,6 +52,26 @@ export default function KidDailyQuests({ quests, onChanged, hideTitle = false }:
     }
   };
 
+  /** Asks first: a skip can't be undone, and it uses one of the week's skips. */
+  const skip = async (q: DailyQuest) => {
+    const left = q.skipsLeftThisWeek;
+    const what = left === null
+      ? 'You won’t get XP for today, but your streak stays.'
+      : `You won’t get XP for today, but your streak stays. This uses ${left === 1 ? 'your last skip' : `1 of your ${left} skips`} this week.`;
+    if (!(await ask(`Skip “${q.title}” today?`, `${what} You can’t undo a skip.`, { confirmLabel: 'Skip today' }))) return;
+    setBusy(q.id);
+    try {
+      await skipDailyQuest(q.id);
+      notify('Skipped for today', 'See you tomorrow!', 'success');
+      await onChanged();
+    } catch (e: any) {
+      oops();
+      notify('Could not skip', e?.response?.data?.error ?? 'Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const toDo = quests.filter((q) => q.canTick).length;
   return (
     <FadeIn>
@@ -64,7 +84,7 @@ export default function KidDailyQuests({ quests, onChanged, hideTitle = false }:
         </>
       )}
       <View style={{ gap: 12 }}>
-        {quests.map((q) => <DailyQuestCard key={q.id} q={q} mode="kid" busy={busy} onTick={() => tick(q)} />)}
+        {quests.map((q) => <DailyQuestCard key={q.id} q={q} mode="kid" busy={busy} onTick={() => tick(q)} onSkip={() => skip(q)} />)}
       </View>
     </FadeIn>
   );
