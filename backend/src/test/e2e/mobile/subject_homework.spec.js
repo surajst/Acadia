@@ -108,6 +108,9 @@ test.describe('Homework by subject', () => {
     await parent.getByLabel('Message Teacher Pilot about Mathematics').last().click();
     await parent.waitForURL(/\/messages\?/, { timeout: 90000 });
     await settle(parent);
-    await expect(parent.getByPlaceholder('Type a message…')).toHaveValue('About Mathematics: ', { timeout: 20000 });
+    // A new message to the teacher, or -- when they've talked before (the web
+    // suite runs first in CI and starts one) -- the existing chat's reply box.
+    const box = parent.locator('[placeholder="Type a message…"], [placeholder="Type a reply…"]').last();
+    await expect(box).toHaveValue('About Mathematics: ', { timeout: 20000 });
   });
 });
