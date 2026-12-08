@@ -39,9 +39,12 @@ test.describe('School accounts: Home and School sides, and homework', () => {
     await kid.getByTestId('tile-homework').click();
     await kid.waitForURL(/\/homework/, { timeout: 90000 });
     await settle(kid);
+    // Homework opens by subject (subject_homework.spec.js); by due date is a tap away.
+    await expect(kid.getByTestId('subject-Mathematics').last()).toBeVisible({ timeout: 20000 });
+    await kid.getByTestId('homework-view-due').last().click();
     await expect(kid.getByText('Fractions worksheet, questions 1-12').last()).toBeVisible({ timeout: 20000 });
     // Filtering to one subject leaves only that subject's work.
-    await kid.getByLabel('Only Math').last().click();
+    await kid.getByLabel('Only Mathematics').last().click();
     await expect(kid.getByText('Fractions worksheet, questions 1-12').last()).toBeVisible();
     await expect(kid.getByTestId('homework-Read chapter 4 of the class novel')).toHaveCount(0);
     // A piece to do opens where it's answered.
@@ -57,6 +60,7 @@ test.describe('School accounts: Home and School sides, and homework', () => {
     await parent.waitForURL(/\/homework\?id=/, { timeout: 90000 });
     await settle(parent);
     await expect(parent.getByText("ARJUN'S", { exact: true }).last()).toBeVisible({ timeout: 20000 });
+    await parent.getByTestId('homework-view-due').last().click();
     await expect(parent.getByText('Fractions worksheet, questions 1-12').last()).toBeVisible();
     await expect(parent.getByLabel(/^Open Fractions worksheet/)).toHaveCount(0);
 

@@ -68,6 +68,7 @@ export const SCREEN_TITLES = {
   'kid-daily': 'Every day',
   'kid-badges': 'Badges',
   homework: 'Homework',
+  subject: 'Subject',
 } as const;
 
 export type ScreenName = keyof typeof SCREEN_TITLES;

@@ -331,25 +331,22 @@ export const getStudentTasks = async () => {
   return response.data;
 };
 
-// The student's own homework with whether each piece is handed in or checked.
-// /api/student/tasks (TaskApiController), not /api/mobile/student/tasks, which
-// returns the bare task rows without the hand-in status.
-export const getMyHomework = async () => {
+// Work by subject: every subject the class studies, its teacher(s), marks,
+// on-time completion, points, and each piece of work with feedback.
+export const getMySubjects = async () => {
   const token = await AsyncStorage.getItem('userToken');
-  const response = await axios.get(`${BASE_HOST}/api/student/tasks`, {
+  const response = await axios.get(`${BASE_HOST}/api/student/subjects`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  return response.data;
+  return Array.isArray(response.data) ? response.data : [];
 };
 
-// A parent's view of one child's homework: the same list the child sees.
-// Mapped at /api (TaskApiController), not /api/mobile.
-export const getChildHomework = async (studentId) => {
+export const getChildSubjects = async (studentId) => {
   const token = await AsyncStorage.getItem('userToken');
-  const response = await axios.get(`${BASE_HOST}/api/parent/children/${studentId}/homework`, {
+  const response = await axios.get(`${BASE_HOST}/api/parent/children/${studentId}/subjects`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  return response.data;
+  return Array.isArray(response.data) ? response.data : [];
 };
 
 export const getStudentSyllabus = async () => {
@@ -590,9 +587,12 @@ export const getTeacherQueue = async () => {
   return response.data;
 };
 
-export const decideMilestone = async (submissionId, action, reason) => {
+// feedback: the teacher's optional comment when approving, shown to the student and parents.
+export const decideMilestone = async (submissionId, action, reason, feedback) => {
   const token = await AsyncStorage.getItem('userToken');
-  const params = action === 'approve' ? { submissionId } : { submissionId, reason };
+  const params = action === 'approve'
+    ? (feedback && feedback.trim() ? { submissionId, feedback: feedback.trim() } : { submissionId })
+    : { submissionId, reason };
   const response = await axios.post(`${BASE_HOST}/api/teacher/milestone/${action}`, null, {
     headers: { Authorization: `Bearer ${token}` },
     params,

@@ -1,18 +1,23 @@
-import { useCallback, useContext, useState } from 'react';
-import { View } from 'react-native';
+import { useContext, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import { Bouncy, FadeIn } from '@/components/fun/Motion';
 import { KidScreen } from '@/components/kid/KidChrome';
+import { KF } from '@/components/kid/kidTheme';
 import { ParentHero } from '@/components/parent/ParentChrome';
-import { HomeworkList, homeworkSummary, type HomeworkItem } from '@/components/school/Homework';
+import { HomeworkList } from '@/components/school/Homework';
+import { SubjectCard, flatten, useSubjects } from '@/components/school/Subjects';
 import { useAuth } from '@/context/AuthContext';
-import { getChildHomework, getMyHomework } from '@/services/api';
-import { useCached } from '@/utils/cache';
 import { DataContext } from './_layout';
 
+type View_ = 'subject' | 'due';
+
 /**
- * Homework and other work teachers set, by subject. A student opens a piece
- * to answer it; a parent sees the same list for their child, read-only.
+ * Work teachers set, by subject: one card per subject the class studies, each
+ * opening that subject's page. "By due date" is one tap away for "what's due
+ * tomorrow, in any subject?". A student opens a piece to answer it; a parent
+ * sees the same, read-only, for their child.
  */
 export default function HomeworkScreen() {
   const router = useRouter();
@@ -25,31 +30,68 @@ export default function HomeworkScreen() {
     ? ((data?.children ?? []).find((c: any) => c.id === childId)?.firstName ?? data?.student?.firstName ?? 'your child')
     : 'mine';
 
-  const key = parent ? `school/homework/${childId ?? 'none'}` : 'school/homework/mine';
-  const fetcher = useCallback(
-    () => (parent ? (childId ? getChildHomework(childId) : Promise.resolve([])) : getMyHomework()) as Promise<HomeworkItem[]>,
-    [parent, childId],
-  );
-  const { data: items, refresh, error } = useCached<HomeworkItem[]>(key, fetcher);
+  const { data: subjects, refresh, error } = useSubjects(childId, parent);
+  const [view, setView] = useState<View_>('subject');
   const [refreshing, setRefreshing] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/' as never));
 
-  if (!items) {
+  if (!subjects) {
     return <KidScreen tabs={false} loading error={error ? 'Could not load homework. Pull down to try again.' : undefined}>{null}</KidScreen>;
   }
-  const sum = homeworkSummary(items);
-  const subtitle = sum.toDo === 0
+  const toDo = subjects.reduce((n, s) => n + s.toDo, 0);
+  const overdue = subjects.reduce((n, s) => n + s.overdue, 0);
+  const subtitle = toDo === 0
     ? (parent ? `${childName} is all caught up.` : 'All caught up!')
-    : `${sum.toDo} to do${sum.overdue ? ` · ${sum.overdue} overdue` : ''}${sum.dueToday ? ` · ${sum.dueToday} due today` : ''}`;
+    : `${toDo} to do across ${subjects.filter((s) => s.toDo > 0).length} subject${subjects.filter((s) => s.toDo > 0).length === 1 ? '' : 's'}${overdue ? ` · ${overdue} overdue` : ''}`;
+  const open = (code: string) =>
+    router.push((parent ? `/subject?code=${encodeURIComponent(code)}&id=${childId}` : `/subject?code=${encodeURIComponent(code)}`) as never);
+
+  const option = (value: View_, label: string) => (
+    <View style={{ flex: 1 }} key={value}>
+      <Bouncy onPress={() => setView(value)} sound={false} testID={`homework-view-${value}`}
+        accessibilityLabel={view === value ? `${label}, showing` : `Show ${label.toLowerCase()}`}
+        style={[s.option, view === value ? s.optionOn : null]}>
+        <Text style={[s.optionText, view === value ? { color: '#FFFFFF' } : null]}>{label}</Text>
+      </Bouncy>
+    </View>
+  );
 
   return (
     <KidScreen tabs={false} refreshing={refreshing}
       onRefresh={async () => { setRefreshing(true); await refresh().catch(() => {}); setRefreshing(false); }}>
       <ParentHero onBack={back} eyebrow={parent ? `${childName.toUpperCase()}'S` : 'SCHOOL'} title="Homework" emoji="📚" subtitle={subtitle} />
-      <View style={{ paddingHorizontal: 16, paddingTop: 18 }}>
-        <HomeworkList items={items} whose={parent ? childName : 'mine'}
-          onOpen={parent ? undefined : () => router.push('/challenges' as never)} />
+      <View style={s.body}>
+        <View style={s.switch}>
+          {option('subject', 'By subject')}
+          {option('due', 'By due date')}
+        </View>
+
+        {view === 'subject' ? (
+          subjects.length === 0 ? (
+            <Text style={s.empty}>No subjects are set up for this class yet.</Text>
+          ) : (
+            <View style={{ gap: 10 }}>
+              {subjects.map((sub, i) => (
+                <FadeIn key={sub.code} delay={30 + i * 40}>
+                  <SubjectCard s={sub} onPress={() => open(sub.code)} />
+                </FadeIn>
+              ))}
+            </View>
+          )
+        ) : (
+          <HomeworkList items={flatten(subjects)} whose={parent ? childName : 'mine'}
+            onOpen={parent ? undefined : () => router.push('/challenges' as never)} />
+        )}
       </View>
     </KidScreen>
   );
 }
+
+const s = StyleSheet.create({
+  body: { paddingHorizontal: 16, paddingTop: 18, gap: 16 },
+  switch: { flexDirection: 'row', backgroundColor: '#EEF0F6', borderRadius: 999, padding: 4, gap: 4 },
+  option: { borderRadius: 999, paddingVertical: 9, alignItems: 'center' },
+  optionOn: { backgroundColor: '#4F46E5' },
+  optionText: { fontFamily: KF.black, fontSize: 14.5, color: '#475569' },
+  empty: { fontFamily: KF.bold, fontSize: 14, color: '#64748B', textAlign: 'center', paddingVertical: 12 },
+});

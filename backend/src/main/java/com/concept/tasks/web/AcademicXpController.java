@@ -70,9 +70,10 @@ public class AcademicXpController {
 
     @PostMapping("/teacher/approve-xp")
     @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN', 'PRINCIPAL')")
-    public ResponseEntity<String> approveXp(@RequestParam UUID submissionId) {
+    public ResponseEntity<String> approveXp(@RequestParam UUID submissionId,
+                                            @RequestParam(value = "feedback", required = false) String feedback) {
         try {
-            return ResponseEntity.ok(tasksService.approveXp(submissionId, tenantId()));
+            return ResponseEntity.ok(tasksService.approveXp(submissionId, feedback, tenantId()));
         } catch (TasksException e) {
             if (e.status() == 404) {
                 return ResponseEntity.notFound().build();

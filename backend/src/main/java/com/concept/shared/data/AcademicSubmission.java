@@ -24,6 +24,10 @@ public class AcademicSubmission {
     @Column(name = "status")
     private String status = "PENDING"; // PENDING, APPROVED, REJECTED
     
+    /** The teacher's comment when approving the work; shown on the student's subject page. */
+    @Column(name = "teacher_feedback", length = 1000)
+    private String teacherFeedback;
+
     @Column(name = "rejection_reason")
     private String rejectionReason;
 
@@ -94,4 +98,7 @@ public class AcademicSubmission {
     
     public UUID getTeacherTaskId() { return teacherTaskId; }
     public void setTeacherTaskId(UUID teacherTaskId) { this.teacherTaskId = teacherTaskId; }
+
+    public String getTeacherFeedback() { return teacherFeedback; }
+    public void setTeacherFeedback(String teacherFeedback) { this.teacherFeedback = teacherFeedback; }
 }

@@ -371,23 +371,22 @@ public class TasksService {
         return tasksFor(requireStudent(authentication));
     }
 
-    /**
-     * A parent's view of one child's homework and other work set by teachers:
-     * the same list, status and due dates the child sees. Only for the
-     * parent's own child, in the same school.
-     */
-    @Transactional(readOnly = true)
-    public Object childTasks(UUID studentId, Authentication authentication) {
+    /** The signed-in student. */
+    Student signedInStudent(Authentication authentication) {
+        return requireStudent(authentication);
+    }
+
+    /** The signed-in parent's own child, in the same school; refused otherwise. */
+    Student ownChild(UUID studentId, Authentication authentication) {
         com.concept.shared.data.Parent parent = currentUserService.getCurrentParent(authentication)
                 .orElseThrow(() -> TasksException.forbidden("Only a parent can see a child's homework."));
-        Student child = studentRepository.findByParentsContaining(parent).stream()
+        return studentRepository.findByParentsContaining(parent).stream()
                 .filter(s -> s.getId().equals(studentId) && s.getTenantId().equals(parent.getTenantId()))
                 .findFirst()
                 .orElseThrow(() -> TasksException.forbidden("That child isn't linked to your account."));
-        return tasksFor(child);
     }
 
-    private List<StudentTaskView> tasksFor(Student student) {
+    List<StudentTaskView> tasksFor(Student student) {
         // The section, not just the grade: a class task set for 6-A used to
         // appear on every 6-B child's list, because the grade was all the
         // student's tasks were ever matched on.
@@ -904,6 +903,12 @@ public class TasksService {
 
     @Transactional
     public String approveXp(UUID submissionId, UUID tenantId) {
+        return approveXp(submissionId, null, tenantId);
+    }
+
+    /** Approves the work, with an optional comment for the student. */
+    @Transactional
+    public String approveXp(UUID submissionId, String feedback, UUID tenantId) {
         // Resolved through the caller's tenant, so an id belonging to another
         // school reads as "not found" rather than being approved.
         AcademicSubmission submission = submissionRepository.findByIdAndStudentTenantId(submissionId, tenantId)
@@ -911,7 +916,12 @@ public class TasksService {
         if (!"PENDING".equals(submission.getStatus())) {
             throw TasksException.badRequest("This task has already been processed.");
         }
+        String comment = feedback == null || feedback.isBlank() ? null : feedback.trim();
+        if (comment != null && comment.length() > 1000) {
+            throw TasksException.badRequest("Keep the comment under 1000 characters.");
+        }
         submission.setStatus("APPROVED");
+        submission.setTeacherFeedback(comment);
         submissionRepository.save(submission);
         return "XP approved and allocated successfully!";
     }

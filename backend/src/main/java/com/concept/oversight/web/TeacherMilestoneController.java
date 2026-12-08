@@ -33,8 +33,10 @@ public class TeacherMilestoneController {
 
     @PostMapping("/approve")
     @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN', 'PRINCIPAL')")
-    public ResponseEntity<?> approve(@RequestParam("submissionId") UUID submissionId, Authentication authentication) {
-        return ResponseEntity.ok(oversightService.approveMilestone(submissionId, tenantId(), authentication));
+    public ResponseEntity<?> approve(@RequestParam("submissionId") UUID submissionId,
+                                     @RequestParam(value = "feedback", required = false) String feedback,
+                                     Authentication authentication) {
+        return ResponseEntity.ok(oversightService.approveMilestone(submissionId, feedback, tenantId(), authentication));
     }
 
     @PostMapping("/reject")
