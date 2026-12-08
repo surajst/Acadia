@@ -1,9 +1,7 @@
 import HubTile, { TileGrid } from './fun/HubTile';
-import { homeworkSummary, type HomeworkItem } from './school/Homework';
+import { useSubjects } from './school/Subjects';
 import { SpaceSwitch } from './school/Space';
-import { getChildHomework } from '../services/api';
-import { useCached } from '../utils/cache';
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import ParentHeader from './ui/ParentHeader';
@@ -230,9 +228,13 @@ const makeStyles = (T: Theme) => StyleSheet.create({
 /** The selected child's homework at a glance; opens the full list. */
 function ChildHomeworkTile({ childId, childName }: { childId: string; childName?: string }) {
   const router = useRouter();
-  const fetcher = useCallback(() => getChildHomework(childId), [childId]);
-  const { data } = useCached<HomeworkItem[]>(`school/homework/${childId}`, fetcher);
-  const hw = homeworkSummary(data);
+  const { data } = useSubjects(childId, true);
+  const hw = {
+    toDo: (data ?? []).reduce((n, x) => n + x.toDo, 0),
+    overdue: (data ?? []).reduce((n, x) => n + x.overdue, 0),
+    dueToday: (data ?? []).reduce((n, x) => n + x.dueToday, 0),
+    subjects: (data ?? []).filter((x) => x.toDo > 0).map((x) => x.name),
+  };
   return (
     <TileGrid>
       <HubTile wide tone={hw.overdue ? 'orange' : hw.toDo ? 'purple' : 'green'} emoji="📚"

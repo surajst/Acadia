@@ -1,4 +1,5 @@
-import React, { useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, TextInput, Modal, Platform } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import {
@@ -30,7 +31,10 @@ export default function MessagesScreen() {
   const styles = useMemo(() => makeStyles(T), [T]);
   const { role, data } = useContext(DataContext);
   const isTeacher = role === 'TEACHER';
-  const studentId = data?.student?.id;
+  // A subject page can link here to message that subject's teacher about one child:
+  // /messages?studentId=…&teacherId=…&about=Mathematics
+  const params = useLocalSearchParams<{ studentId?: string; teacherId?: string; about?: string }>();
+  const studentId = params.studentId ?? data?.student?.id;
 
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,6 +102,31 @@ export default function MessagesScreen() {
       console.error('Failed to fetch thread:', e);
     }
   };
+
+  // Opened from a subject page: go straight to that teacher -- the existing
+  // conversation if there is one, otherwise a new message -- with the subject
+  // already typed. Once, after both lists have loaded.
+  const startedFromLink = useRef(false);
+  useEffect(() => {
+    if (startedFromLink.current || isTeacher || !params.teacherId || loading || roster.length === 0) return;
+    startedFromLink.current = true;
+    const opener = params.about ? `About ${params.about}: ` : '';
+    const existing = conversations.find((c) => c.teacherId === params.teacherId && c.studentId === studentId);
+    const target = roster.find((r) => r.teacherId === params.teacherId);
+    // After this render, not during it: the updates open a thread or the composer.
+    void Promise.resolve().then(() => {
+      if (existing) {
+        setReplyBody(opener);
+        openThread(existing);
+      } else if (target) {
+        setSelectedTarget(target);
+        setNewBody(opener);
+        setPickerVisible(true);
+      }
+    });
+    // openThread is stable enough for a one-shot; adding it would re-run this on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTeacher, params.teacherId, params.about, loading, roster, conversations, studentId]);
 
   const handleStartConversation = async () => {
     if (!selectedTarget || !newBody.trim()) return;

@@ -14,8 +14,10 @@ export type HomeworkItem = {
 };
 
 const SUBJECT_EMOJI: [RegExp, string][] = [
+  // Social before science: SOCIAL_SCIENCE would otherwise get the microscope.
+  [/SOCIAL|HISTORY|GEOGRAPHY|CIVICS|ECONOMICS/, '🌍'],
   [/MATH/, '➗'], [/SCIENCE|PHYSICS|CHEM|BIO|EVS/, '🔬'], [/ENGLISH|LITERATURE/, '📖'], [/HINDI|KANNADA|TAMIL|TELUGU|MARATHI|SANSKRIT|FRENCH|LANGUAGE/, '🗣️'],
-  [/SOCIAL|HISTORY|GEOGRAPHY|CIVICS|ECONOMICS/, '🌍'], [/COMPUTER|IT|CODING/, '💻'], [/ART|DRAW/, '🎨'], [/MUSIC/, '🎵'],
+  [/COMPUTER|IT|CODING/, '💻'], [/ART|DRAW/, '🎨'], [/MUSIC/, '🎵'],
   [/SPORT|PHYSICAL|PE$/, '⚽'], [/GK|GENERAL/, '💡'],
 ];
 
@@ -50,17 +52,6 @@ export function homeworkState(h: HomeworkItem): HomeworkState {
   const base: HomeworkState = due && due < t ? 'overdue' : due === t ? 'today' : 'upcoming';
   if (s === 'REJECTED') return base === 'upcoming' ? 'sentBack' : base;
   return base;
-}
-
-/** Counts for a tile: still to do, of which overdue or due today. */
-export function homeworkSummary(items: HomeworkItem[] | undefined) {
-  const open = (items ?? []).filter((h) => (h.taskStatus ?? 'ACTIVE') === 'ACTIVE' || h.handedIn);
-  const states = open.map(homeworkState);
-  const toDo = states.filter((x) => x === 'overdue' || x === 'today' || x === 'upcoming' || x === 'sentBack').length;
-  const overdue = states.filter((x) => x === 'overdue').length;
-  const dueToday = states.filter((x) => x === 'today').length;
-  const subjects = new Set(open.filter((h) => !['done', 'waiting'].includes(homeworkState(h))).map((h) => subjectName(h.subjectCode)));
-  return { toDo, overdue, dueToday, subjects: [...subjects] };
 }
 
 const STATE_LABEL: Record<HomeworkState, { text: string; bg: string; ink: string }> = {

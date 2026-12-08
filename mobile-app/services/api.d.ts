@@ -165,8 +165,8 @@ export function submitClassAttendance(attendanceRecord: AttendanceRecord[]): Pro
 export function getStudentProgress(): Promise<ApiObject>;
 export function getStudentAttendance(): Promise<ApiObject>;
 export function getStudentTasks(): Promise<any[]>;
-export function getMyHomework(): Promise<import('../components/school/Homework').HomeworkItem[]>;
-export function getChildHomework(studentId: string): Promise<import('../components/school/Homework').HomeworkItem[]>;
+export function getMySubjects(): Promise<import('../components/school/Subjects').SubjectSummary[]>;
+export function getChildSubjects(studentId: string): Promise<import('../components/school/Subjects').SubjectSummary[]>;
 export function getStudentSyllabus(): Promise<ApiObject>;
 export function getTaskQuestions(taskId: string): Promise<Record<string, string>>;
 export function submitTask(input: {
@@ -200,7 +200,7 @@ export interface TeacherQueue {
   pendingProgress: ApiObject[];
 }
 export function getTeacherQueue(): Promise<TeacherQueue>;
-export function decideMilestone(submissionId: string, action: 'approve' | 'reject', reason?: string): Promise<ApiObject>;
+export function decideMilestone(submissionId: string, action: 'approve' | 'reject', reason?: string, feedback?: string): Promise<ApiObject>;
 export function decideProgress(studentProgressId: string, action: 'approve' | 'reject', reason?: string): Promise<ApiObject>;
 
 export function getTimetableToday(): Promise<ApiObject[]>;

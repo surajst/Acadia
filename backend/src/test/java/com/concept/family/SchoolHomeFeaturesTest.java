@@ -36,9 +36,9 @@ import com.concept.shared.data.ParentRepository;
 import com.concept.shared.data.Student;
 import com.concept.shared.data.StudentRepository;
 import com.concept.student.app.StudentService;
-import com.concept.tasks.app.TasksService.StudentTaskView;
+import com.concept.tasks.app.SubjectHomeworkService;
+import com.concept.tasks.app.SubjectWork;
 import com.concept.tasks.app.TasksException;
-import com.concept.tasks.app.TasksService;
 import com.concept.tasks.data.TaskType;
 import com.concept.tasks.data.TeacherTask;
 import com.concept.tasks.data.TeacherTaskRepository;
@@ -69,7 +69,7 @@ class SchoolHomeFeaturesTest {
     @Autowired private ParentRepository parentRepository;
     @Autowired private StudentMetricRepository metricRepository;
     @Autowired private TeacherTaskRepository taskRepository;
-    @Autowired private TasksService tasksService;
+    @Autowired private SubjectHomeworkService subjectHomework;
     @Autowired private ParentService parentService;
     @Autowired private StudentService studentService;
     @Autowired private FamilyEngagementService engagement;
@@ -117,11 +117,10 @@ class SchoolHomeFeaturesTest {
         task.setCreatedAt(LocalDateTime.now());
         taskRepository.saveAndFlush(task);
 
-        @SuppressWarnings("unchecked")
-        List<StudentTaskView> seen = (List<StudentTaskView>) tasksService.childTasks(aaravPupil.getId(), aaravParent);
-        assertTrue(seen.stream().anyMatch(t -> "Fractions worksheet".equals(t.title()) && "MATHEMATICS".equals(t.subjectCode())),
-                "the parent sees the homework, with its subject");
-        assertThrows(TasksException.class, () -> tasksService.childTasks(aaravPupil.getId(), diyaParent),
+        List<SubjectWork.Summary> seen = subjectHomework.forChild(aaravPupil.getId(), aaravParent);
+        assertTrue(seen.stream().anyMatch(s -> s.work().stream().anyMatch(w -> "Fractions worksheet".equals(w.title()))),
+                "the parent sees the homework, under its subject");
+        assertThrows(TasksException.class, () -> subjectHomework.forChild(aaravPupil.getId(), diyaParent),
                 "another child's parent does not");
     }
 

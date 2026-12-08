@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  RefreshControl,
+  RefreshControl, TextInput,
 } from 'react-native';
 import { Stack } from 'expo-router';
 import { getTeacherQueue, decideMilestone, decideProgress } from '@/services/api';
@@ -39,6 +39,8 @@ export default function VerificationScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // The optional comment typed on each piece of work, sent with "Award XP".
+  const [comments, setComments] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const queue = await getTeacherQueue();
@@ -100,7 +102,7 @@ export default function VerificationScreen() {
   const decide = async (row: Row, action: 'approve' | 'reject') => {
     setBusyId(row.id);
     try {
-      if (row.kind === 'milestone') await decideMilestone(row.id, action);
+      if (row.kind === 'milestone') await decideMilestone(row.id, action, undefined, action === 'approve' ? comments[row.id] : undefined);
       else await decideProgress(row.id, action);
       // Refetch rather than removing locally -- approving one submission can
       // change what else is pending for the same student.
@@ -156,6 +158,19 @@ export default function VerificationScreen() {
               </View>
             </View>
 
+            {r.kind === 'milestone' ? (
+              <TextInput
+                style={s.comment}
+                value={comments[r.id] ?? ''}
+                onChangeText={(v) => setComments((c) => ({ ...c, [r.id]: v }))}
+                placeholder="Comment for the student (optional)"
+                placeholderTextColor={T.text3}
+                maxLength={1000}
+                multiline
+                accessibilityLabel={`Comment for the student on ${r.title}`}
+              />
+            ) : null}
+
             <View style={s.actions}>
               <TouchableOpacity
                 style={[s.btn, s.btnReject, busyId === r.id && s.busy]}
@@ -205,6 +220,10 @@ const makeStyles = (T: Theme) => StyleSheet.create({
   meta: { fontSize: 11.5, color: T.text3, marginTop: 3 },
 
   actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  comment: {
+    marginTop: 12, borderWidth: 1, borderColor: T.line, borderRadius: T.rXs, paddingHorizontal: 12, paddingVertical: 8,
+    fontSize: 13.5, color: T.text, backgroundColor: T.surface, minHeight: 40,
+  },
   btn: { flex: 1, minHeight: 44, borderRadius: T.rXs, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   btnReject: { backgroundColor: T.surface, borderColor: T.lineStrong },
   btnRejectText: { fontSize: 13.5, fontWeight: '600', color: T.text2 },

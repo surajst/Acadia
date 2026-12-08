@@ -240,12 +240,26 @@ public class OversightService {
 
     @Transactional
     public Map<String, Object> approveMilestone(UUID submissionId, UUID tenantId, Authentication authentication) {
+        return approveMilestone(submissionId, null, tenantId, authentication);
+    }
+
+    /**
+     * Approves the work, with an optional comment for the student (shown on
+     * their subject page, and to their parents).
+     */
+    @Transactional
+    public Map<String, Object> approveMilestone(UUID submissionId, String feedback, UUID tenantId, Authentication authentication) {
         try {
             AcademicSubmission submission = requireSubmission(submissionId, tenantId);
             if ("APPROVED".equals(submission.getStatus())) {
                 throw new IllegalArgumentException("Submission is already approved");
             }
+            String comment = feedback == null || feedback.isBlank() ? null : feedback.trim();
+            if (comment != null && comment.length() > 1000) {
+                throw new IllegalArgumentException("Keep the comment under 1000 characters.");
+            }
             submission.setStatus("APPROVED");
+            submission.setTeacherFeedback(comment);
             academicSubmissionRepository.saveAndFlush(submission);
 
             Student student = studentRepository.findByIdAndTenantId(submission.getStudentId(), tenant(authentication))

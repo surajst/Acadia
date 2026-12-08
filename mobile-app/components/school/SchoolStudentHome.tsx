@@ -4,15 +4,13 @@ import { useRouter } from 'expo-router';
 
 import { useProfilePhoto } from '@/context/ProfilePhotoContext';
 import { useTheme, type Theme } from '@/context/ThemeContext';
-import { getMyHomework } from '@/services/api';
-import { useCached } from '@/utils/cache';
 import HomeWheel from '../HomeWheel';
 import HubTile, { TileGrid } from '../fun/HubTile';
 import { FadeIn } from '../fun/Motion';
 import BirthdayCard, { isBirthday, turningAge } from '../ui/BirthdayCard';
 import StudentHeader from '../ui/StudentHeader';
 import { SectionLabel } from '../ui/TodaySection';
-import { homeworkSummary, type HomeworkItem } from './Homework';
+import { useSubjects } from './Subjects';
 import { SpaceSwitch } from './Space';
 
 /**
@@ -26,12 +24,17 @@ export default function SchoolStudentHome({ data, schoolName, refreshing, onRefr
   const s = useMemo(() => makeStyles(T), [T]);
   const router = useRouter();
   const { photoUri } = useProfilePhoto();
-  const { data: homework, refresh } = useCached<HomeworkItem[]>('school/homework/mine', getMyHomework);
+  const { data: subjects, refresh } = useSubjects(null, false);
 
   const m = data.metrics ?? {};
   const today = data.today ?? {};
   const next = today.nextClass;
-  const hw = homeworkSummary(homework);
+  const hw = {
+    toDo: (subjects ?? []).reduce((n, x) => n + x.toDo, 0),
+    overdue: (subjects ?? []).reduce((n, x) => n + x.overdue, 0),
+    dueToday: (subjects ?? []).reduce((n, x) => n + x.dueToday, 0),
+    subjects: (subjects ?? []).filter((x) => x.toDo > 0).map((x) => x.name),
+  };
   const go = (path: string) => () => router.push(path as never);
 
   return (
@@ -60,7 +63,7 @@ export default function SchoolStudentHome({ data, schoolName, refreshing, onRefr
         <FadeIn delay={40}>
           <TileGrid>
             <HubTile wide tone={hw.overdue ? 'orange' : hw.toDo ? 'purple' : 'green'} emoji="📚" title="Homework" testID="tile-homework"
-              value={homework === undefined ? '…' : hw.toDo ? `${hw.toDo} to do` : 'All caught up ✓'}
+              value={subjects === undefined ? '…' : hw.toDo ? `${hw.toDo} to do` : 'All caught up ✓'}
               caption={hw.overdue ? `${hw.overdue} overdue · ${hw.subjects.slice(0, 3).join(', ')}`
                 : hw.dueToday ? `${hw.dueToday} due today · ${hw.subjects.slice(0, 3).join(', ')}`
                 : hw.subjects.length ? hw.subjects.slice(0, 3).join(', ') : 'Nothing set right now'}

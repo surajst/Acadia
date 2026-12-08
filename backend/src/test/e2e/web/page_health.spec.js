@@ -214,6 +214,35 @@ test.describe('Mobile API Health', () => {
     expect(Array.isArray(tasksData)).toBeTruthy();
   });
 
+  test('Student Subjects API', async ({ request }) => {
+    const loginRes = await request.post('/api/mobile/auth/login', {
+      data: { email: 'arjun@gmail.com', password: process.env.DEMO_ADMIN_PASSWORD }
+    });
+    const { token } = await loginRes.json();
+    const res = await request.get('/api/student/subjects', { headers: { Authorization: `Bearer ${token}` } });
+    expect(res.ok()).toBeTruthy();
+    const subjects = await res.json();
+    expect(Array.isArray(subjects)).toBeTruthy();
+    expect(subjects.length).toBeGreaterThan(0);
+    expect(subjects[0]).toHaveProperty('teachers');
+    expect(subjects[0]).toHaveProperty('work');
+  });
+
+  test('Parent Child Subjects API, own child only', async ({ request }) => {
+    const loginRes = await request.post('/api/mobile/auth/login', {
+      data: { email: 'ramesh@gmail.com', password: process.env.DEMO_ADMIN_PASSWORD }
+    });
+    const { token } = await loginRes.json();
+    const headers = { Authorization: `Bearer ${token}` };
+    const kids = await (await request.get('/api/family/children', { headers })).json();
+    expect(kids.length).toBeGreaterThan(0);
+    const res = await request.get(`/api/parent/children/${kids[0].id}/subjects`, { headers });
+    expect(res.ok()).toBeTruthy();
+    expect(Array.isArray(await res.json())).toBeTruthy();
+    const other = await request.get('/api/parent/children/00000000-0000-0000-0000-000000000000/subjects', { headers });
+    expect(other.status()).toBe(403);
+  });
+
   test('Mobile Teacher Portal Tab Health', async ({ page }) => {
     // This test requires the Expo dev server running on port 8081.
     // Skip gracefully when not running in a mobile-capable environment.

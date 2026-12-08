@@ -165,7 +165,12 @@
                 const reason = prompt("Enter a reason for rejection (optional):");
                 if (reason === null) return;
                 if (reason.trim() !== '') formData.append('reason', reason);
-            } else { if (!confirm(`Are you sure you want to approve this task?`)) return; }
+            } else {
+                // Cancel stops the approval; OK with an empty box approves with no comment.
+                const comment = prompt("Approve this work. Add a comment for the student and their parents (optional):");
+                if (comment === null) return;
+                if (comment.trim() !== '') formData.append('feedback', comment.trim());
+            }
             const csrfToken = document.querySelector('input[name="_csrf"]').value;
             const targetUrl = actionState === 'approve' ? '/api/teacher/milestone/approve' : '/api/teacher/milestone/reject';
             try {

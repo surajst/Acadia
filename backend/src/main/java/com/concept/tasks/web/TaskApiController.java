@@ -2,6 +2,7 @@ package com.concept.tasks.web;
 
 import com.concept.tasks.app.CreateTaskRequest;
 import com.concept.tasks.app.TasksException;
+import com.concept.tasks.app.SubjectHomeworkService;
 import com.concept.tasks.app.TasksService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,9 +28,11 @@ import java.util.UUID;
 public class TaskApiController {
 
     private final TasksService tasksService;
+    private final SubjectHomeworkService subjectHomework;
 
-    public TaskApiController(TasksService tasksService) {
+    public TaskApiController(TasksService tasksService, SubjectHomeworkService subjectHomework) {
         this.tasksService = tasksService;
+        this.subjectHomework = subjectHomework;
     }
 
     @PostMapping("/teacher/tasks/create")
@@ -141,10 +144,16 @@ public class TaskApiController {
         return ResponseEntity.ok(tasksService.studentTasks(authentication));
     }
 
-    @GetMapping("/parent/children/{studentId}/homework")
+    @GetMapping("/student/subjects")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<?> mySubjects(Authentication authentication) {
+        return ResponseEntity.ok(subjectHomework.forStudent(authentication));
+    }
+
+    @GetMapping("/parent/children/{studentId}/subjects")
     @PreAuthorize("hasRole('PARENT')")
-    public ResponseEntity<?> childHomework(@PathVariable UUID studentId, Authentication authentication) {
-        return ResponseEntity.ok(tasksService.childTasks(studentId, authentication));
+    public ResponseEntity<?> childSubjects(@PathVariable UUID studentId, Authentication authentication) {
+        return ResponseEntity.ok(subjectHomework.forChild(studentId, authentication));
     }
 
     @GetMapping("/student/tasks/{taskId}/questions")
