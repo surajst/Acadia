@@ -132,6 +132,11 @@
                 <span class="count" th:if="${navCountStaff != null and navCountStaff > 0}" th:text="${navCountStaff}">3</span>
             </a>
 
+            <a class="navlink" href="/web/admin/admissions" th:if="${shell == null or shell.role() == 'ADMIN'}"
+               th:classappend="${shell != null and shell.on('/web/admin/admissions')} ? 'active' : ''">
+                <span class="dot"></span> Admissions
+            </a>
+
             <!-- These six were reachable only from cards on the management
                  page, so nothing in the navigation said they existed. -->
             <a class="navlink" href="/web/admin/assignments" th:if="${shell == null or shell.role() == 'ADMIN'}"
