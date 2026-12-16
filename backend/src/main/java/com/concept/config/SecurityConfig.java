@@ -57,6 +57,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/onboard/**").permitAll() // public self-serve school signup
                         .requestMatchers("/api/family/signup").permitAll() // public family sign-up (rate-limited)
+                        // The admissions calling agent: the page it answers from, and where it reports
+                        // finished calls. The key in the path names the school; calls are re-checked
+                        // with the calling service before anything is filed (AdmissionCaptureService).
+                        .requestMatchers("/api/public/admissions/**").permitAll()
                         .requestMatchers("/api/family/parent-session").hasRole("STUDENT") // a child hands the phone back, with the parent's PIN
                         .requestMatchers("/api/family/kid/**").hasRole("STUDENT") // a family child's home, store and profile
                         .requestMatchers("/api/family/**").hasRole("PARENT")

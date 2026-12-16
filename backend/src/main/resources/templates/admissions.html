@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" style="height:100vh; height:100dvh; overflow:hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admissions &middot; ACADIA</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="icon" type="image/png" href="/images/acadia-logo.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <style>
+        .adm-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:16px; align-items:start; }
+        @media (max-width: 1100px) { .adm-grid { grid-template-columns:1fr; } }
+        .adm-row { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) auto; gap:12px;
+                   align-items:center; padding:12px 18px; border-top:1px solid var(--line); cursor:pointer; }
+        .adm-row:hover { background:var(--surface-2); }
+        .adm-row.is-on { background:var(--brand-50); }
+        .adm-name { font-weight:600; color:var(--text); font-size:14px; }
+        .adm-meta { font-size:12.5px; color:var(--text-3); }
+        .adm-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .adm-stats > div + div { border-left:1px solid var(--line); }
+        @media (max-width: 800px) { .adm-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        .adm-kv { display:grid; grid-template-columns:120px 1fr; gap:6px 12px; font-size:13.5px; }
+        .adm-kv dt { color:var(--text-3); }
+        .adm-kv dd { color:var(--text); overflow-wrap:anywhere; }
+        .adm-note { padding:8px 0; border-top:1px dashed var(--line); font-size:13px; }
+        .adm-note:first-child { border-top:0; }
+        .adm-summary { background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-sm);
+                       padding:10px 12px; font-size:13.5px; color:var(--text-2); white-space:pre-wrap; }
+        .adm-addr { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; word-break:break-all; }
+        .adm-hidden { display:none !important; }
+        .adm-error { color:var(--danger); font-size:13px; }
+        .adm-ok { color:var(--success); font-size:13px; }
+        textarea.field { min-height:84px; resize:vertical; }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+
+    <div class="shell-main">
+        <header th:replace="~{fragments/shell :: topbar('Admissions', 'Enquiries from calls, walk-ins and the office')}"></header>
+
+        <div class="shell-body">
+            <div class="shell-content">
+            <main class="py-6 space-y-4">
+
+                <section class="card adm-stats" aria-label="Admissions at a glance">
+                    <div class="stat-seg"><p class="field-label">New</p><p class="stat-value" id="statNew">0</p>
+                        <p class="adm-meta">not contacted yet</p></div>
+                    <div class="stat-seg"><p class="field-label">Call back due</p><p class="stat-value" id="statDue" style="color:var(--warn)">0</p>
+                        <p class="adm-meta">today or overdue</p></div>
+                    <div class="stat-seg"><p class="field-label">In progress</p><p class="stat-value" id="statProgress">0</p>
+                        <p class="adm-meta">contacted, visiting or applied</p></div>
+                    <div class="stat-seg"><p class="field-label">Admitted</p><p class="stat-value" id="statAdmitted" style="color:var(--success)">0</p>
+                        <p class="adm-meta">from enquiries</p></div>
+                </section>
+
+                <div class="flex flex-wrap items-center gap-3 justify-between">
+                    <div class="segmented" role="tablist" aria-label="Admissions views">
+                        <button type="button" class="is-on" data-tab="enquiries" role="tab">Enquiries</button>
+                        <button type="button" data-tab="setup" role="tab">Calling agent setup</button>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="addToggle">+ Add enquiry</button>
+                </div>
+
+                <!-- Add an enquiry the office took -->
+                <section class="card p-5 adm-hidden" id="addCard">
+                    <h2 class="card-title mb-1">Add an enquiry</h2>
+                    <p class="card-sub mb-4">A parent who walked in or rang the office.</p>
+                    <form id="addForm" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <label><span class="field-label">Parent's name *</span><input class="field mt-1" name="parentName" required></label>
+                        <label><span class="field-label">Phone *</span><input class="field mt-1" name="phone" required inputmode="tel"></label>
+                        <label><span class="field-label">How they came</span>
+                            <select class="field mt-1" name="source">
+                                <option value="WALK_IN">Walk-in</option>
+                                <option value="PHONE_OFFICE">Phone (office)</option>
+                                <option value="WEBSITE">Website</option>
+                            </select></label>
+                        <label><span class="field-label">Child's name</span><input class="field mt-1" name="childName"></label>
+                        <label><span class="field-label">Class wanted</span><input class="field mt-1" name="classWanted" placeholder="e.g. Grade 3"></label>
+                        <label><span class="field-label">Current school</span><input class="field mt-1" name="currentSchool"></label>
+                        <label class="md:col-span-3"><span class="field-label">Note</span><input class="field mt-1" name="note" placeholder="What they asked about"></label>
+                        <div class="md:col-span-3 flex items-center gap-3">
+                            <button class="btn btn-primary btn-sm" type="submit">Save enquiry</button>
+                            <button class="btn btn-secondary btn-sm" type="button" id="addCancel">Cancel</button>
+                            <span id="addMsg" class="adm-error" role="status"></span>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Enquiries -->
+                <div id="tab-enquiries" class="adm-grid">
+                    <section class="card overflow-hidden">
+                        <div class="p-4 flex flex-wrap gap-3 items-center justify-between">
+                            <div class="segmented" id="filters" aria-label="Filter enquiries">
+                                <button type="button" class="is-on" data-filter="open">Open</button>
+                                <button type="button" data-filter="NEW">New</button>
+                                <button type="button" data-filter="due">Call back due</button>
+                                <button type="button" data-filter="ADMITTED">Admitted</button>
+                                <button type="button" data-filter="NOT_JOINING">Not joining</button>
+                                <button type="button" data-filter="all">All</button>
+                            </div>
+                            <input class="field" style="max-width:220px; padding:8px 12px" id="search" placeholder="Search name or phone" aria-label="Search enquiries">
+                        </div>
+                        <div id="list"></div>
+                        <p id="listEmpty" class="empty-inline p-6 text-center adm-meta adm-hidden">No enquiries here yet.</p>
+                    </section>
+
+                    <section class="card p-5" id="detail">
+                        <p class="adm-meta" id="detailEmpty">Pick an enquiry to see the call, notes and next step.</p>
+                        <div id="detailBody" class="adm-hidden space-y-4"></div>
+                    </section>
+                </div>
+
+                <!-- Setup -->
+                <div id="tab-setup" class="adm-hidden space-y-4">
+                    <section class="card p-5 space-y-3">
+                        <h2 class="card-title">Connect the calling agent</h2>
+                        <p class="card-sub">Give these two addresses to the calling agent (Nutaan). The first is what it answers parents from; the second is where it reports each finished call, which then appears here as an enquiry.</p>
+                        <div>
+                            <p class="field-label">1 · Knowledge base address (answers)</p>
+                            <div class="flex gap-2 items-center mt-1">
+                                <code class="adm-addr field" id="infoUrl" style="padding:9px 12px"></code>
+                                <button class="btn btn-secondary btn-sm" type="button" data-copy="infoUrl">Copy</button>
+                                <a class="btn btn-secondary btn-sm" id="infoPreview" target="_blank" rel="noopener">Preview</a>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="field-label">2 · Post-call webhook address (keep this private)</p>
+                            <div class="flex gap-2 items-center mt-1">
+                                <code class="adm-addr field" id="webhookUrl" style="padding:9px 12px"></code>
+                                <button class="btn btn-secondary btn-sm" type="button" data-copy="webhookUrl">Copy</button>
+                                <button class="btn btn-ghost-danger btn-sm" type="button" id="rotate">New address</button>
+                            </div>
+                        </div>
+                        <p class="adm-meta" id="checkingNote"></p>
+                        <p class="adm-meta">In the agent's settings, ask it to collect <b>parent_name</b>, <b>child_name</b>, <b>class_wanted</b> and <b>current_school</b>. The caller's number is recorded automatically.</p>
+                    </section>
+
+                    <section class="card p-5">
+                        <h2 class="card-title mb-1">What the agent may tell parents</h2>
+                        <p class="card-sub mb-4">Classes and annual fees are read from your school setup and fee plans, so they stay current. Add everything else here. The agent answers only from this; anything else becomes a call-back.</p>
+                        <form id="settingsForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <label class="md:col-span-2 flex items-center gap-2">
+                                <input type="checkbox" name="admissionsOpen"> <span>Admissions are open</span></label>
+                            <label><span class="field-label">Eligibility</span><textarea class="field mt-1" name="eligibility" placeholder="Age by 1 June: Grade 1 — 6 years. Documents: birth certificate, last report card…"></textarea></label>
+                            <label><span class="field-label">Important dates</span><textarea class="field mt-1" name="importantDates" placeholder="Forms from 1 Jan. Entrance test 15 Feb. Classes begin 1 June."></textarea></label>
+                            <label><span class="field-label">More about fees</span><textarea class="field mt-1" name="feeNotes" placeholder="One-time admission fee, transport, instalments…"></textarea></label>
+                            <label><span class="field-label">Contact &amp; visiting hours</span><textarea class="field mt-1" name="contactDetails" placeholder="Office open Mon–Sat 9–1. Address…"></textarea></label>
+                            <label class="md:col-span-2"><span class="field-label">Other information</span><textarea class="field mt-1" name="extraInfo" placeholder="Board, medium of instruction, facilities, bus areas…"></textarea></label>
+                            <label><span class="field-label">Agent id (optional)</span><input class="field mt-1" name="agentId" placeholder="Only calls from this agent are accepted"></label>
+                            <div class="md:col-span-2 flex items-center gap-3">
+                                <button class="btn btn-primary btn-sm" type="submit">Save</button>
+                                <span id="settingsMsg" role="status"></span>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+
+            </main>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const API = '/api/admin/admissions';
+    // An object, not nested arrays: two opening brackets in a row start a Thymeleaf inline expression.
+    const STATUSES = Object.entries({ NEW: 'New', CONTACTED: 'Contacted', VISIT_BOOKED: 'Visit booked',
+        APPLIED: 'Applied', ADMITTED: 'Admitted', NOT_JOINING: 'Not joining' });
+    const STATUS_BADGE = { NEW:'badge--brand', CONTACTED:'badge--info', VISIT_BOOKED:'badge--info', APPLIED:'badge--warn', ADMITTED:'badge--success', NOT_JOINING:'badge--neutral' };
+    let enquiries = [], selected = null, filter = 'open', classes = null;
+
+    // Everything a caller said reaches this page; it is always text, never markup.
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const today = () => new Date().toISOString().slice(0, 10);
+    const when = (iso) => iso ? new Date(iso).toLocaleString('en-IN', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) : '';
+    const isDue = (e) => e.open && e.nextFollowUp && e.nextFollowUp <= today();
+
+    async function call(path, opts = {}) {
+        const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || 'Something went wrong, try again');
+        return body;
+    }
+    const post = (path, data) => call(path, { method: 'POST', body: JSON.stringify(data ?? {}) });
+
+    // ── List ───────────────────────────────────────────────────────────
+    async function loadList() {
+        enquiries = await call('/enquiries');
+        renderStats();
+        renderList();
+    }
+
+    function renderStats() {
+        document.getElementById('statNew').textContent = enquiries.filter(e => e.status === 'NEW').length;
+        document.getElementById('statDue').textContent = enquiries.filter(isDue).length;
+        document.getElementById('statProgress').textContent = enquiries.filter(e => ['CONTACTED','VISIT_BOOKED','APPLIED'].includes(e.status)).length;
+        document.getElementById('statAdmitted').textContent = enquiries.filter(e => e.status === 'ADMITTED').length;
+    }
+
+    function renderList() {
+        const q = document.getElementById('search').value.trim().toLowerCase();
+        const rows = enquiries.filter(e => {
+            if (filter === 'open' && !e.open) return false;
+            if (filter === 'due' && !isDue(e)) return false;
+            if (!['open','due','all'].includes(filter) && e.status !== filter) return false;
+            if (!q) return true;
+            return [e.parentName, e.childName, e.phone].some(v => (v || '').toLowerCase().includes(q));
+        });
+        document.getElementById('listEmpty').classList.toggle('adm-hidden', rows.length > 0);
+        document.getElementById('list').innerHTML = rows.map(e => `
+            <div class="adm-row ${selected === e.id ? 'is-on' : ''}" data-id="${e.id}" tabindex="0" role="button">
+                <div>
+                    <div class="adm-name">${esc(e.parentName || 'Caller ' + (e.phone || ''))}</div>
+                    <div class="adm-meta">${esc(e.childName ? 'for ' + e.childName : 'child not named')}${e.classWanted ? ' · ' + esc(e.classWanted) : ''}</div>
+                </div>
+                <div class="adm-meta">${esc(e.phone || '')}<br>${esc(e.sourceLabel)}${e.verified ? '' : ' · <span title="Received before call checking was set up">unchecked</span>'}</div>
+                <div class="adm-meta">${isDue(e) ? '<span class="badge badge--warn">Call back due</span>' : when(e.createdAt)}</div>
+                <span class="badge ${STATUS_BADGE[e.status] || 'badge--neutral'}">${esc(e.statusLabel)}</span>
+            </div>`).join('');
+    }
+
+    document.getElementById('list').addEventListener('click', (ev) => {
+        const row = ev.target.closest('.adm-row');
+        if (row) open(row.dataset.id);
+    });
+    document.getElementById('list').addEventListener('keydown', (ev) => {
+        const row = ev.target.closest('.adm-row');
+        if (row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); open(row.dataset.id); }
+    });
+    document.getElementById('filters').addEventListener('click', (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        filter = b.dataset.filter;
+        document.querySelectorAll('#filters button').forEach(x => x.classList.toggle('is-on', x === b));
+        renderList();
+    });
+    document.getElementById('search').addEventListener('input', renderList);
+
+    // ── Detail ─────────────────────────────────────────────────────────
+    async function open(id) {
+        selected = id;
+        renderList();
+        showDetail(await call('/enquiries/' + id));
+    }
+
+    function showDetail(d) {
+        const e = d.enquiry;
+        const idx = enquiries.findIndex(x => x.id === e.id);
+        if (idx >= 0) enquiries[idx] = e;
+        renderStats(); renderList();
+        document.getElementById('detailEmpty').classList.add('adm-hidden');
+        const body = document.getElementById('detailBody');
+        body.classList.remove('adm-hidden');
+        const statusOptions = STATUSES.filter(([v]) => v !== 'ADMITTED' || e.status === 'ADMITTED' || !e.studentId)
+            .map(([v, l]) => `<option value="${v}" ${v === e.status ? 'selected' : ''}>${l}</option>`).join('');
+        body.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 class="card-title" style="font-size:18px">${esc(e.parentName || 'Unnamed caller')}</h2>
+                    <p class="card-sub">${esc(e.sourceLabel)} · ${when(e.createdAt)}</p>
+                </div>
+                <span class="badge ${STATUS_BADGE[e.status] || 'badge--neutral'}">${esc(e.statusLabel)}</span>
+            </div>
+            <dl class="adm-kv">
+                <dt>Phone</dt><dd>${e.phone ? `<a class="text-indigo-600 font-semibold" href="tel:${esc(e.phone)}">${esc(e.phone)}</a>` : '—'}</dd>
+                <dt>Child</dt><dd>${esc(e.childName || '—')}</dd>
+                <dt>Class wanted</dt><dd>${esc(e.classWanted || '—')}</dd>
+                <dt>Current school</dt><dd>${esc(e.currentSchool || '—')}</dd>
+            </dl>
+            ${e.summary ? `<div><p class="field-label mb-1">What the call was about</p><div class="adm-summary">${esc(e.summary)}</div></div>` : ''}
+            ${e.recordingUrl ? `<p><a class="btn btn-secondary btn-sm" href="${esc(e.recordingUrl)}" target="_blank" rel="noopener noreferrer">▶ Listen to the call</a></p>` : ''}
+            ${!e.verified ? '<p class="adm-meta">This call arrived before call checking was switched on, so its details are as the agent sent them.</p>' : ''}
+
+            ${e.status === 'ADMITTED' ? `<p class="adm-ok">Admitted${e.studentId ? ' — now on the roster.' : '.'}</p>` : `
+            <div class="grid grid-cols-2 gap-3">
+                <label><span class="field-label">Status</span>
+                    <select class="field mt-1" id="dStatus">${statusOptions}</select></label>
+                <label><span class="field-label">Call back on</span>
+                    <input class="field mt-1" type="date" id="dFollow" value="${esc(e.nextFollowUp || '')}"></label>
+            </div>`}
+            <p id="dMsg" role="status"></p>
+
+            <div>
+                <p class="field-label mb-1">Notes</p>
+                <div id="dNotes">${d.notes.length ? d.notes.map(n => `
+                    <div class="adm-note"><div>${esc(n.body)}</div>
+                    <div class="adm-meta">${esc(n.author || '')} · ${when(n.createdAt)}</div></div>`).join('') : '<p class="adm-meta">No notes yet.</p>'}</div>
+                <form id="dNoteForm" class="flex gap-2 mt-2">
+                    <input class="field" id="dNote" placeholder="Called, will visit Saturday…" style="padding:9px 12px">
+                    <button class="btn btn-secondary btn-sm" type="submit">Add</button>
+                </form>
+            </div>
+
+            ${e.status !== 'ADMITTED' ? `
+            <details id="admitBox" class="card p-4" style="box-shadow:none">
+                <summary class="card-title" style="cursor:pointer">Admit this child</summary>
+                <p class="card-sub mt-1 mb-3">Adds the child to the roster with ${esc(e.parentName || 'the parent')} as guardian.</p>
+                <form id="admitForm" class="grid grid-cols-2 gap-3">
+                    <label><span class="field-label">First name *</span><input class="field mt-1" name="firstName" required value="${esc(firstWord(e.childName))}"></label>
+                    <label><span class="field-label">Last name</span><input class="field mt-1" name="lastName" value="${esc(restWords(e.childName))}"></label>
+                    <label><span class="field-label">Class *</span><select class="field mt-1" name="classSectionId" required id="admitClass"><option value="">Pick a class</option></select></label>
+                    <label><span class="field-label">Roll number *</span><input class="field mt-1" name="rollNumber" required></label>
+                    <div class="col-span-2 flex items-center gap-3">
+                        <button class="btn btn-success btn-sm" type="submit">Admit</button>
+                        <span id="admitMsg" role="status"></span>
+                    </div>
+                </form>
+            </details>` : ''}`;
+
+        const say = (el, text, ok) => { el.textContent = text; el.className = ok ? 'adm-ok' : 'adm-error'; };
+        const msg = document.getElementById('dMsg');
+        const statusSel = document.getElementById('dStatus');
+        if (statusSel) statusSel.addEventListener('change', async () => {
+            try { showDetail(await post(`/enquiries/${e.id}/status`, { status: statusSel.value })); }
+            catch (err) { say(msg, err.message); }
+        });
+        const follow = document.getElementById('dFollow');
+        if (follow) follow.addEventListener('change', async () => {
+            try { showDetail(await post(`/enquiries/${e.id}/follow-up`, { date: follow.value })); }
+            catch (err) { say(msg, err.message); }
+        });
+        document.getElementById('dNoteForm').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const text = document.getElementById('dNote').value;
+            try { showDetail(await post(`/enquiries/${e.id}/notes`, { body: text })); }
+            catch (err) { say(msg, err.message); }
+        });
+        const admit = document.getElementById('admitForm');
+        if (admit) {
+            fillClasses();
+            admit.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const f = new FormData(admit);
+                const out = document.getElementById('admitMsg');
+                try {
+                    const r = await post(`/enquiries/${e.id}/admit`, Object.fromEntries(f));
+                    showDetail(await call('/enquiries/' + e.id));
+                    const m = document.getElementById('dMsg');
+                    say(m, 'Admitted and added to the roster.' + (r.credentials ? ' One-time logins: ' + r.credentials : ''), true);
+                } catch (err) { say(out, err.message); }
+            });
+        }
+    }
+
+    const firstWord = (s) => (s || '').trim().split(/\s+/)[0] || '';
+    const restWords = (s) => (s || '').trim().split(/\s+/).slice(1).join(' ');
+
+    async function fillClasses() {
+        if (!classes) classes = await call('/classes');
+        const sel = document.getElementById('admitClass');
+        if (sel) sel.insertAdjacentHTML('beforeend', classes.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join(''));
+    }
+
+    // ── Add ────────────────────────────────────────────────────────────
+    const addCard = document.getElementById('addCard');
+    document.getElementById('addToggle').addEventListener('click', () => { addCard.classList.toggle('adm-hidden'); });
+    document.getElementById('addCancel').addEventListener('click', () => addCard.classList.add('adm-hidden'));
+    document.getElementById('addForm').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const form = ev.target;
+        try {
+            const e = await post('/enquiries', Object.fromEntries(new FormData(form)));
+            form.reset();
+            addCard.classList.add('adm-hidden');
+            document.getElementById('addMsg').textContent = '';
+            await loadList();
+            open(e.id);
+        } catch (err) { document.getElementById('addMsg').textContent = err.message; }
+    });
+
+    // ── Tabs ───────────────────────────────────────────────────────────
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('is-on', x === b));
+        document.getElementById('tab-enquiries').classList.toggle('adm-hidden', b.dataset.tab !== 'enquiries');
+        document.getElementById('tab-setup').classList.toggle('adm-hidden', b.dataset.tab !== 'setup');
+        if (b.dataset.tab === 'setup') loadSettings();
+    }));
+
+    // ── Setup ──────────────────────────────────────────────────────────
+    function showSettings(s) {
+        const origin = window.location.origin;
+        document.getElementById('infoUrl').textContent = origin + s.infoPath;
+        document.getElementById('infoPreview').href = s.infoPath;
+        document.getElementById('webhookUrl').textContent = origin + s.webhookPath;
+        document.getElementById('checkingNote').textContent = s.callChecking
+            ? 'Call checking is on: each reported call is confirmed with Nutaan before it is filed.'
+            : 'Call checking is off (no Nutaan API key on the server yet). Calls are accepted on the private address alone and marked unchecked.';
+        const f = document.getElementById('settingsForm');
+        f.admissionsOpen.checked = !!s.admissionsOpen;
+        ['eligibility','importantDates','feeNotes','contactDetails','extraInfo','agentId'].forEach(k => { f[k].value = s[k] || ''; });
+    }
+    async function loadSettings() { showSettings(await call('/settings')); }
+
+    document.getElementById('settingsForm').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const f = ev.target;
+        const data = { admissionsOpen: f.admissionsOpen.checked };
+        ['eligibility','importantDates','feeNotes','contactDetails','extraInfo','agentId'].forEach(k => data[k] = f[k].value);
+        const m = document.getElementById('settingsMsg');
+        try { showSettings(await post('/settings', data)); m.textContent = 'Saved. The agent uses this from the next call.'; m.className = 'adm-ok'; }
+        catch (err) { m.textContent = err.message; m.className = 'adm-error'; }
+    });
+    // Replacing the address cuts the agent off until it is given the new one,
+    // so it takes a second click rather than a browser pop-up.
+    const rotate = document.getElementById('rotate');
+    rotate.addEventListener('click', async () => {
+        if (!rotate.dataset.armed) {
+            rotate.dataset.armed = '1';
+            rotate.textContent = 'Click again — the old address stops working';
+            setTimeout(() => { delete rotate.dataset.armed; rotate.textContent = 'New address'; }, 5000);
+            return;
+        }
+        delete rotate.dataset.armed;
+        rotate.textContent = 'New address';
+        try { showSettings(await post('/settings/new-webhook-address')); }
+        catch (err) { document.getElementById('settingsMsg').textContent = err.message; }
+    });
+    document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+        const text = document.getElementById(b.dataset.copy).textContent;
+        try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); } catch (_) {}
+    }));
+
+    loadList();
+})();
+</script>
+</body>
+</html>
