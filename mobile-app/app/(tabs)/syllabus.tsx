@@ -1,9 +1,10 @@
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl,
-  TouchableOpacity, ActivityIndicator,
+  TouchableOpacity, ActivityIndicator, Platform,
 } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { getStudentSyllabus, getSubjects } from '../../services/api';
+import { getStudentSyllabus, getSubjects, getTenupLaunch, getTenupTopics, type TenupTopic } from '../../services/api';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 // Only for FALLBACK_ACCENTS below -- success/warn are not brand-family tokens.
 import baseT from '../../constants/theme';
@@ -32,12 +33,21 @@ export default function SyllabusScreen() {
   const [subjectOrder, setSubjectOrder]     = useState<string[]>([]);
   const [subjectDisplay, setSubjectDisplay] = useState<Record<string, string>>({});
   const [subjectAccent, setSubjectAccent]   = useState<Record<string, string>>({});
+  // TenUp practice: which topics have it, and the one being opened.
+  const [tenup, setTenup]                   = useState<Record<string, TenupTopic>>({});
+  const [opening, setOpening]               = useState<string | null>(null);
+  const [tenupError, setTenupError]         = useState<string | null>(null);
 
   const fetchSyllabus = useCallback(async () => {
     try {
       setError(null);
-      const data = await getStudentSyllabus();
+      const [data, practice] = await Promise.all([
+        getStudentSyllabus(),
+        // TenUp practice is extra: if it can't be loaded, the syllabus still shows.
+        getTenupTopics().catch(() => [] as TenupTopic[]),
+      ]);
       setTopics(Array.isArray(data) ? data : []);
+      setTenup(Object.fromEntries(practice.map((p) => [p.topicId, p])));
     } catch (err) {
       console.error('Syllabus fetch error:', err);
       setError('Could not load syllabus. Pull down to retry.');
@@ -68,6 +78,29 @@ export default function SyllabusScreen() {
   const CHIP_TO_CODE: Record<string, string> = Object.fromEntries(
     availableCodes.map((code) => [subjectDisplay[code] ?? code, code])
   );
+
+  // Opens TenUp on this topic's chapter. On phones it slides up in the in-app browser and the
+  // syllabus refreshes when the student closes it; on the web it opens in a new tab.
+  const openPractice = async (topicId: string) => {
+    setTenupError(null);
+    setOpening(topicId);
+    // The web blocks a tab opened after a wait, so open it first and send it on once the address is ready.
+    const tab = Platform.OS === 'web' && typeof window !== 'undefined' ? window.open('', '_blank') : null;
+    try {
+      const { url } = await getTenupLaunch(topicId);
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        await WebBrowser.openBrowserAsync(url);
+        await fetchSyllabus();
+      }
+    } catch {
+      tab?.close();
+      setTenupError('Practice could not open. Please try again.');
+    } finally {
+      setOpening(null);
+    }
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -123,6 +156,12 @@ export default function SyllabusScreen() {
 
         <View style={{ height: 16 }} />
 
+        {tenupError && (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>{tenupError}</Text>
+          </View>
+        )}
+
         {error ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>{error}</Text>
@@ -172,6 +211,27 @@ export default function SyllabusScreen() {
                         </View>
                       )}
                     </View>
+                    {tenup[topic.id] && (
+                      <View style={styles.practiceRow}>
+                        <Text style={styles.practiceScore}>
+                          {tenup[topic.id].lastScore != null
+                            ? `Last practice check: ${tenup[topic.id].lastScore}/${tenup[topic.id].lastMax}`
+                            : 'Chapter practice and check'}
+                        </Text>
+                        <TouchableOpacity
+                          testID={`tenup-practise-${topic.id}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Practise ${topic.topicName}`}
+                          style={[styles.practiceButton, opening === topic.id && styles.practiceButtonBusy]}
+                          disabled={opening !== null}
+                          onPress={() => openPractice(topic.id)}
+                        >
+                          {opening === topic.id
+                            ? <ActivityIndicator size="small" color={T.surface} />
+                            : <Text style={styles.practiceButtonText}>Practise</Text>}
+                        </TouchableOpacity>
+                      </View>
+                    )}
                   </View>
                 ))}
               </View>
@@ -223,4 +283,12 @@ const makeStyles = (T: Theme) => StyleSheet.create({
                         borderWidth: 1, borderColor: T.line,
                         justifyContent: 'center', alignItems: 'center', height: 90 },
   emptyText:          { color: T.text3, fontSize: 14, textAlign: 'center' },
+  practiceRow:        { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                        gap: 12, marginTop: 10, paddingTop: 10,
+                        borderTopWidth: 1, borderTopColor: T.line },
+  practiceScore:      { color: T.text3, fontSize: 13, flex: 1 },
+  practiceButton:     { backgroundColor: T.brand, borderRadius: 18, minHeight: 36, minWidth: 96,
+                        paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center' },
+  practiceButtonBusy: { opacity: 0.7 },
+  practiceButtonText: { color: T.surface, fontSize: 14, fontWeight: '700' },
 });

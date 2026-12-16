@@ -420,6 +420,11 @@ jobs:
     # in source: the seeders have no default (see SeedCredentials).
     env:
       DEMO_ADMIN_PASSWORD: ci-only-throwaway-not-a-real-password
+      # Throwaway TenUp integration settings so the Practise button and the results endpoint are on
+      # in CI (mobile/tenup_practice.spec.js). TENUP_BASE_URL is never contacted: the test answers it.
+      ACADIA_TENUP_LAUNCH_SECRET: ci-only-tenup-launch-secret-not-a-real-one
+      ACADIA_TENUP_RESULTS_SECRET: ci-only-tenup-results-secret-not-a-real-one
+      TENUP_BASE_URL: https://tenup.ci.invalid
 
     steps:
       - uses: actions/checkout@v4

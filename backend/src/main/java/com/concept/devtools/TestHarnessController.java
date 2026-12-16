@@ -69,6 +69,7 @@ public class TestHarnessController {
     @Autowired private FeeTransactionRepository feeTransactionRepository;
     @Autowired private FeeManagementService feeManagementService;
     @Autowired private StudentProgressRepository studentProgressRepository;
+    @Autowired private com.concept.tenup.data.TenupResultRepository tenupResultRepository;
     @Autowired private TeacherTaskRepository teacherTaskRepository;
     @Autowired private com.concept.video.data.LearningVideoRepository learningVideoRepository;
     @Autowired private com.concept.video.data.VideoViewRepository videoViewRepository;
@@ -242,6 +243,7 @@ public class TestHarnessController {
             parentQuestRepository.deleteAllInBatch();
             parentRewardRepository.deleteAllInBatch();
             studentProgressRepository.deleteAllInBatch();
+            tenupResultRepository.deleteAllInBatch(); // TenUp chapter-check results go with the progress they completed
             academicSubmissionRepository.deleteAllInBatch();
             videoViewRepository.deleteAllInBatch();
             learningVideoRepository.deleteAllInBatch();
