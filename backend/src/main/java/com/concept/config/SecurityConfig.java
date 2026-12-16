@@ -56,6 +56,8 @@ public class SecurityConfig {
                 // NO .sessionManagement(STATELESS) — allows both JWT and session
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/onboard/**").permitAll() // public self-serve school signup
+                        // TenUp's results: no sign-in, the HMAC signature header is checked in TenupPracticeService
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/integrations/tenup/results").permitAll()
                         .requestMatchers("/api/family/signup").permitAll() // public family sign-up (rate-limited)
                         // The admissions calling agent: the page it answers from, and where it reports
                         // finished calls. The key in the path names the school; calls are re-checked

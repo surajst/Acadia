@@ -33,6 +33,10 @@ public class Curriculum extends BaseTenantEntity {
     @Column(name = "xp_reward", nullable = false)
     private Integer xpReward = 50;
 
+    /** The TenUp chapter this topic is, e.g. "MATHS_7-03". Null: matched by class and name. */
+    @Column(name = "tenup_chapter", length = 16)
+    private String tenupChapter;
+
     public Curriculum() {}
 
     public UUID getId() {
@@ -94,4 +98,7 @@ public class Curriculum extends BaseTenantEntity {
     public void setXpReward(Integer xpReward) {
         this.xpReward = xpReward;
     }
+    public String getTenupChapter() { return tenupChapter; }
+
+    public void setTenupChapter(String tenupChapter) { this.tenupChapter = tenupChapter; }
 }
