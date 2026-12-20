@@ -47,7 +47,7 @@ public class FeeController {
     public String showFeeDashboard(@RequestParam(value = "page", defaultValue = "0") int pageParam,
                                    @RequestParam(value = "size", defaultValue = "20") int sizeParam,
                                    Model model, Authentication authentication) {
-        String role = requireAdmin(authentication, "view the financial ledger");
+        String role = requireAdminOrPrincipal(authentication, "view the financial ledger");
         UUID tenantId = tenantContext.getTenantId().orElse(null);
 
         // Same clamp as the roster: the greyed-out Prev link still carries
@@ -262,6 +262,26 @@ public class FeeController {
         } catch (IllegalArgumentException e) {
             return Map.of("error", e.getMessage());
         }
+    }
+
+    /** Reading the ledger: the office and the principal. Returns the caller's role for the shell. */
+    private String requireAdminOrPrincipal(Authentication authentication, String action) {
+        String role = "ADMIN";
+        if (authentication != null) {
+            boolean allowed = false;
+            for (GrantedAuthority auth : authentication.getAuthorities()) {
+                String authority = auth.getAuthority();
+                if ("ROLE_ADMIN".equals(authority) || "ROLE_PRINCIPAL".equals(authority)) {
+                    allowed = true;
+                    role = authority.substring(5);
+                }
+            }
+            if (!allowed) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Only the school office and the principal can " + action);
+            }
+        }
+        return role;
     }
 
     private String requireAdmin(Authentication authentication, String action) {

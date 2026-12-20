@@ -66,16 +66,49 @@ test.describe('Sprint 3: PRINCIPAL role and access boundaries', () => {
       const res = await page.request.get(href);
       expect(res.status(), `sidebar link ${href} must open for a principal`).not.toBe(403);
     }
-    for (const adminOnly of ['/web/admin/management', '/web/admin/fees', '/web/admin/subjects',
+    for (const adminOnly of ['/web/admin/management', '/web/admin/subjects',
       '/web/onboard/setup', '/web/admin/assignments', '/web/management/upload']) {
       expect(sidebarLinks, `${adminOnly} is ADMIN-only and must not be offered`).not.toContain(adminOnly);
     }
 
     // Blocked from ADMIN-only data-entry / setup pages
-    for (const path of ['/web/admin/management', '/web/admin/fees', '/web/admin/subjects', '/web/onboard/setup']) {
+    for (const path of ['/web/admin/management', '/web/admin/fees/settings', '/web/admin/subjects', '/web/onboard/setup']) {
       const response = await page.goto(path);
       expect(response.status(), `expected 403 for ${path}`).toBe(403);
     }
+
+    // Every link on the principal's dashboard opens. The "Fee ledger" quick
+    // action was offered to the principal while the ledger itself was
+    // ADMIN-only: a 403, then a "Return to dashboard" button that went to the
+    // login page and looked like being signed out.
+    await page.goto('/web/admin/dashboard');
+    const dashboardLinks = await page.locator('.shell-body a[href^="/web/"]:not([href*="logout"])').evaluateAll(
+      (links) => [...new Set(links.map((a) => a.getAttribute('href')))]);
+    for (const href of dashboardLinks) {
+      const res = await page.request.get(href);
+      expect(res.status(), `dashboard link ${href} must open for a principal`).not.toBe(403);
+    }
+
+    // The ledger is read-only for the principal: no office-only actions.
+    await page.goto('/web/admin/dashboard');
+    await page.getByText('Fee ledger', { exact: true }).click();
+    await expect(page).toHaveURL(/\/web\/admin\/fees$/);
+    await expect(page.locator('[data-principal-ledger-note]')).toBeVisible();
+    await expect(page.locator('[data-open-create-invoice]')).toHaveCount(0);
+    await expect(page.locator('[data-open-custom-invoice]')).toHaveCount(0);
+    await expect(page.locator('[data-record-payment]')).toHaveCount(0);
+    await expect(page.locator('[data-fee-settings-link]')).toHaveCount(0);
+    for (const report of ['/web/admin/fees/defaulters', '/web/admin/fees/collections']) {
+      expect((await page.request.get(report)).status(), `${report} opens for a principal`).toBe(200);
+    }
+
+    // A page the principal may not open says so, and "Return to dashboard"
+    // goes back to the dashboard with the session intact.
+    const forbidden = await page.goto('/web/admin/fees/settings');
+    expect(forbidden.status()).toBe(403);
+    await expect(page.locator('[data-error-forbidden]')).toBeVisible();
+    await page.locator('[data-error-home]').click();
+    await expect(page).toHaveURL(/\/web\/admin\/dashboard/);
 
     // Read-only oversight APIs are still accessible
     const schoolProgress = await page.request.get('/api/principal/progress/school');

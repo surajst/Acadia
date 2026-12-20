@@ -27,21 +27,30 @@ public class FeeReportController {
     }
 
     @GetMapping("/web/admin/fees/defaulters")
-    @PreAuthorize("hasRole('ADMIN')")
-    public String showDefaulters(Model model) {
+    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    public String showDefaulters(Model model, org.springframework.security.core.Authentication authentication) {
         UUID tenantId = tenantContext.getTenantId().orElse(null);
-        model.addAttribute("currentUserRole", "ADMIN");
+        model.addAttribute("currentUserRole", roleOf(authentication));
         model.addAttribute("defaulters", feeReportService.defaulters(tenantId));
         return "fee_defaulters";
     }
 
     @GetMapping("/web/admin/fees/collections")
-    @PreAuthorize("hasRole('ADMIN')")
-    public String showCollections(Model model) {
+    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    public String showCollections(Model model, org.springframework.security.core.Authentication authentication) {
         UUID tenantId = tenantContext.getTenantId().orElse(null);
         UUID academicYearId = tenantContext.getAcademicYearId().orElse(null);
-        model.addAttribute("currentUserRole", "ADMIN");
+        model.addAttribute("currentUserRole", roleOf(authentication));
         model.addAttribute("receipts", feeReportService.collectionReport(tenantId, academicYearId));
         return "fee_collections";
+    }
+
+    /** PRINCIPAL when the caller is one, else ADMIN: the shell draws its navigation from this. */
+    private static String roleOf(org.springframework.security.core.Authentication authentication) {
+        if (authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_PRINCIPAL".equals(a.getAuthority()))) {
+            return "PRINCIPAL";
+        }
+        return "ADMIN";
     }
 }

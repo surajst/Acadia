@@ -82,7 +82,7 @@
                 <a href="/web/admin/fees" class="is-on" style="text-decoration:none;">Ledger</a>
                 <a href="/web/admin/fees/defaulters" style="text-decoration:none;">Defaulters</a>
                 <a href="/web/admin/fees/collections" style="text-decoration:none;">Collections</a>
-                <a href="/web/admin/fees/settings" style="text-decoration:none;" data-fee-settings-link>Fee plans</a>
+                <a th:if="${currentUserRole == 'ADMIN'}" href="/web/admin/fees/settings" style="text-decoration:none;" data-fee-settings-link>Fee plans</a>
             </div>
             <div class="flex items-center gap-2">
                 <!-- Invoices raised before students had admission dates count
@@ -96,12 +96,22 @@
                             title="Re-derive instalment due dates from each student's own start date">
                         Fix due dates</button>
                 </form>
+                <!-- Raising bills is the office's job; the principal reads the
+                     ledger, withdraws a bill raised in error and fixes dates. -->
+                <th:block th:if="${currentUserRole == 'ADMIN'}">
                 <button type="button" onclick="openCustomInvoiceModal()"
                         class="btn btn-secondary btn-sm" data-open-custom-invoice>Custom Invoice</button>
                 <button type="button" onclick="openCreateInvoiceModal()"
-                        class="btn btn-primary btn-sm">Create Invoice</button>
+                        class="btn btn-primary btn-sm" data-open-create-invoice>Create Invoice</button>
+                </th:block>
             </div>
         </div>
+
+        <p th:if="${currentUserRole == 'PRINCIPAL'}" data-principal-ledger-note
+           class="text-xs" style="color:var(--text-3); margin-top:8px;">
+            Read-only for the principal: payments, new invoices and fee plans are recorded by the school office.
+            Waivers and payment corrections the office requests come to your approval queue.
+        </p>
 
         <div class="flex-1 min-h-0">
 
@@ -195,19 +205,20 @@
                                            th:text="${dto.cancellationReason}">Raised in error</p>
                                     </td>
                                     <td class="py-3 px-5 text-center space-y-1.5">
-                                        <button th:if="${dto.status != 'PAID' and !dto.cancelled()}"
+                                        <button th:if="${currentUserRole == 'ADMIN' and dto.status != 'PAID' and !dto.cancelled()}"
+                                                data-record-payment
                                                 th:data-id="${dto.invoiceId}"
                                                 th:data-name="${dto.studentName}"
                                                 th:data-due="${dto.amountDue}"
                                                 onclick="openPaymentModal(this.getAttribute('data-id'), this.getAttribute('data-name'), this.getAttribute('data-due'))"
                                                 class="btn btn-success-soft btn-xs w-full">Record Payment</button>
                                         <span th:if="${dto.status == 'PAID'}" class="text-xs text-[var(--text-3)] font-semibold italic">Settled</span>
-                                        <button th:if="${dto.status != 'PAID' and !dto.cancelled() and (dto.waiverStatus == 'NONE' or dto.waiverStatus == 'REJECTED')}"
+                                        <button th:if="${currentUserRole == 'ADMIN' and dto.status != 'PAID' and !dto.cancelled() and (dto.waiverStatus == 'NONE' or dto.waiverStatus == 'REJECTED')}"
                                                 th:data-id="${dto.invoiceId}" onclick="requestWaiver(this.getAttribute('data-id'))"
                                                 class="btn btn-secondary btn-xs w-full">Request Waiver</button>
                                         <!-- Correcting a counter mistake: offered for the most recent
                                              payment only, since that is almost always the one mistyped. -->
-                                        <button th:if="${dto.hasReversiblePayment()}"
+                                        <button th:if="${currentUserRole == 'ADMIN' and dto.hasReversiblePayment()}"
                                                 th:data-txn="${dto.reversiblePaymentId}"
                                                 th:data-amount="${dto.reversiblePaymentAmount}"
                                                 th:data-name="${dto.studentName}"
