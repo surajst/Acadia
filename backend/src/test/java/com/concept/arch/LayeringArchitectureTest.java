@@ -68,6 +68,7 @@ class LayeringArchitectureTest {
                     "com.concept.academics..",
                     "com.concept.family..",
                     "com.concept.admissions..",
+                    "com.concept.demoschool..",
                     "com.concept.shared.."
             );
 
@@ -328,7 +329,7 @@ class LayeringArchitectureTest {
 
     /** The bare package names inside {@link #MIGRATED}, for the coverage check above. */
     private static final Set<String> MIGRATED_PACKAGE_NAMES = Set.of(
-            "admissions", "roster", "attendance", "fees", "staff", "rewards", "transport", "console",
+            "admissions", "demoschool", "roster", "attendance", "fees", "staff", "rewards", "transport", "console",
             "dashboard", "messaging", "parent", "timetable", "assignment", "student",
             "tasks", "assessment", "oversight", "curriculum", "teacher", "notification", "video", "gallery",
             "export", "shared", "academics", "recognition", "family");

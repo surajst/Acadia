@@ -46,7 +46,7 @@ public class ShellAdvice {
      */
     @ModelAttribute("emailNotConfigured")
     public boolean emailNotConfigured(org.springframework.security.core.Authentication authentication) {
-        if (emailDeliveryService.isConfigured() || authentication == null) {
+        if (emailDeliveryService.isConfigured() || authentication == null || demoSchool(authentication)) {
             return false;
         }
         return authentication.getAuthorities().stream()
@@ -59,6 +59,22 @@ public class ShellAdvice {
      * @param path     the current request path, so a nav item can mark itself active
      *                 server-side rather than by matching strings in JavaScript
      */
+    /**
+     * Whether the signed-in person is in ACADIA's demo school, so every page can
+     * say the data is made up, and an admin can put it back to the start.
+     */
+    @ModelAttribute("demoSchool")
+    public boolean demoSchool(org.springframework.security.core.Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        return currentUserService.getCurrentUser(authentication)
+                .map(User::getTenantId)
+                .flatMap(tenantRepository::findById)
+                .map(Tenant::isDemo)
+                .orElse(false);
+    }
+
     public record Shell(String schoolName, String userName, String initials, String role, String path) {
 
         /**

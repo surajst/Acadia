@@ -10,4 +10,7 @@ import java.util.UUID;
 public interface TenantRepository extends JpaRepository<Tenant, UUID> {
     Optional<Tenant> findBySubdomain(String subdomain);
     boolean existsBySubdomain(String subdomain);
+
+    /** The demo school, if one has been built. There is at most one. */
+    java.util.Optional<Tenant> findFirstByDemoTrue();
 }

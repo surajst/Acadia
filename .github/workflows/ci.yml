@@ -420,6 +420,8 @@ jobs:
     # in source: the seeders have no default (see SeedCredentials).
     env:
       DEMO_ADMIN_PASSWORD: ci-only-throwaway-not-a-real-password
+      # Builds the fictional demo school on startup (web/demo_school.spec.js).
+      DEMO_SCHOOL_PASSWORD: ci-only-demo-school-pass
 
     steps:
       - uses: actions/checkout@v4

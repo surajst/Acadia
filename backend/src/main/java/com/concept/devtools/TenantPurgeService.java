@@ -16,7 +16,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Deletes every row belonging to one tenant. **Dev and test only.**
+ * Deletes every row belonging to one tenant. **Dev and test only** -- with one
+ * exception, {@link #purgeDemoSchool}, which only ever touches the tenant marked
+ * as ACADIA's demo school.
  *
  * <p>Exists so end-to-end tests that sign up a real school can clean up after
  * themselves. Without it every run leaves a permanent tenant behind, which is
@@ -70,6 +72,32 @@ public class TenantPurgeService {
         if (tenantId == null) {
             throw new IllegalArgumentException("tenantId is required");
         }
+        return purgeRows(tenantId);
+    }
+
+    /**
+     * Deletes the demo school, so it can be rebuilt clean. Allowed in
+     * production, and the one exception to everything above, so it is narrow
+     * on purpose: the tenant row itself must carry {@code is_demo = true},
+     * which only the demo-school builder ever sets and no screen can. A real
+     * school's id passed here is refused before a single row is touched.
+     *
+     * @throws IllegalStateException if the tenant is missing or is not the demo school
+     */
+    @Transactional
+    public Map<String, Integer> purgeDemoSchool(UUID tenantId) {
+        if (tenantId == null) {
+            throw new IllegalArgumentException("tenantId is required");
+        }
+        List<Boolean> demo = jdbc.query("SELECT is_demo FROM " + tenantTableName() + " WHERE id = ?",
+                (rs, n) -> rs.getBoolean(1), tenantId);
+        if (demo.isEmpty() || !Boolean.TRUE.equals(demo.get(0))) {
+            throw new IllegalStateException("Refusing to purge tenant " + tenantId + ": it is not the demo school");
+        }
+        return purgeRows(tenantId);
+    }
+
+    private Map<String, Integer> purgeRows(UUID tenantId) {
 
         String tenantTable = tenantTableName();
         List<String> scoped = tablesWithTenantColumn();
@@ -97,12 +125,12 @@ public class TenantPurgeService {
             progress = false;
             List<String> stillFailing = new ArrayList<>();
             for (String table : pending) {
-                try {
-                    int rows = jdbc.update(statements.get(table), tenantId);
+                Integer rows = deleteWithinSavepoint(statements.get(table), tenantId);
+                if (rows == null) {
+                    stillFailing.add(table);
+                } else {
                     deleted.merge(table, rows, Integer::sum);
                     progress = true;
-                } catch (RuntimeException e) {
-                    stillFailing.add(table);
                 }
             }
             pending = stillFailing;
@@ -120,6 +148,32 @@ public class TenantPurgeService {
         log.info("Purged tenant {}: {} rows across {} tables", tenantId,
                 deleted.values().stream().mapToInt(Integer::intValue).sum(), deleted.size());
         return deleted;
+    }
+
+    /**
+     * One delete, undone on its own if a foreign key stops it.
+     *
+     * <p>A savepoint, because Postgres aborts the whole transaction on the first
+     * failed statement: without one, the first table blocked by a foreign key
+     * made every later delete fail too, and the purge gave up with nearly
+     * everything left. H2 carries on after a failure, which is why the dev-only
+     * purge never showed it.
+     *
+     * @return rows deleted, or null when the delete was blocked
+     */
+    private Integer deleteWithinSavepoint(String sql, UUID tenantId) {
+        return jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Integer>) conn -> {
+            java.sql.Savepoint savepoint = conn.setSavepoint();
+            try (var ps = conn.prepareStatement(sql)) {
+                ps.setObject(1, tenantId);
+                int rows = ps.executeUpdate();
+                conn.releaseSavepoint(savepoint);
+                return rows;
+            } catch (java.sql.SQLException e) {
+                conn.rollback(savepoint);
+                return null;
+            }
+        });
     }
 
     /**

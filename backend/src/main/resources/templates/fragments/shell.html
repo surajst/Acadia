@@ -222,6 +222,32 @@
             No email is configured, so invites and reminders are not being sent.
             Share temporary passwords yourself until it is set up.
         </p>
+        <!-- The demo school: said on every page, so nobody mistakes the made-up
+             data for a real school's. The reset puts everything back to how the
+             demo starts; it takes a second click because it signs you out. -->
+        <div th:if="${demoSchool}" data-demo-banner
+             style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:4px; font-size:12px; color:var(--brand-700, #4338ca);">
+            <span><b>Demo school.</b> Everything here is made-up sample data.</span>
+            <form th:if="${shell != null and shell.role() == 'ADMIN'}" method="post" action="/web/admin/demo/reset"
+                  data-demo-reset style="display:inline;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <button type="submit" class="btn btn-secondary btn-sm" style="padding:2px 10px; font-size:12px;">Reset demo data</button>
+            </form>
+            <script>
+                (function () {
+                    var form = document.querySelector('[data-demo-reset]');
+                    if (!form) return;
+                    form.addEventListener('submit', function (ev) {
+                        var b = form.querySelector('button');
+                        if (form.dataset.armed) return;
+                        ev.preventDefault();
+                        form.dataset.armed = '1';
+                        b.textContent = 'Click again: resets everything and signs you out';
+                        setTimeout(function () { delete form.dataset.armed; b.textContent = 'Reset demo data'; }, 5000);
+                    });
+                })();
+            </script>
+        </div>
     </div>
     <div class="flex items-center gap-3" style="flex-shrink:0;">
         <span class="badge badge--success"><span class="dot" style="background:var(--success)"></span> All systems operational</span>

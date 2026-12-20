@@ -64,6 +64,10 @@ test.describe('Admin Page Health', () => {
     await assertPageHealth(page, '/web/admin/timetable');
   });
 
+  test('Admin Admissions', async ({ page }) => {
+    await assertPageHealth(page, '/web/admin/admissions');
+  });
+
   test('Roster Importer', async ({ page }) => {
     await assertPageHealth(page, '/web/management/upload');
     // The file input lives inside a th:if block; an unclosed tag above it once
