@@ -441,6 +441,10 @@ jobs:
 
       - name: Launch backend
         working-directory: backend
+        # Builds the fictional demo school on startup (web/demo_school.spec.js).
+        # Here only, not for mvn test: there each test builds it and rolls back.
+        env:
+          DEMO_SCHOOL_PASSWORD: ci-only-demo-school-pass
         run: |
           nohup java -jar target/backend-0.0.1-SNAPSHOT.jar --app.dev-mode=true > backend.log 2>&1 &
           for i in $(seq 1 60); do

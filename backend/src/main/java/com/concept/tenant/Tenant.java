@@ -56,6 +56,13 @@ public class Tenant {
     @Column(name = "onboarding_completed")
     private Boolean onboardingCompleted;
 
+    /**
+     * ACADIA's own demo school: fictional data shown to prospective schools.
+     * Only a demo tenant may be wiped and rebuilt from inside the app.
+     */
+    @Column(name = "is_demo", nullable = false)
+    private boolean demo;
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
@@ -75,6 +82,9 @@ public class Tenant {
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+
+    public boolean isDemo() { return demo; }
+    public void setDemo(boolean demo) { this.demo = demo; }
 
     public Boolean getOnboardingCompleted() { return onboardingCompleted; }
     public void setOnboardingCompleted(Boolean onboardingCompleted) { this.onboardingCompleted = onboardingCompleted; }
