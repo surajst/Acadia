@@ -36,13 +36,17 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 
 /**
- * The demo school, built through the real use cases on startup: what it holds,
+ * The demo school, built through the real use cases: what it holds,
  * that the logins work with the configured password, that a reset rebuilds it
  * without touching any other school, and that the purge refuses a real school.
+ *
+ * <p>Each test builds the demo inside its own transaction, which is rolled back,
+ * so the shared test database never keeps a demo school for other tests to trip on.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"app.dev-mode=true", "app.demo-school.password=demo-test-pass-2026"})
+@TestPropertySource(properties = {"app.dev-mode=true", "app.demo-school.password=demo-test-pass-2026",
+        "app.demo-school.build-on-startup=false"})
 @Transactional
 class DemoSchoolTest {
 
@@ -58,16 +62,23 @@ class DemoSchoolTest {
     @Autowired private MockMvc mvc;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
 
+    @org.junit.jupiter.api.BeforeEach
+    void buildTheDemo() {
+        demoSchool.reset(PASSWORD);
+        em.flush();
+        em.clear();
+    }
+
     private int count(String table, UUID tenantId) {
         em.flush();
         return jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE tenant_id = ?", Integer.class, tenantId);
     }
 
     @Test
-    void startupBuiltAFullDemoSchoolWithWorkingLogins() {
+    void theDemoSchoolIsFullAndItsLoginsWork() {
         UUID demo = demoSchool.demoTenantId().orElseThrow();
         assertEquals(DemoSchoolPlan.SCHOOL_NAME, tenantRepository.findById(demo).orElseThrow().getName());
-        assertTrue(demoSchool.ensure(PASSWORD).isEmpty(), "a second start builds nothing");
+        assertTrue(demoSchool.ensure(PASSWORD).isEmpty(), "a restart builds nothing when it exists");
 
         assertEquals(40, count("students", demo));
         assertEquals(4, count("class_sections", demo));

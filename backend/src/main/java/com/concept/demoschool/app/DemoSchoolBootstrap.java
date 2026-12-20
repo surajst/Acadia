@@ -24,11 +24,14 @@ public class DemoSchoolBootstrap implements ApplicationRunner {
 
     private final DemoSchoolService demoSchool;
     private final String password;
+    private final boolean buildOnStartup;
 
     public DemoSchoolBootstrap(DemoSchoolService demoSchool,
-                               @Value("${app.demo-school.password:}") String password) {
+                               @Value("${app.demo-school.password:}") String password,
+                               @Value("${app.demo-school.build-on-startup:true}") boolean buildOnStartup) {
         this.demoSchool = demoSchool;
         this.password = password == null ? "" : password;
+        this.buildOnStartup = buildOnStartup;
     }
 
     @Override
@@ -36,6 +39,9 @@ public class DemoSchoolBootstrap implements ApplicationRunner {
         if (password.isBlank()) {
             log.info("Demo school is off: DEMO_SCHOOL_PASSWORD is not set");
             return;
+        }
+        if (!buildOnStartup) {
+            return; // tests build it themselves, inside a transaction they roll back
         }
         try {
             demoSchool.ensure(password).ifPresentOrElse(
