@@ -41,7 +41,9 @@ test.describe('Homework by subject', () => {
     // ── The student: one card per subject, with its teacher ────────────────
     const kid = await newPage(browser);
     await login(kid, 'arjun@gmail.com');
-    await kid.getByTestId('tile-homework').click();
+    await kid.getByTestId('tab-school').click();
+    await settle(kid);
+    await kid.getByTestId('school-homework').click();
     await kid.waitForURL(/\/homework/, { timeout: 90000 });
     await settle(kid);
     const maths = kid.getByTestId('subject-Mathematics').last();

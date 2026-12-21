@@ -1,11 +1,11 @@
 const { test, expect } = require('./fixtures');
 
 /**
- * A school account's two sides. A school student has School (homework by
- * subject, the day, the wheel) and Home (the quests, store and daily quests
- * their parents set). Their parent sees the same homework, read-only, and runs
- * the Home side for their child. School points stay with the school: the home
- * store spends only what home earned.
+ * A school account's school and home sides. A school student has four tabs:
+ * Home, Learn, School (homework by subject, the day) and Rewards (which holds
+ * the quests, store and daily quests their parents set). Their parent sees the
+ * same homework, read-only, and runs the Home side for their child. School
+ * points stay with the school: the home store spends only what home earned.
  *
  * Uses the local demo school (Arjun and his parent Ramesh) and the seeded
  * homework, never real accounts.
@@ -34,9 +34,11 @@ test.describe('School accounts: Home and School sides, and homework', () => {
     const kidCtx = await browser.newContext({ baseURL: 'http://localhost:8081', viewport: { width: 412, height: 915 } });
     const kid = await kidCtx.newPage();
     await login(kid, 'arjun@gmail.com');
-    await expect(kid.getByTestId('tile-homework')).toBeVisible({ timeout: 40000 });
-    await expect(kid.getByTestId('tile-homework').getByText('4 to do')).toBeVisible({ timeout: 20000 });
-    await kid.getByTestId('tile-homework').click();
+    await kid.getByTestId('tab-school').click();
+    await settle(kid);
+    await expect(kid.getByTestId('school-homework')).toBeVisible({ timeout: 40000 });
+    await expect(kid.getByTestId('school-homework').getByText('4 to do')).toBeVisible({ timeout: 20000 });
+    await kid.getByTestId('school-homework').click();
     await kid.waitForURL(/\/homework/, { timeout: 90000 });
     await settle(kid);
     // Homework opens by subject (subject_homework.spec.js); by due date is a tap away.
@@ -78,20 +80,27 @@ test.describe('School accounts: Home and School sides, and homework', () => {
     await settle(parent);
     await expect(parent.getByText('Quest set').first()).toBeVisible({ timeout: 15000 });
 
-    // ── The student's Home side: the quest is there; they say it's done ─────
-    await kid.goto('/');
+    // ── The student's Rewards tab: the quest is there; they say it's done ───
+    await kid.goto('/rewards');
     await settle(kid);
-    await kid.getByTestId('space-home').click();
-    await expect(kid.getByTestId('tile-quests')).toBeVisible({ timeout: 30000 });
-    // Coins are home XP only (the seed's 100), not the 300 school points.
-    await expect(kid.getByLabel(/My coins: 100\./)).toBeVisible();
-    await kid.getByTestId('kid-tab-quests').click();
+    await expect(kid.getByTestId('rewards-quests')).toBeVisible({ timeout: 30000 });
+    await expect(kid.getByTestId('rewards-quests').getByText(/\d+ to do/)).toBeVisible({ timeout: 20000 });
+    // Home points are home XP only (the seed's 100), shown apart from the 300 school points.
+    await expect(kid.getByTestId('rewards-family-store').getByText('100 home points')).toBeVisible();
+    await expect(kid.getByTestId('rewards-school-store').getByText('300 school points')).toBeVisible();
+    // One tab bar: the kid screens' own floating bar is not drawn over the app's.
+    await kid.getByTestId('rewards-quests').click();
+    await kid.waitForURL(/\/quests/, { timeout: 90000 });
     await settle(kid);
+    await expect(kid.getByTestId('kid-tab-quests')).toHaveCount(0);
+    await expect(kid.getByTestId('tab-rewards')).toHaveAttribute('aria-selected', 'true');
     await kid.getByLabel('I did it: Make your bed').last().click();
     await settle(kid);
     await expect(kid.getByText('Sent to your parent!')).toBeVisible({ timeout: 15000 });
     // Badges open the game profile, not the school account.
-    await kid.getByTestId('kid-tab-badges').last().click();
+    await kid.getByTestId('tab-rewards').click();
+    await settle(kid);
+    await kid.getByTestId('rewards-badges').click();
     await kid.waitForURL(/\/kid-badges/, { timeout: 90000 });
 
     // ── The parent approves it from Needs you; home XP goes up ─────────────
@@ -101,13 +110,15 @@ test.describe('School accounts: Home and School sides, and homework', () => {
     await settle(parent);
     await expect(parent.getByText(/\+20 XP for Arjun/).first()).toBeVisible({ timeout: 15000 });
 
-    await kid.goto('/');
+    await kid.goto('/rewards');
     await settle(kid);
-    await expect(kid.getByLabel(/My coins: 120\./)).toBeVisible({ timeout: 30000 });
+    await expect(kid.getByTestId('rewards-family-store').getByText('120 home points')).toBeVisible({ timeout: 30000 });
 
-    // Back to School: the choice is remembered per device, and School still has the wheel.
-    await kid.getByTestId('space-school').click();
-    await expect(kid.getByTestId('tile-homework')).toBeVisible({ timeout: 30000 });
+    // Home is the student's day, not the School/Home switch it used to be.
+    await kid.getByTestId('tab-home').click();
+    await settle(kid);
+    await expect(kid.getByTestId('student-home')).toBeVisible({ timeout: 30000 });
+    await expect(kid.getByTestId('space-home')).toHaveCount(0);
     await kidCtx.close();
     await parentCtx.close();
   });

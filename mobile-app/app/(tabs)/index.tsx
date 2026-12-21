@@ -9,7 +9,7 @@ import TeacherDashboard from '../../components/TeacherDashboard';
 import ParentDashboard from '../../components/ParentDashboard';
 import KidHome from '../../components/family/KidHome';
 import ParentHome from '../../components/family/ParentHome';
-import SchoolStudentHome from '../../components/school/SchoolStudentHome';
+import StudentHome from '../../components/student/StudentHome';
 import { SpaceSwitch, useSpace } from '../../components/school/Space';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 import { notify } from '../../utils/notify';
@@ -134,12 +134,11 @@ export default function DashboardScreen() {
     );
   }
 
-  // A school student has two sides: School (homework, the day, the wheel) and
-  // Home (the quests, daily quests and store their parents set).
+  // A school student's Home tab. What used to be the Home side (quests, the
+  // family store, daily quests) is on the Rewards tab now, and the wheel's
+  // destinations are on Learn, School and Rewards.
   if (role === 'STUDENT') {
-    return space === 'home'
-      ? <KidHome top={<SpaceSwitch onSky />} />
-      : <SchoolStudentHome data={data} schoolName={schoolName} refreshing={refreshing} onRefresh={onRefresh} />;
+    return <StudentHome data={data} schoolName={schoolName} refreshing={refreshing} onRefresh={onRefresh} />;
   }
 
   // Only DRIVER and PRINCIPAL reach here -- every other role returned above.

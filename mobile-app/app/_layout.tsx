@@ -3,7 +3,7 @@ import { Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-goog
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, Redirect, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -23,6 +23,7 @@ import T from '../constants/theme';
 import LoginScreen from './index';
 import { isStandalone, startPwa } from '@/utils/pwa';
 import LaunchScreen from '@/components/LaunchScreen';
+import StudentTabBar, { useHasStudentTabs } from '@/components/student/StudentTabBar';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -157,6 +158,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
 
 function ProtectedStack() {
   const colorScheme = useColorScheme();
+  const studentTabs = useHasStudentTabs();
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -164,6 +166,10 @@ function ProtectedStack() {
           guard, so a redirect still leaves the tab correctly named. */}
       <DocumentTitle />
       <RouteGuard>
+      {/* The navigator and, for a school student, the tab bar under it: in a
+          column rather than floating over it, so no screen's last row is
+          hidden behind the bar. */}
+      <View style={{ flex: 1 }}>
       {/* headerTintColor was #fff on a light header, so every stack screen's
           title and back arrow were white on near-white -- invisible. That is
           why the child profile and recognition screens appeared to have no
@@ -195,6 +201,8 @@ function ProtectedStack() {
         <Stack.Screen name="student-results" options={{ title: SCREEN_TITLES['student-results'] }} />
         <Stack.Screen name="marketplace" options={{ title: SCREEN_TITLES.marketplace }} />
       </Stack>
+      {studentTabs ? <StudentTabBar /> : null}
+      </View>
       </RouteGuard>
     </ThemeProvider>
   );

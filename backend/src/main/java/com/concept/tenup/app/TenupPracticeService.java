@@ -111,9 +111,14 @@ public class TenupPracticeService {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("topicId", topic.getId());
             row.put("chapter", chapter.get().code());
+            // Name and topic for the app's Learn tab, which lists chapters
+            // and offers to continue the one practised last.
+            row.put("chapterName", chapter.get().name());
+            row.put("topicName", topic.getTopicName());
             TenupResult r = latest.get(chapter.get().code());
             row.put("lastScore", r == null ? null : r.getScore());
             row.put("lastMax", r == null ? null : r.getMaxScore());
+            row.put("lastAt", r == null ? null : r.getCompletedAt());
             out.add(row);
         }
         return out;
@@ -283,7 +288,7 @@ public class TenupPracticeService {
             return m;
         });
         int xp = topic.getXpReward() != null ? topic.getXpReward() : 0;
-        metric.setSchoolXp((metric.getSchoolXp() != null ? metric.getSchoolXp() : 0) + xp);
+        metric.earnSchoolXp(xp);
         metricRepository.saveAndFlush(metric);
     }
 

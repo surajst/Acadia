@@ -1,5 +1,6 @@
 package com.concept.parent.app;
 
+import com.concept.academics.app.ScholarLevel;
 import com.concept.academics.data.StudentMetric;
 import com.concept.academics.data.StudentMetricRepository;
 import com.concept.announcement.Announcement;
@@ -199,7 +200,8 @@ public class ParentService {
 
         StudentMetric studentMetrics = studentMetricRepository.findByStudentId(studentId).orElse(new StudentMetric());
 
-        int totalXp = studentMetrics.getSchoolXp() != null ? studentMetrics.getSchoolXp() : 0;
+        // Earned, not left to spend: buying in the store must not lower a level.
+        int totalXp = studentMetrics.getSchoolXpEarned() != null ? studentMetrics.getSchoolXpEarned() : 0;
         // A family has no school XP: everything a child earns comes from the
         // parent's quests, so the level has to count that or it never moves.
         if (family) {
@@ -207,9 +209,10 @@ public class ParentService {
             totalXp = parentQuestRepository.findByStudentIdAndStatus(studentId, "APPROVED").stream()
                     .mapToInt(q -> q.getXpBounty() == null ? 0 : q.getXpBounty()).sum();
         }
-        int scholarLevel = (totalXp / 500) + 1;
-        int levelProgress = (totalXp % 500) * 100 / 500;
-        int xpToNextLevel = 500 - (totalXp % 500);
+        ScholarLevel lvl = ScholarLevel.of(totalXp);
+        int scholarLevel = lvl.level();
+        int levelProgress = lvl.progressPercent();
+        int xpToNextLevel = lvl.xpToNext();
 
         List<AcademicSubmission> submissions = academicSubmissionRepository.findByStudentId(studentId);
         List<ParentReward> pendingRewards = parentRewardRepository.findByStudentIdAndStatus(studentId, "PENDING");

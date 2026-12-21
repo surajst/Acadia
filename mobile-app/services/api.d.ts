@@ -168,7 +168,12 @@ export function getStudentTasks(): Promise<any[]>;
 export function getMySubjects(): Promise<import('../components/school/Subjects').SubjectSummary[]>;
 export function getChildSubjects(studentId: string): Promise<import('../components/school/Subjects').SubjectSummary[]>;
 export function getStudentSyllabus(): Promise<ApiObject>;
-export interface TenupTopic { topicId: string; chapter: string; lastScore: number | null; lastMax: number | null }
+export interface TenupTopic {
+  topicId: string; chapter: string; chapterName?: string; topicName?: string;
+  lastScore: number | null; lastMax: number | null;
+  /** When the latest chapter check was finished (ISO, server time). */
+  lastAt?: string | null;
+}
 export function getTenupTopics(): Promise<TenupTopic[]>;
 export function getTenupLaunch(topicId: string): Promise<{ url: string }>;
 export function getTaskQuestions(taskId: string): Promise<Record<string, string>>;

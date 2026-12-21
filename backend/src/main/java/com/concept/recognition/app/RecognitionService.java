@@ -125,7 +125,7 @@ public class RecognitionService {
 
         StudentMetric metric = studentMetricRepository.findByStudentId(student.getId())
                 .orElseGet(() -> newMetric(student));
-        metric.setSchoolXp((metric.getSchoolXp() == null ? 0 : metric.getSchoolXp()) + xpAward.getPoints());
+        metric.earnSchoolXp(xpAward.getPoints());
         studentMetricRepository.saveAndFlush(metric);
 
         return toView(xpAward, badge);
