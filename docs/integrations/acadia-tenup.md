@@ -34,6 +34,9 @@ https://tenup.concept-edu.com/partner/acadia/launch?t=<token>
 What TenUp does:
 
 1. Checks the signature, `iss`, `aud`, times and that `jti` is new. Any failure: an error page, nothing created.
+   One exception: the same browser (a hash of its address and user agent) may load the same note again
+   within 60 s, and is signed in without anything being made twice. On Android, a link that leaves an
+   installed web app is handed to Chrome, which requests it a second time.
 2. Finds the TenUp school linked to `school`. A school is linked once, by TenUp (table `partner_schools`).
    Not linked: "This school isn't connected to TenUp yet."
 3. Finds the TenUp section for `section`, or creates it in that school: label `"Class <section_label>"`,
@@ -42,7 +45,9 @@ What TenUp does:
    the section as a school-enrolled student (rule 4: the school's data agreement covers them).
 5. Signs the student in and opens the chapter: its check, started if need be. Without `chapter`, TenUp's Home.
 
-Inside ACADIA, TenUp hides its own header, menu and sign-out, so it reads as part of ACADIA.
+Inside ACADIA, TenUp hides its own header, menu and sign-out, so it reads as part of ACADIA. Its header has
+**Back to ACADIA**, and TenUp's own home is never shown: any "back to home" closes the TenUp window, or,
+where it can't close, goes to ACADIA's Learn tab (`ACADIA_APP_URL`, default `https://app.concept-edu.com`).
 
 ## 2. Results: TenUp → ACADIA
 
@@ -99,6 +104,7 @@ generated from TenUp's content packs.
 | `ACADIA_TENUP_LAUNCH_SECRET` | ACADIA and TenUp | Same value on both. |
 | `ACADIA_TENUP_RESULTS_SECRET` | ACADIA and TenUp | Same value on both, different from the launch secret. |
 | `ACADIA_BASE_URL` | TenUp | Where results go, e.g. `https://portal.concept-edu.com`. |
+| `ACADIA_APP_URL` | TenUp | Optional. Where "Back to ACADIA" goes; default `https://app.concept-edu.com`. |
 | `TENUP_BASE_URL` | ACADIA | `https://tenup.concept-edu.com`. |
 
 Without the secrets, both sides switch the integration off: no Practise button, launch refused, no results sent.

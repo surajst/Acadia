@@ -40,6 +40,16 @@ public final class DemoSchoolPlan {
     public static final String LANGUAGE_NAME = "Hindi";
 
     /** Subject codes in the order a timetable cycles through them. */
+    /** The subject the syllabus is built for: Maths, where TenUp chapter practice exists. */
+    public static final String SYLLABUS_SUBJECT = "MATHEMATICS";
+    /** XP for finishing a syllabus topic. */
+    public static final int SYLLABUS_XP = 30;
+
+    /** "Grade 6" is standard 6. */
+    public static int standardOf(String grade) {
+        return Integer.parseInt(grade.replaceAll("\\D+", ""));
+    }
+
     public static final List<String> SUBJECTS = List.of("MATHEMATICS", "ENGLISH", "SCIENCE", "SOCIAL_SCIENCE", "LANGUAGE");
 
     public record Section(String grade, String name, String room) {

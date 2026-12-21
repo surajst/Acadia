@@ -18,6 +18,7 @@ import com.concept.demoschool.data.DemoClassSectionRepository;
 import com.concept.demoschool.data.DemoEnquiryRepository;
 import com.concept.demoschool.data.DemoStudentRepository;
 import com.concept.demoschool.data.DemoSubmissionRepository;
+import com.concept.curriculum.app.CurriculumAdminService;
 import com.concept.devtools.TenantPurgeService;
 import com.concept.family.app.DailyQuestService;
 import com.concept.fees.app.FeeManagementService;
@@ -37,6 +38,7 @@ import com.concept.tasks.data.TeacherTask;
 import com.concept.tenant.SchoolType;
 import com.concept.tenant.Tenant;
 import com.concept.tenant.TenantOnboardingService;
+import com.concept.tenup.app.TenupChapterCatalog;
 import com.concept.tenant.TenantRepository;
 import com.concept.timetable.app.TimetableEntryRequest;
 import com.concept.timetable.app.TimetableService;
@@ -113,6 +115,8 @@ public class DemoSchoolService {
     private final DemoSubmissionRepository submissionRepository;
     private final DemoEnquiryRepository enquiryRepository;
     private final DemoAttendanceWriter attendanceWriter;
+    private final CurriculumAdminService curriculum;
+    private final TenupChapterCatalog tenupChapters;
     private final Clock clock;
 
     /**
@@ -133,6 +137,7 @@ public class DemoSchoolService {
                              RecognitionService recognition, DemoClassSectionRepository sectionRepository,
                              DemoStudentRepository studentRepository, DemoSubmissionRepository submissionRepository,
                              DemoEnquiryRepository enquiryRepository, DemoAttendanceWriter attendanceWriter,
+                             CurriculumAdminService curriculum, TenupChapterCatalog tenupChapters,
                              Optional<Clock> clock) {
         this.tenantRepository = tenantRepository;
         this.onboarding = onboarding;
@@ -157,6 +162,8 @@ public class DemoSchoolService {
         this.submissionRepository = submissionRepository;
         this.enquiryRepository = enquiryRepository;
         this.attendanceWriter = attendanceWriter;
+        this.curriculum = curriculum;
+        this.tenupChapters = tenupChapters;
         this.clock = clock.orElse(Clock.systemDefaultZone());
     }
 
@@ -402,6 +409,18 @@ public class DemoSchoolService {
                                 tenantId, admin);
                     }
                 }
+            }
+        }
+
+        // The Maths syllabus of each class, one topic per chapter of the 2026-27
+        // CBSE book as TenUp lists it. Named exactly as TenUp names them, so
+        // where the school has TenUp switched on each topic gets Practise, and a
+        // demo shows the whole loop: syllabus, chapter check, score back, ticked.
+        for (Integer standard : SECTIONS.stream().map(Section::grade).distinct().map(DemoSchoolPlan::standardOf).toList()) {
+            int order = 1;
+            for (TenupChapterCatalog.Chapter ch : tenupChapters.chapters().stream()
+                    .filter(c -> c.grade() == standard).toList()) {
+                curriculum.create(tenantId, yearId, SYLLABUS_SUBJECT, standard, ch.name(), order++, SYLLABUS_XP);
             }
         }
 
