@@ -354,6 +354,19 @@ export const getStudentSyllabus = async () => {
   return response.data;
 };
 
+// TenUp practice (docs/integrations/acadia-tenup.md): the syllabus topics that have it, with the
+// student's latest TenUp score. Empty when the school doesn't have TenUp switched on.
+export const getTenupTopics = async () => {
+  const response = await api.get('/student/tenup/topics');
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+// The TenUp address that opens a topic's chapter, with a signed note that works once, for two minutes.
+export const getTenupLaunch = async (topicId) => {
+  const response = await api.post('/student/tenup/launch', { topicId });
+  return response.data;
+};
+
 // The reading questions a teacher attached to a task. Returns {} for task types
 // that carry none, which is most of them.
 export const getTaskQuestions = async (taskId) => {

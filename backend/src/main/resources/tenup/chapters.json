@@ -1,0 +1,408 @@
+{
+ "generatedFrom": "TenUp content/packs",
+ "chapters": [
+  {
+   "code": "MATHS_6-01",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Patterns in Mathematics"
+  },
+  {
+   "code": "MATHS_6-02",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Lines and Angles"
+  },
+  {
+   "code": "MATHS_6-03",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Number Play"
+  },
+  {
+   "code": "MATHS_6-04",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Data Handling and Presentation"
+  },
+  {
+   "code": "MATHS_6-05",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Prime Time"
+  },
+  {
+   "code": "MATHS_6-06",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Perimeter and Area"
+  },
+  {
+   "code": "MATHS_6-07",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Fractions"
+  },
+  {
+   "code": "MATHS_6-08",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Playing with Constructions"
+  },
+  {
+   "code": "MATHS_6-09",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "Symmetry"
+  },
+  {
+   "code": "MATHS_6-10",
+   "grade": 6,
+   "subject": "MATHS",
+   "name": "The Other Side of Zero"
+  },
+  {
+   "code": "MATHS_7-01",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Large Numbers Around Us"
+  },
+  {
+   "code": "MATHS_7-02",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Arithmetic Expressions"
+  },
+  {
+   "code": "MATHS_7-03",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "A Peek Beyond the Point"
+  },
+  {
+   "code": "MATHS_7-04",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Expressions using Letter-Numbers"
+  },
+  {
+   "code": "MATHS_7-05",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Parallel and Intersecting Lines"
+  },
+  {
+   "code": "MATHS_7-06",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Number Play"
+  },
+  {
+   "code": "MATHS_7-07",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "A Tale of Three Intersecting Lines"
+  },
+  {
+   "code": "MATHS_7-08",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Working with Fractions"
+  },
+  {
+   "code": "MATHS_7-09",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Geometric Twins"
+  },
+  {
+   "code": "MATHS_7-10",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Operations with Integers"
+  },
+  {
+   "code": "MATHS_7-11",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Finding Common Ground"
+  },
+  {
+   "code": "MATHS_7-12",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Another Peek Beyond the Point"
+  },
+  {
+   "code": "MATHS_7-13",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Connecting the Dots…"
+  },
+  {
+   "code": "MATHS_7-14",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Constructions and Tilings"
+  },
+  {
+   "code": "MATHS_7-15",
+   "grade": 7,
+   "subject": "MATHS",
+   "name": "Finding the Unknown"
+  },
+  {
+   "code": "MATHS_8-01",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "A Square and A Cube"
+  },
+  {
+   "code": "MATHS_8-02",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Power Play"
+  },
+  {
+   "code": "MATHS_8-03",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "A Story of Numbers"
+  },
+  {
+   "code": "MATHS_8-04",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Quadrilaterals"
+  },
+  {
+   "code": "MATHS_8-05",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Number Play"
+  },
+  {
+   "code": "MATHS_8-06",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "We Distribute, Yet Things Multiply"
+  },
+  {
+   "code": "MATHS_8-07",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Proportional Reasoning-1"
+  },
+  {
+   "code": "MATHS_8-08",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Fractions in Disguise"
+  },
+  {
+   "code": "MATHS_8-09",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "The Baudhayana-Pythagoras Theorem"
+  },
+  {
+   "code": "MATHS_8-10",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Proportional Reasoning-2"
+  },
+  {
+   "code": "MATHS_8-11",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Exploring Some Geometric Themes"
+  },
+  {
+   "code": "MATHS_8-12",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Tales by Dots and Lines"
+  },
+  {
+   "code": "MATHS_8-13",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Algebra Play"
+  },
+  {
+   "code": "MATHS_8-14",
+   "grade": 8,
+   "subject": "MATHS",
+   "name": "Area"
+  },
+  {
+   "code": "MATHS_9-01",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Orienting Yourself: The Use of Coordinates"
+  },
+  {
+   "code": "MATHS_9-02",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Introduction to Linear Polynomials"
+  },
+  {
+   "code": "MATHS_9-03",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "The World of Numbers"
+  },
+  {
+   "code": "MATHS_9-04",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Exploring Algebraic Identities"
+  },
+  {
+   "code": "MATHS_9-05",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "I'm Up and Down, and Round and Round"
+  },
+  {
+   "code": "MATHS_9-06",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Measuring Space: Perimeter and Area"
+  },
+  {
+   "code": "MATHS_9-07",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "The Mathematics of Maybe: Introduction to Probability"
+  },
+  {
+   "code": "MATHS_9-08",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Predicting What Comes Next: Exploring Sequences and Progressions"
+  },
+  {
+   "code": "MATHS_9-09",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Propositions and their Converses"
+  },
+  {
+   "code": "MATHS_9-10",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "How Quantities Combine: Understanding Data"
+  },
+  {
+   "code": "MATHS_9-11",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "The World of Algorithms"
+  },
+  {
+   "code": "MATHS_9-12",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Quadrilaterals"
+  },
+  {
+   "code": "MATHS_9-13",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Two Variables, One Line"
+  },
+  {
+   "code": "MATHS_9-14",
+   "grade": 9,
+   "subject": "MATHS",
+   "name": "Math of Space: Surface Area and Volume"
+  },
+  {
+   "code": "MATHS_STD-01",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Real Numbers"
+  },
+  {
+   "code": "MATHS_STD-02",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Polynomials"
+  },
+  {
+   "code": "MATHS_STD-03",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Pair of Linear Equations in Two Variables"
+  },
+  {
+   "code": "MATHS_STD-04",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Quadratic Equations"
+  },
+  {
+   "code": "MATHS_STD-05",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Arithmetic Progressions"
+  },
+  {
+   "code": "MATHS_STD-06",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Triangles"
+  },
+  {
+   "code": "MATHS_STD-07",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Coordinate Geometry"
+  },
+  {
+   "code": "MATHS_STD-08",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Introduction to Trigonometry"
+  },
+  {
+   "code": "MATHS_STD-09",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Some Applications of Trigonometry"
+  },
+  {
+   "code": "MATHS_STD-10",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Circles"
+  },
+  {
+   "code": "MATHS_STD-11",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Areas Related to Circles"
+  },
+  {
+   "code": "MATHS_STD-12",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Surface Areas and Volumes"
+  },
+  {
+   "code": "MATHS_STD-13",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Statistics"
+  },
+  {
+   "code": "MATHS_STD-14",
+   "grade": 10,
+   "subject": "MATHS",
+   "name": "Probability"
+  }
+ ],
+ "note": "Maths only for now: a TenUp section made for an ACADIA class has the grade's Maths."
+}
