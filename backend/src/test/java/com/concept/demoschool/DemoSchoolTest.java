@@ -18,6 +18,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -60,6 +61,7 @@ class DemoSchoolTest {
     @Autowired private TenantOnboardingService onboarding;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mvc;
+    @Autowired private com.concept.tenup.app.TenupChapterCatalog tenupChapters;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
 
     @org.junit.jupiter.api.BeforeEach
@@ -89,6 +91,19 @@ class DemoSchoolTest {
         assertEquals(40 * 3, count("fee_invoices", demo));
         assertEquals(DemoSchoolPlan.ENQUIRIES.size() + 2, count("admission_enquiries", demo));
         assertEquals(DemoSchoolPlan.DAILY_HABITS.size(), count("daily_quests", demo));
+        // A Maths syllabus for each class, named as TenUp names its chapters, so
+        // every topic is one TenUp can open where the school has it switched on.
+        for (int standard : new int[] {6, 7, 8}) {
+            List<String> chapters = tenupChapters.chapters().stream().filter(c -> c.grade() == standard)
+                    .map(com.concept.tenup.app.TenupChapterCatalog.Chapter::name).toList();
+            assertFalse(chapters.isEmpty(), "TenUp lists chapters for Class " + standard);
+            List<String> topics = jdbc.queryForList("select topic_name from curriculums where tenant_id = ? and standard = ? "
+                    + "and subject_type = 'MATHEMATICS' order by topic_order", String.class, demo, standard);
+            assertEquals(chapters, topics, "Class " + standard + "'s Maths syllabus");
+            for (String t : topics) {
+                assertTrue(tenupChapters.match("MATHEMATICS", standard, t, null).isPresent(), t + " matches a TenUp chapter");
+            }
+        }
 
         for (String login : new String[]{"admin", "principal", "teacher", "arjun", "parent"}) {
             User u = userRepository.findByEmail(DemoSchoolPlan.email(login)).orElseThrow();
