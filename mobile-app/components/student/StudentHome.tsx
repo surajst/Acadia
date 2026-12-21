@@ -119,7 +119,7 @@ export default function StudentHome({ data, schoolName, refreshing, onRefresh }:
           <SectionTitle title="How it’s going" />
           <Card testID="home-performance">
             <View style={s.figures}>
-              {chaptersOf(topics).length > 0 ? <Figure value={String(checksThisWeek)} label="chapter checks this week" testID="perf-checks" /> : null}
+              {chaptersOf(topics).length > 0 ? <Figure value={String(checksThisWeek)} label={checksThisWeek === 1 ? "chapter check this week" : "chapter checks this week"} testID="perf-checks" /> : null}
               {homeworkRate != null ? <Figure value={`${homeworkRate}%`} label="homework handed in" testID="perf-homework" /> : null}
               {averageMark != null ? <Figure value={`${Math.round(averageMark)}%`} label="average school mark" testID="perf-marks" /> : null}
             </View>
