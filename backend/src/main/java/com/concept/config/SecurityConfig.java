@@ -172,9 +172,37 @@ public class SecurityConfig {
                         .requestMatchers("/web/admin/fees/invoice/*/cancel",
                                          "/web/admin/fees/due-dates/recalculate")
                                 .hasAnyRole("ADMIN", "PRINCIPAL")
+                        // The principal's dashboard offers "Fee ledger", and the
+                        // principal oversees fees: they approve waivers and
+                        // reversals. Reading the ledger and its two reports is
+                        // theirs too -- GET only; recording money, raising bills
+                        // and editing fee plans stay with the office (ADMIN).
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                         "/web/admin/fees",
+                                         "/web/admin/fees/defaulters",
+                                         "/web/admin/fees/collections")
+                                .hasAnyRole("ADMIN", "PRINCIPAL")
+                        // Same mismatch, three more places: each of these is
+                        // annotated for the principal, and the broad rules below
+                        // refused them first. Resetting a staff member's
+                        // password and changing who may collect a child are
+                        // principal decisions; so is recognising a child.
+                        // UrlRulesMatchMethodRulesTest now fails the build when a
+                        // method open to the principal sits behind a URL rule
+                        // that is not.
+                        .requestMatchers("/web/admin/staff/*/reset-password",
+                                         "/web/admin/student/*/pickup/add",
+                                         "/web/admin/student/*/pickup/*/remove")
+                                .hasAnyRole("ADMIN", "PRINCIPAL")
                         .requestMatchers("/web/admin/**").hasRole("ADMIN")
                         .requestMatchers("/web/management/upload/**").hasRole("ADMIN")
                         .requestMatchers("/web/teacher/dashboard").hasAnyRole("TEACHER", "ADMIN", "PRINCIPAL")
+                        // The roster on the principal's dashboard links every
+                        // child to this profile; the page already draws the
+                        // principal's view (pickup list, no edit form).
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/web/teacher/student/*")
+                                .hasAnyRole("TEACHER", "ADMIN", "PRINCIPAL")
+                        .requestMatchers("/web/teacher/student/*/award").hasAnyRole("TEACHER", "ADMIN", "PRINCIPAL")
                         .requestMatchers("/web/teacher/**").hasAnyRole("TEACHER", "ADMIN")
                         .requestMatchers("/web/student/**").hasAnyRole("STUDENT", "PARENT", "ADMIN")
                         .requestMatchers("/web/parent/**").hasAnyRole("PARENT", "ADMIN")
@@ -215,30 +243,23 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .successHandler((request, response, authentication) -> {
-                            String redirectUrl = "/";
                             var authorities = authentication.getAuthorities();
+                            String redirectUrl = com.concept.user.RoleHome.forAuthorities(authorities);
+                            if (redirectUrl == null) {
+                                redirectUrl = "/";
+                            }
+                            // Only ADMINs can run the onboarding wizard; principals are read-only
+                            // and would hit a 403 if redirected there.
                             boolean isAdmin = authorities.stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-                            if (isAdmin
-                                    || authorities.stream().anyMatch(a -> a.getAuthority().equals("ROLE_PRINCIPAL"))) {
-                                redirectUrl = "/web/admin/dashboard";
-                                // Only ADMINs can run the onboarding wizard; principals are read-only
-                                // and would hit a 403 if redirected there.
-                                if (isAdmin) {
-                                    boolean onboarded = userRepository.findByEmail(authentication.getName())
-                                            .map(u -> tenantRepository.findById(u.getTenantId())
-                                                    .map(com.concept.tenant.Tenant::getEffectiveOnboardingCompleted)
-                                                    .orElse(true))
-                                            .orElse(true);
-                                    if (!onboarded) {
-                                        redirectUrl = "/web/onboard/setup";
-                                    }
+                            if (isAdmin) {
+                                boolean onboarded = userRepository.findByEmail(authentication.getName())
+                                        .map(u -> tenantRepository.findById(u.getTenantId())
+                                                .map(com.concept.tenant.Tenant::getEffectiveOnboardingCompleted)
+                                                .orElse(true))
+                                        .orElse(true);
+                                if (!onboarded) {
+                                    redirectUrl = "/web/onboard/setup";
                                 }
-                            } else if (authorities.stream().anyMatch(a -> a.getAuthority().equals("ROLE_TEACHER"))) {
-                                redirectUrl = "/web/teacher/dashboard";
-                            } else if (authorities.stream().anyMatch(a -> a.getAuthority().equals("ROLE_PARENT"))) {
-                                redirectUrl = "/web/parent/dashboard";
-                            } else if (authorities.stream().anyMatch(a -> a.getAuthority().equals("ROLE_STUDENT"))) {
-                                redirectUrl = "/web/student/portal";
                             }
                             response.sendRedirect(redirectUrl);
                         })

@@ -26,7 +26,7 @@
                     <a href="/web/admin/fees" style="text-decoration:none;">Ledger</a>
                     <a href="/web/admin/fees/defaulters" style="text-decoration:none;">Defaulters</a>
                     <a href="/web/admin/fees/collections" class="is-on" style="text-decoration:none;">Collections</a>
-                    <a href="/web/admin/fees/settings" style="text-decoration:none;">Fee plans</a>
+                    <a th:if="${currentUserRole == 'ADMIN'}" href="/web/admin/fees/settings" style="text-decoration:none;">Fee plans</a>
                 </div>
 
 

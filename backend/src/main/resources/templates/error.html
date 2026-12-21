@@ -27,13 +27,24 @@
 
         <!-- The 404 handler sets errorMessage to "Page not found", which this
              page used to discard and report as a generic failure instead. -->
-        <h1 class="page-title mb-2" style="font-size:22px"
-            th:text="${errorMessage} ?: 'Something went wrong'">Something went wrong</h1>
-        <p class="text-sm mb-6" style="color:var(--text-3)">
-            Please go back and try again. If it keeps happening, tell your school administrator what you were doing.
-        </p>
+        <!-- A 403 is a page this account may not open, not a failure: saying
+             "Something went wrong" sent people looking for a bug. -->
+        <th:block th:if="${status == 403}">
+            <h1 class="page-title mb-2" style="font-size:22px" data-error-forbidden>This page isn't available to your account</h1>
+            <p class="text-sm mb-6" style="color:var(--text-3)">
+                Your role doesn't include this page. If you think it should, ask your school administrator.
+            </p>
+        </th:block>
+        <th:block th:unless="${status == 403}">
+            <h1 class="page-title mb-2" style="font-size:22px"
+                th:text="${errorMessage} ?: 'Something went wrong'">Something went wrong</h1>
+            <p class="text-sm mb-6" style="color:var(--text-3)">
+                Please go back and try again. If it keeps happening, tell your school administrator what you were doing.
+            </p>
+        </th:block>
 
-        <a href="/" class="btn btn-primary btn-sm">Return to dashboard</a>
+        <!-- "/" sends a signed-in user to their own dashboard (AuthController). -->
+        <a href="/" class="btn btn-primary btn-sm" data-error-home>Return to dashboard</a>
     </div>
 
 </body>

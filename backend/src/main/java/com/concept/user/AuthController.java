@@ -1,6 +1,7 @@
 package com.concept.user;
 
 import jakarta.servlet.http.HttpSession;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,9 +21,21 @@ public class AuthController {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @GetMapping({"/", "/login", "/web/login"})
+    @GetMapping({"/login", "/web/login"})
     public String showLoginForm() {
         return "login";
+    }
+
+    /**
+     * The site root. Signed-in users go to their own dashboard; everyone else
+     * gets the login page. Several pages link here as "home" -- the error page's
+     * "Return to dashboard" among them -- and rendering the login form for a
+     * user who still had a valid session read as being logged out.
+     */
+    @GetMapping("/")
+    public String root(Authentication authentication) {
+        String home = RoleHome.forAuthentication(authentication);
+        return home != null ? "redirect:" + home : "login";
     }
 
     @PostMapping("/web/auth/login")
