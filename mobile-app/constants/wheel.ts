@@ -37,6 +37,9 @@ export const SETTINGS_OPTION: WheelOption = {
   icon: { ios: 'gearshape', android: 'settings', web: 'settings' },
 };
 
+// A school student no longer sees a wheel: these are the destinations their
+// School and Rewards tabs link to (see studentDestination), and, as for every
+// role, the list the route guard grants (constants/routeAccess.ts).
 const STUDENT: WheelOption[] = [
   { key: 'timetable',  label: 'Timetable',  route: '/student-timetable',  icon: { ios: 'clock',        android: 'schedule',      web: 'schedule' } },
   { key: 'syllabus',   label: 'Syllabus',   route: '/syllabus',           icon: { ios: 'book',         android: 'book',          web: 'book' } },
@@ -130,3 +133,13 @@ export function wheelOptionsFor(role: string | null | undefined): WheelOption[] 
   return own.length < MIN_ORBIT ? [...own, PROFILE_OPTION, SETTINGS_OPTION] : own;
 }
 
+
+/**
+ * One of a school student's destinations, by key: its label, icon and route,
+ * written once above and shared by the tabs that link to it.
+ */
+export function studentDestination(key: string): WheelOption {
+  const found = STUDENT.find((o) => o.key === key);
+  if (!found) throw new Error(`No student destination "${key}"`);
+  return found;
+}

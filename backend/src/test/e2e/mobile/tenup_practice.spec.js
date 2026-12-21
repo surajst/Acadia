@@ -87,7 +87,9 @@ test.describe('TenUp practice', () => {
       await page.getByPlaceholder('Password').fill(process.env.DEMO_ADMIN_PASSWORD);
       await page.getByText('Log In').click();
       await page.waitForLoadState('networkidle');
-      await page.getByRole('button', { name: /^Syllabus, \d+ of \d+$/ }).click();
+      await page.getByTestId('tab-learn').click();
+      await page.waitForLoadState('networkidle');
+      await page.getByTestId('learn-syllabus').click();
       await page.waitForLoadState('networkidle');
 
       const practise = page.getByTestId(`tenup-practise-${topicId}`).last();
@@ -117,11 +119,37 @@ test.describe('TenUp practice', () => {
       // The Syllabus shows the score, and 7/10 completes the topic.
       await page.goto('/');
       await page.waitForLoadState('networkidle');
-      await page.getByRole('button', { name: /^Syllabus, \d+ of \d+$/ }).click();
+      await page.getByTestId('tab-learn').click();
+      await page.waitForLoadState('networkidle');
+      await page.getByTestId('learn-syllabus').click();
       await page.waitForLoadState('networkidle');
       await expect(page.locator('text="Last practice check: 7/10" >> visible=true').first()).toBeVisible({ timeout: 30000 });
       const after = await (await request.get(`${API}/api/mobile/student/syllabus`, { headers: student })).json();
       expect(after.find((t) => t.id === topicId)).toMatchObject({ completed: true });
+
+      // ── The Learn tab lists the chapter with its score ──────────────────
+      const topicsAfter = await (await request.get(`${API}/api/mobile/student/tenup/topics`, { headers: student })).json();
+      expect(topicsAfter.find((t) => t.topicId === topicId))
+        .toMatchObject({ chapter: chapter.code, chapterName: chapter.name, lastScore: 7, lastMax: 10 });
+      expect(topicsAfter.find((t) => t.topicId === topicId).lastAt).toBeTruthy();
+      await page.getByTestId('tab-learn').click();
+      await page.waitForLoadState('networkidle');
+      const row = page.getByTestId(`learn-chapter-${chapter.code}`);
+      await expect(row).toBeVisible({ timeout: 30000 });
+      await expect(row.getByText('Last check: 7/10')).toBeVisible();
+      await expect(page.getByTestId(`learn-practise-${chapter.code}`)).toBeVisible();
+
+      // ── And Home offers to continue it ──────────────────────────────────
+      await page.getByTestId('tab-home').click();
+      await page.waitForLoadState('networkidle');
+      const resume = page.getByTestId('continue-learning');
+      await expect(resume).toBeVisible({ timeout: 30000 });
+      await expect(resume.getByText('Continue learning')).toBeVisible();
+      await expect(resume.getByText(chapter.name)).toBeVisible();
+      await expect(resume.getByText('Last chapter check: 7/10')).toBeVisible();
+      const [again] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('continue-learning-open').click()]);
+      await again.waitForURL(/\/partner\/acadia\/launch\?t=/, { timeout: 90000 });
+      await again.close();
     } finally {
       await request.delete(`${API}/api/admin/curriculum/${topicId}`, { headers: admin });
     }

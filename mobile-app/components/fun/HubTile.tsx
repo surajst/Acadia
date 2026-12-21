@@ -88,11 +88,14 @@ export default function HubTile({ emoji, title, value, caption, tone = 'purple',
 
         <View style={s.top}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[s.title, { color: t.ink }]} numberOfLines={2}>{title}</Text>
+            {/* One line: in a half tile beside the emoji a title has ~70pt, and two
+                lines let a long word break mid-word ("Attendanc e"). Cut with
+                an ellipsis instead; the full title is in the tile's label. */}
+            <Text style={[s.title, { color: t.ink }]} numberOfLines={1}>{title}</Text>
             {value !== undefined && value !== '' ? <Text style={[s.value, wide ? null : s.valueHalf, { color: K.ink }]} numberOfLines={2}>{value}</Text> : null}
           </View>
           <Float amount={4} duration={1700 + (nextId % 5) * 230}>
-            <Emoji3D emoji={emoji} size={wide ? 64 : 52} />
+            <Emoji3D emoji={emoji} size={wide ? 64 : 42} />
           </Float>
         </View>
 

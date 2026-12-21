@@ -1,10 +1,10 @@
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl,
-  TouchableOpacity, ActivityIndicator, Platform,
+  TouchableOpacity, ActivityIndicator,
 } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { getStudentSyllabus, getSubjects, getTenupLaunch, getTenupTopics, type TenupTopic } from '../../services/api';
+import { getStudentSyllabus, getSubjects, getTenupTopics, type TenupTopic } from '../../services/api';
+import { useTenupLaunch } from '../../components/student/data';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 // Only for FALLBACK_ACCENTS below -- success/warn are not brand-family tokens.
 import baseT from '../../constants/theme';
@@ -35,8 +35,6 @@ export default function SyllabusScreen() {
   const [subjectAccent, setSubjectAccent]   = useState<Record<string, string>>({});
   // TenUp practice: which topics have it, and the one being opened.
   const [tenup, setTenup]                   = useState<Record<string, TenupTopic>>({});
-  const [opening, setOpening]               = useState<string | null>(null);
-  const [tenupError, setTenupError]         = useState<string | null>(null);
 
   const fetchSyllabus = useCallback(async () => {
     try {
@@ -79,28 +77,9 @@ export default function SyllabusScreen() {
     availableCodes.map((code) => [subjectDisplay[code] ?? code, code])
   );
 
-  // Opens TenUp on this topic's chapter. On phones it slides up in the in-app browser and the
-  // syllabus refreshes when the student closes it; on the web it opens in a new tab.
-  const openPractice = async (topicId: string) => {
-    setTenupError(null);
-    setOpening(topicId);
-    // The web blocks a tab opened after a wait, so open it first and send it on once the address is ready.
-    const tab = Platform.OS === 'web' && typeof window !== 'undefined' ? window.open('', '_blank') : null;
-    try {
-      const { url } = await getTenupLaunch(topicId);
-      if (tab) {
-        tab.location.href = url;
-      } else {
-        await WebBrowser.openBrowserAsync(url);
-        await fetchSyllabus();
-      }
-    } catch {
-      tab?.close();
-      setTenupError('Practice could not open. Please try again.');
-    } finally {
-      setOpening(null);
-    }
-  };
+  // Opens TenUp on this topic's chapter (shared with the Learn tab); the
+  // syllabus refreshes when the student closes it, to show the new score.
+  const { open: openPractice, opening, error: tenupError } = useTenupLaunch(() => { void fetchSyllabus(); });
 
   const onRefresh = async () => {
     setRefreshing(true);

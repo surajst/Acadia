@@ -33,7 +33,9 @@ test.describe('App actions that need a real browser', () => {
     await login(page, 'arjun@gmail.com', process.env.DEMO_ADMIN_PASSWORD);
 
     // Challenges is where a pupil's set work lives.
-    await page.getByText('Challenges', { exact: true }).first().click();
+    await page.getByTestId('tab-rewards').click();
+    await page.waitForLoadState('networkidle');
+    await page.getByTestId('rewards-challenges').click();
     await page.waitForLoadState('networkidle');
 
     const firstTask = page.locator('text=/Homework|Practice|Project|Reading/ >> visible=true').first();
@@ -88,7 +90,9 @@ test.describe('App actions that need a real browser', () => {
     await page.goto('http://localhost:8080/test/reset');
     await login(page, 'arjun@gmail.com', process.env.DEMO_ADMIN_PASSWORD);
 
-    await page.getByText('Challenges', { exact: true }).first().click();
+    await page.getByTestId('tab-rewards').click();
+    await page.waitForLoadState('networkidle');
+    await page.getByTestId('rewards-challenges').click();
     await page.waitForLoadState('networkidle');
 
     const firstTask = page.locator('text=/Homework|Practice|Project|Reading/ >> visible=true').first();

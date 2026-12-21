@@ -126,7 +126,6 @@ test.describe('Screens belong to roles', () => {
    */
   for (const [who, role] of [
     ['ramesh@gmail.com', 'parent'],
-    ['arjun@gmail.com', 'pupil'],
     ['teacher@greenwood.com', 'teacher'],
   ]) {
     test(`every spoke on a ${role}'s wheel opens`, async ({ page }) => {
@@ -165,6 +164,38 @@ test.describe('Screens belong to roles', () => {
       }
     });
   }
+
+  /**
+   * The same claim for a school pupil, whose destinations moved off the wheel
+   * onto the Learn, School and Rewards tabs. Read from the screens themselves:
+   * every row on every tab has to open somewhere, and that screen has to load.
+   */
+  test("every row on a pupil's Learn, School and Rewards tabs opens", async ({ page }) => {
+    test.setTimeout(240000);
+    await login(page, 'arjun@gmail.com', process.env.DEMO_ADMIN_PASSWORD);
+
+    for (const [tab, screen] of [['/learn', 'learn-screen'], ['/school', 'school-screen'], ['/rewards', 'rewards-screen']]) {
+      await page.goto(tab);
+      await page.waitForLoadState('networkidle');
+      const rows = page.getByTestId(screen).locator('[role="button"][data-testid]');
+      const ids = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+      expect(ids.length, `${tab} should offer somewhere to go`).toBeGreaterThan(0);
+
+      for (const id of ids) {
+        // TenUp's Practise buttons open TenUp in a new tab, not a screen here.
+        if (/practise|continue-learning-open/.test(id)) continue;
+        await page.goto(tab);
+        await page.waitForLoadState('networkidle');
+        await page.getByTestId(id).first().click();
+        await page.waitForLoadState('networkidle');
+        expect(await landedOn(page), `"${id}" on ${tab} must open a screen`).not.toBe(tab);
+        const failures = await page.getByText(
+          /could not load|couldn't load|something went wrong|failed to load/i,
+        ).count();
+        expect(failures, `"${id}" on ${tab} opened but could not load its data`).toBe(0);
+      }
+    }
+  });
 
   /** And the screens everyone has stay reachable for everyone. */
   test('profile and settings are open to every role', async ({ page }) => {

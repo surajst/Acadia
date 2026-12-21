@@ -87,9 +87,11 @@ public class StudentPortalService {
             studentMetricRepository.saveAndFlush(metrics);
         }
 
-        // Earned, not left to spend: buying in the store must not lower a level.
-        int totalXp = metrics.getSchoolXpEarned() != null ? metrics.getSchoolXpEarned() : 0;
-        ScholarLevel lvl = ScholarLevel.of(totalXp);
+        // The web portal's "Total XP" is the balance its store spends and checks
+        // affordability against, so it stays the balance. The level is worked
+        // out from XP earned: buying in the store must not lower it.
+        int totalXp = metrics.getSchoolXp() != null ? metrics.getSchoolXp() : 0;
+        ScholarLevel lvl = ScholarLevel.of(metrics.getSchoolXpEarned() != null ? metrics.getSchoolXpEarned() : 0);
         int scholarLevel = lvl.level();
         int levelProgress = lvl.progressPercent();
         int xpToNextLevel = lvl.xpToNext();

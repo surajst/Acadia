@@ -4,119 +4,76 @@ test.describe('Native Web App E2E Tests', () => {
   // Use the Expo Web URL instead of the backend URL
   test.use({ baseURL: 'http://localhost:8081' });
 
-  test('Student logs in and reaches every screen from the wheel', async ({ page }) => {
+  test('Student logs in and reaches every screen through the tabs', async ({ page }) => {
     // Reset database to a clean state
     await page.goto('http://localhost:8080/test/reset');
 
-    // 1. Go to Login Screen
+    // 1. Log in.
     await page.goto('/');
-    
-    // 2. Perform Login
     await page.getByPlaceholder('Email / Username').fill('arjun@gmail.com');
     await page.getByPlaceholder('Password').fill(process.env.DEMO_ADMIN_PASSWORD);
     await page.getByText('Log In').click();
-    
-    // 3. Wait for Navigation to Dashboard
     await page.waitForLoadState('networkidle');
-    
-    // Check Dashboard Tab
-    await expect(page.locator('text="Hello, Arjun" >> visible=true')).toBeVisible();
-    // Was 'School XP', one of three flat stat tiles the handoff header replaced.
-    // The XP figures now sit in a legend labelled just "School" / "Parent", which
-    // is too generic to locate on, so assert the progress caption instead -- it is
-    // always rendered and a regex keeps it stable as the numbers change.
-    await expect(page.locator('text=/XP to Level/ >> visible=true').first()).toBeVisible();
 
-    // 4. Navigate to Syllabus.
-    //
-    // There is no tab bar any more: every destination is a spoke on the home
-    // screen's wheel, and each spoke is a button labelled "<Name>, <i> of <n>"
-    // so a screen reader can say where it sits on the rim. Anchoring the match
-    // at the start keeps it off the screen headings of the same name, which are
-    // still mounted behind the current screen.
-    await page.getByRole('button', { name: /^Syllabus, \d+ of \d+$/ }).click();
+    // 2. Home: the compact header, with the level and the points to spend.
+    await expect(page.locator('text="Hello, Arjun" >> visible=true')).toBeVisible();
+    await expect(page.locator('text=/XP to Level/ >> visible=true').first()).toBeVisible();
+    await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-selected', 'true');
+
+    // 3. Learn -> Syllabus. A school student has four tabs along the bottom
+    //    (Home, Learn, School, Rewards) in place of the home wheel.
+    await page.getByTestId('tab-learn').click();
+    await page.waitForLoadState('networkidle');
+    await page.getByTestId('learn-syllabus').click();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('text="Curriculum Overview" >> visible=true')).toBeVisible();
-
-    // Verify default 'All' view shows topic cards. Was /Grade/, which the card
-    // no longer prints -- it renders the topic name over "<Subject> • <n> XP".
-    // Matching the XP figure keeps this structural rather than tied to whichever
-    // topics the curriculum seeder happens to produce. The bullet matters: the
-    // dashboard's "200 XP to Level 2" stays mounted-but-hidden behind this tab,
-    // and a bare /\d+ XP/ resolved to that instead.
-    await expect(
-      page.getByText(/• \d+ XP/).first()
-    ).toBeVisible();
-
-    // Click the Science filter chip. .first() is required: "Science" also
-    // matches the section header rendered below the chips, and an unscoped
-    // locator is a strict-mode violation rather than a real failure.
+    // The Syllabus belongs to Learn, so Learn stays lit while it is open.
+    await expect(page.getByTestId('tab-learn')).toHaveAttribute('aria-selected', 'true');
+    // The card renders the topic name over "<Subject> • <n> XP".
+    await expect(page.getByText(/• \d+ XP/).first()).toBeVisible();
     await page.locator('text="Science" >> visible=true').first().click();
     await page.waitForLoadState('networkidle');
-    // Live API returns Grade 6 Science topics (e.g. "The Wonderful World of Science")
-    // Mock fallback shows "Food and Health" — assert either is present
     await expect(
       page.locator('text="The Wonderful World of Science" >> visible=true')
         .or(page.locator('text="Food and Health" >> visible=true'))
         .first()
     ).toBeVisible();
 
-
-
-    // 5. Navigate to Attendance. Getting back to the wheel is a back
-    // navigation now rather than a tab press -- which is worth exercising,
-    // since the whole point of making (tabs) a Stack was that destinations
-    // push and return.
-    await page.goBack();
+    // 4. School -> Attendance.
+    await page.getByTestId('tab-school').click();
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button', { name: /^Attendance, \d+ of \d+$/ }).click();
+    await page.getByTestId('school-attendance').click();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('text="Attendance Summary" >> visible=true')).toBeVisible();
     await expect(page.locator('text="Attendance History" >> visible=true')).toBeVisible();
+    await expect(page.getByTestId('tab-school')).toHaveAttribute('aria-selected', 'true');
 
-    // 6. Navigate to Quests, another spoke.
-    await page.goBack();
+    // 5. Rewards -> Quests from home: real quests to tick, or an honest empty state.
+    await page.getByTestId('tab-rewards').click();
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button', { name: /^Quests, \d+ of \d+$/ }).click();
+    await page.getByTestId('rewards-quests').click();
     await page.waitForLoadState('networkidle');
-    // Students' Quests is the home-quests screen now (quests their parents set),
-    // with the store a tab away: real quests to tick, or an honest empty state.
     await expect(page.locator('text="Your Quests" >> visible=true')).toBeVisible();
     await expect(
       page.locator('text=/Nothing to do right now/ >> visible=true')
         .or(page.getByRole('button', { name: /^I did it: / }).first())
     ).toBeVisible();
 
-    // 7. Navigate to Challenges, another spoke.
+    // 6. Rewards -> Challenges. Back to the tab is the browser's Back.
     await page.goBack();
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button', { name: /^Challenges, \d+ of \d+$/ }).click();
+    await page.getByTestId('rewards-challenges').click();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('text="Active Challenges" >> visible=true')).toBeVisible();
-    // A seeded student now HAS challenges: ScreenContentSeeder assigns four
-    // teacher tasks per class, so this screen is no longer the empty state it
-    // was written against. Accept either -- what matters is that the tab renders
-    // rather than erroring. Challenge cards are the only place with a positive
-    // "+n XP" badge (reward costs are negative, the dashboard has neither sign),
-    // so that shape locates a card without naming a seeded task.
     await expect(
       page.getByText('No challenges assigned yet.')
         .or(page.getByText(/\+\d+ XP/).first())
     ).toBeVisible();
 
-    // 8. Navigate to Profile. It was a visible tab for every role; it is now
-    // the avatar in the home screen's top-left corner, which carries the
-    // accessible name but no visible text -- so this matches the button's
-    // label rather than looking for the word on screen. Worth having as a
-    // test: that corner is the only way to Profile now, and therefore the
-    // only way to Log Out.
-    await page.goBack();
+    // 7. Profile: the avatar at the top of Home, the only way to Log Out.
+    await page.getByTestId('tab-home').click();
     await page.waitForLoadState('networkidle');
-    // exact: true matters. getByRole's name is a case-insensitive SUBSTRING
-    // match by default, and the wheel's hub is labelled "Add a profile
-    // picture" -- which contains "profile", so a loose match finds two buttons
-    // and fails strict mode.
-    await page.getByRole('button', { name: 'Profile', exact: true }).click();
+    await page.getByTestId('top-profile').click();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('text="Account Details" >> visible=true')).toBeVisible();
     await expect(page.locator('text="Student Account" >> visible=true')).toBeVisible();
@@ -166,13 +123,10 @@ test.describe('Native Web App E2E Tests', () => {
     // 3. Wait for Navigation to Dashboard
     await page.waitForLoadState('networkidle');
     
-    // 4. Navigate to Syllabus Tab.
-    //
-    // Navigation here goes through getByRole. Tab labels are also rendered as
-    // <h1> screen headings and hidden tabs stay mounted, so a plain text=
-    // locator can resolve to a heading behind the current screen and then fail
-    // on an intercepted click. Syllabus is a spoke on the home wheel.
-    await page.getByRole('button', { name: /^Syllabus, \d+ of \d+$/ }).click();
+    // 4. Navigate to Syllabus: Learn tab, then its Syllabus row.
+    await page.getByTestId('tab-learn').click();
+    await page.waitForLoadState('networkidle');
+    await page.getByTestId('learn-syllabus').click();
     await page.waitForLoadState('networkidle');
     
     // The chips are built from whatever subjects the curriculum actually holds,

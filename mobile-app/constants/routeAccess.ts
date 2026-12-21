@@ -75,7 +75,8 @@ const OFF_WHEEL: Partial<Record<Role, string[]>> = {
   // Opens from the "Every day" tile on the child's home.
   FAMILY_STUDENT: ['kid-daily'],
   // A school student's Home side (its tab bar and tiles) and the Homework tile.
-  STUDENT: ['kid-daily', 'store', 'volunteer', 'kid-badges', 'homework', 'subject'],
+  // learn, school, rewards: a school student's tabs (constants/studentTabs.ts).
+  STUDENT: ['kid-daily', 'store', 'volunteer', 'kid-badges', 'homework', 'subject', 'learn', 'school', 'rewards'],
   // A school parent's Homework, Needs you and home-quest screens, opened from their tiles.
   PARENT: ['homework', 'subject', 'child-progress', 'child-interests', 'needs-you', 'quest-approvals', 'daily-quests', 'quest-new', 'quest-history', 'home-tasks', 'store', 'volunteer'],
 };

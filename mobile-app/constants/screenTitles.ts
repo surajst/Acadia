@@ -32,12 +32,16 @@ export const SCREEN_TITLES = {
   'student-timetable': 'Timetable',
   'student-news': 'School News',
   'student-results': 'My Results',
-  marketplace: 'Rewards',
+  marketplace: 'School store',
   recognition: 'Recognition',
   'my-classes': 'My Classes',
   verify: 'Verification Queue',
 
   // (tabs)
+  // A school student's four tabs (constants/studentTabs.ts); Home is the index.
+  learn: 'Learn',
+  school: 'School',
+  rewards: 'Rewards',
   videos: 'Videos',
   gallery: 'Photos',
   syllabus: 'Syllabus',

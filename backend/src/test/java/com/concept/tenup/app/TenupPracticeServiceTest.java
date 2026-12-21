@@ -128,6 +128,11 @@ class TenupPracticeServiceTest {
         assertEquals(topic.getId(), topics.get(0).get("topicId"));
         assertEquals("MATHS_7-03", topics.get(0).get("chapter"));
         assertEquals(8, topics.get(0).get("lastScore"));
+        assertEquals(NOW.atOffset(ZoneOffset.UTC).toLocalDateTime(), topics.get(0).get("lastAt"),
+                "the latest attempt's time, for the app's Continue learning card");
+        assertEquals(topic.getTopicName(), topics.get(0).get("topicName"));
+        assertTrue(topics.get(0).get("chapterName") instanceof String name && !name.isBlank(),
+                "the chapter's TenUp name");
     }
 
     @Test

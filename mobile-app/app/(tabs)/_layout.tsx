@@ -227,6 +227,12 @@ export default function TabLayout() {
             header is what provides the back arrow now the tab bar is gone. */}
         <Stack.Screen name="index" options={{ headerShown: false }} />
 
+        {/* A school student's Learn, School and Rewards tabs. Like Home, each
+            draws its own title; the tab bar under the navigator is the way
+            between them, so they need no back arrow. */}
+        <Stack.Screen name="learn" options={{ headerShown: false, animation: 'none' }} />
+        <Stack.Screen name="school" options={{ headerShown: false, animation: 'none' }} />
+        <Stack.Screen name="rewards" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="syllabus" options={{ title: SCREEN_TITLES.syllabus }} />
         <Stack.Screen name="student-attendance" options={{ title: SCREEN_TITLES['student-attendance'] }} />
         <Stack.Screen name="challenges" options={{ title: SCREEN_TITLES.challenges }} />
