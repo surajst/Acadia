@@ -1,4 +1,5 @@
 package com.concept.student.app;
+import com.concept.academics.app.ScholarLevel;
 import com.concept.shared.data.AcademicSubmissionRepository;
 import com.concept.shared.data.AcademicSubmission;
 import com.concept.parent.data.ParentRewardRepository;
@@ -86,10 +87,12 @@ public class StudentPortalService {
             studentMetricRepository.saveAndFlush(metrics);
         }
 
-        int totalXp = metrics.getSchoolXp() != null ? metrics.getSchoolXp() : 0;
-        int scholarLevel = (totalXp / 500) + 1;
-        int levelProgress = (totalXp % 500) * 100 / 500;
-        int xpToNextLevel = 500 - (totalXp % 500);
+        // Earned, not left to spend: buying in the store must not lower a level.
+        int totalXp = metrics.getSchoolXpEarned() != null ? metrics.getSchoolXpEarned() : 0;
+        ScholarLevel lvl = ScholarLevel.of(totalXp);
+        int scholarLevel = lvl.level();
+        int levelProgress = lvl.progressPercent();
+        int xpToNextLevel = lvl.xpToNext();
 
         List<AcademicSubmission> submissions = academicSubmissionRepository.findByStudentId(studentId);
         if (submissions == null) submissions = List.of();

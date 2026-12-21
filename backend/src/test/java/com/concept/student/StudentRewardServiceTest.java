@@ -216,6 +216,28 @@ public class StudentRewardServiceTest {
         assertEquals(parent.getId(), pending.getParent().getId());
     }
 
+    /**
+     * Spending school points in the reward store lowers the balance, never
+     * the points earned, so the Scholar Level stays where it was. Before the
+     * two were separated, a student at 600 points (level 2) who bought a
+     * 200-point reward dropped back to level 1.
+     */
+    @Test
+    public void redeemReward_spendsTheBalanceButNotThePointsEarned() {
+        Student student = linkParent(newStudent("Spender"));
+        StudentMetric m = metricFor(student, 0, 0);
+        m.earnSchoolXp(600);
+        studentMetricRepository.saveAndFlush(m);
+        RewardItem item = rewardItem(200);
+
+        assertEquals(StudentRewardService.RedeemOutcome.REDEEMED, studentRewardService.redeemReward(item.getId(), student));
+
+        StudentMetric after = studentMetricRepository.findByStudentId(student.getId()).orElseThrow();
+        assertEquals(400, after.getSchoolXp(), "the balance pays for the reward");
+        assertEquals(600, after.getSchoolXpEarned(), "points earned are untouched by spending");
+        assertEquals(2, com.concept.academics.app.ScholarLevel.of(after.getSchoolXpEarned()).level());
+    }
+
     @Test
     public void redeemReward_insufficientXpDoesNotMutate() {
         Student student = linkParent(newStudent("Linked"));

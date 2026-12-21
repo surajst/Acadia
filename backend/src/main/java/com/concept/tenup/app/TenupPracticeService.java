@@ -283,7 +283,7 @@ public class TenupPracticeService {
             return m;
         });
         int xp = topic.getXpReward() != null ? topic.getXpReward() : 0;
-        metric.setSchoolXp((metric.getSchoolXp() != null ? metric.getSchoolXp() : 0) + xp);
+        metric.earnSchoolXp(xp);
         metricRepository.saveAndFlush(metric);
     }
 

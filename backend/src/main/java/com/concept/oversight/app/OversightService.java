@@ -204,7 +204,7 @@ public class OversightService {
             Curriculum curriculum = progress.getCurriculum();
             Student student = progress.getStudent();
             StudentMetric metric = ensureMetric(student);
-            metric.setSchoolXp((metric.getSchoolXp() != null ? metric.getSchoolXp() : 0) + curriculum.getXpReward());
+            metric.earnSchoolXp(curriculum.getXpReward() == null ? 0 : curriculum.getXpReward());
             studentMetricRepository.saveAndFlush(metric);
 
             notificationDeliveryService.send(student.getFirstName() + " " + student.getLastName(),
@@ -265,7 +265,7 @@ public class OversightService {
             Student student = studentRepository.findByIdAndTenantId(submission.getStudentId(), tenant(authentication))
                     .orElseThrow(() -> new IllegalArgumentException("Student not found"));
             StudentMetric metric = ensureMetric(student);
-            metric.setSchoolXp((metric.getSchoolXp() != null ? metric.getSchoolXp() : 0) + submission.getXpBounty());
+            metric.earnSchoolXp(submission.getXpBounty() == null ? 0 : submission.getXpBounty());
             studentMetricRepository.saveAndFlush(metric);
             return Map.of("message", "Milestone approved successfully");
         } catch (Exception e) {

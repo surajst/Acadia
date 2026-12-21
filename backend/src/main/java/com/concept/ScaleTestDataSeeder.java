@@ -196,6 +196,7 @@ public class ScaleTestDataSeeder implements CommandLineRunner {
                 metric.setAcademicYearId(academicYearId);
                 metric.setStudent(student);
                 metric.setSchoolXp(random.nextInt(1001));
+                metric.setSchoolXpEarned(metric.getSchoolXp());
                 metric.setParentXp(random.nextInt(1001));
                 metric.setActiveStreak(random.nextInt(15));
                 studentMetricRepository.save(metric);
@@ -214,6 +215,7 @@ public class ScaleTestDataSeeder implements CommandLineRunner {
                 arjunMetric.setAcademicYearId(academicYearId);
                 arjunMetric.setStudent(arjun);
                 arjunMetric.setSchoolXp(300);
+                arjunMetric.setSchoolXpEarned(300);
                 arjunMetric.setParentXp(100);
                 arjunMetric.setActiveStreak(5);
                 studentMetricRepository.save(arjunMetric);

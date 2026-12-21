@@ -1,5 +1,6 @@
 package com.concept.student.app;
 
+import com.concept.academics.app.ScholarLevel;
 import com.concept.common.GradeLevel;
 import com.concept.academics.data.MathSkill;
 import com.concept.academics.data.MathSkillRepository;
@@ -165,16 +166,18 @@ public class StudentService {
         StudentMetric metrics = studentMetricRepository.findByStudentId(studentId).orElse(new StudentMetric());
         boolean family = tenantRepository != null && tenantRepository.findById(student.getTenantId())
                 .map(t -> t.isFamily()).orElse(false);
-        int totalXp = metrics.getSchoolXp() != null ? metrics.getSchoolXp() : 0;
+        // Earned, not left to spend: buying in the store must not lower a level.
+        int totalXp = metrics.getSchoolXpEarned() != null ? metrics.getSchoolXpEarned() : 0;
         // In a family every XP comes from the parent's quests; see ParentService.
         if (family) {
             // XP earned, not XP left: spending in the store must not lower a level.
             totalXp = parentQuestRepository.findByStudentIdAndStatus(studentId, "APPROVED").stream()
                     .mapToInt(q -> q.getXpBounty() == null ? 0 : q.getXpBounty()).sum();
         }
-        int scholarLevel = (totalXp / 500) + 1;
-        int levelProgress = (totalXp % 500) * 100 / 500;
-        int xpToNextLevel = 500 - (totalXp % 500);
+        ScholarLevel lvl = ScholarLevel.of(totalXp);
+        int scholarLevel = lvl.level();
+        int levelProgress = lvl.progressPercent();
+        int xpToNextLevel = lvl.xpToNext();
 
         List<AcademicSubmission> submissions = academicSubmissionRepository.findByStudentId(studentId);
         List<MathSkill> availableSkills = mathSkillRepository.findAll();
@@ -353,7 +356,7 @@ public class StudentService {
         MathSkill skill = mathSkillRepository.findByIdAndTenantId(skillId, student.getTenantId())
                 .orElseThrow(() -> StudentException.badRequest("Skill not found"));
         StudentMetric metric = studentMetricRepository.findByStudentId(student.getId()).orElseThrow();
-        metric.setSchoolXp(metric.getSchoolXp() + skill.getMaxXpReward());
+        metric.earnSchoolXp(skill.getMaxXpReward());
         studentMetricRepository.save(metric);
         return Map.of("newXp", metric.getSchoolXp());
     }
