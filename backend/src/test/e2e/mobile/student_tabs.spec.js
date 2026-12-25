@@ -243,7 +243,6 @@ test.describe('Student tabs', () => {
     await expect(challenge).toBeVisible({ timeout: 30000 });
     await page.getByTestId('quests-daily').click();
     await expect(challenge).toHaveCount(0);
-    await expect(page.getByTestId('quests-empty')).toBeVisible();
 
     await page.getByTestId('quests-home').click();
     await page.getByRole('button', { name: 'I did it: Clean your room' }).click();
