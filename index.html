@@ -384,6 +384,42 @@ html,body{overflow-x:clip}
 #ask-form textarea{font:16px/1.55 var(--body);resize:vertical;min-height:150px}
 @media(max-width:900px){.win3d,.win3d.flipw{transform:none}.tl article:nth-child(odd){transform:none}}
 @media (prefers-reduced-motion:reduce){.tl article,.win3d{transform:none!important}.wave i{animation:none}}
+
+/* ---- interactive app phone ---- */
+.taphint{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;font-weight:700;color:var(--amber)}
+#livePhone .screen-layer{display:block}
+#livePhone .pv{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:86px;-webkit-overflow-scrolling:touch}
+#livePhone .pv::-webkit-scrollbar{display:none}
+#livePhone [data-go],#livePhone [data-act]{cursor:pointer}
+#livePhone [data-go]:focus-visible,#livePhone [data-act]:focus-visible{outline:2px solid #5B5BD6;outline-offset:2px}
+#livePhone .atabs span{cursor:pointer;border-radius:10px;padding:2px 0}
+#livePhone .atabs span:active{background:#F1F0FF}
+.tapbtn{all:unset;box-sizing:border-box;cursor:pointer}
+.ahs{background:linear-gradient(135deg,#7657F5,#5B5BD6);color:#fff;padding:44px 14px 14px;display:flex;align-items:center;gap:10px;border-radius:0 0 22px 22px}
+.ahs b{font-size:16px;font-weight:800;letter-spacing:-.01em}.ahs small{display:block;font-size:10px;opacity:.75;font-weight:600}
+.ahs .bk{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:18px;font-weight:700;flex:none}
+.arow{display:flex;align-items:center;gap:10px;padding:11px;border-radius:15px;background:#fff;border:1px solid var(--a-line);text-align:left;width:100%}
+.arow .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:13px;font-weight:800;color:#fff}
+.arow b{display:block;font-size:12px;font-weight:700;color:#17181C;line-height:1.2}.arow span{display:block;font-size:10px;color:var(--a-text3)}
+.arow .end{margin-left:auto;font-size:10px;font-weight:800;color:#5B5BD6;flex:none}
+.abig{padding:14px;border-radius:17px;background:#fff;border:1px solid var(--a-line)}
+.abig h4{margin:0 0 4px;font-size:13px;color:#17181C}.abig p{margin:0;font-size:11px;color:var(--a-text3);line-height:1.45}
+.opt{display:block;width:100%;padding:12px;border-radius:13px;border:1.5px solid var(--a-line);background:#fff;font:700 13px var(--body);color:#17181C;text-align:left;margin-top:8px;cursor:pointer}
+.opt.ok{border-color:#14A38B;background:#E8F7F3}.opt.no{border-color:#E5675A;background:#FFF1F0}
+.fb{font-size:11px;line-height:1.45;padding:10px 12px;border-radius:12px;margin-top:10px}
+.chk{width:22px;height:22px;border-radius:7px;border:2px solid #DCDAE2;display:grid;place-items:center;flex:none;color:#fff;font-size:12px}
+.done .chk{background:#14A38B;border-color:#14A38B}.done b{text-decoration:line-through;color:var(--a-text3)!important}
+.pts{display:flex;gap:8px}.pts>div{flex:1;padding:12px;border-radius:15px;text-align:center}.pts b{display:block;font-size:20px;font-weight:800}.pts span{font-size:10px;font-weight:700}
+.mbar{height:7px;border-radius:9px;background:#EEEDF3;overflow:hidden;margin-top:6px}.mbar i{display:block;height:100%;border-radius:9px}
+.bub{max-width:82%;padding:9px 12px;border-radius:14px;font-size:11.5px;line-height:1.4}
+.bub.in{background:#fff;border:1px solid var(--a-line);align-self:flex-start;border-bottom-left-radius:4px}
+.bub.out{background:#5B5BD6;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:7px 11px;border-radius:99px;border:1px solid var(--a-line);background:#fff;font:700 11px var(--body);color:#17181C;cursor:pointer}
+.ptoast{position:absolute;left:14px;right:14px;bottom:84px;z-index:7;padding:10px 12px;border-radius:13px;background:#17181C;color:#fff;font-size:11.5px;font-weight:700;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}
+.ptoast.on{opacity:1;transform:none}
+.reg{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.reg button{padding:9px;border-radius:12px;border:1.5px solid var(--a-line);background:#fff;font:700 11px var(--body);color:#17181C;text-align:left;cursor:pointer}
+.reg button small{display:block;font-weight:600;color:#14A38B}.reg button.abs{border-color:#F8D6D2;background:#FFF1F0}.reg button.abs small{color:#B23A2D}
 </style>
 </head>
 <body>
@@ -525,9 +561,9 @@ html,body{overflow-x:clip}
 <section id="platform" class="section">
   <div class="wrap row" style="align-items:flex-start">
     <div class="col phonecol" style="flex-basis:360px;display:flex;justify-content:center">
-      <div class="reveal" style="position:relative" role="img" id="rolePhoneLabel" aria-label="The ACADIA student home screen">
+      <div class="reveal" style="position:relative" role="group" id="rolePhoneLabel" aria-label="The ACADIA student home screen">
         <div class="halo" aria-hidden="true" style="width:420px;height:420px;opacity:.55"></div>
-        <div class="phone" aria-hidden="true">
+        <div class="phone" id="livePhone">
           <div class="screen">
             <!-- STUDENT -->
             <div class="screen-layer" data-layer="student">
@@ -599,6 +635,7 @@ html,body{overflow-x:clip}
         <button class="role" role="tab" aria-selected="false" data-role="parent" id="tab-parent" tabindex="-1">Parent<span class="prog"></span></button>
         <button class="role" role="tab" aria-selected="false" data-role="teacher" id="tab-teacher" tabindex="-1">Teacher<span class="prog"></span></button>
       </div>
+      <p class="taphint"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V11m0-.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1a6 6 0 01-5-2.7L4 15.5a1.5 1.5 0 012.4-1.8L9 16"/></svg>The phone works like the app: tap the tabs, open things, scroll.</p>
       <div class="role-copy" role="tabpanel" id="rolePanel" aria-labelledby="tab-student" aria-live="polite">
         <h3 id="rc-title">School that feels like levelling up.</h3>
         <p id="rc-desc">A home screen that answers “how am I doing?” — Scholar Level, XP from school and from home, today's quest and the next class.</p>
@@ -1233,6 +1270,142 @@ html,body{overflow-x:clip}
     var b = e.target.closest('button'); if (!b) return;
     var t = $('#a-problem'); t.value = (t.value.trim() ? t.value.trim()+'\n' : '') + PROMPTS[b.dataset.i] + '. '; t.focus();
   });
+
+
+  /* ---- Interactive app phone: tap tabs, open screens, scroll ---- */
+  (function(){
+    var phone = $('#livePhone'); if (!phone) return;
+    var I = function(id){ return '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#'+id+'"/></svg>' };
+    var head = function(t, sub, back){ return '<div class="ahs">'+(back ? '<button class="tapbtn bk" data-go="back" aria-label="Back">\u2039</button>' : '')+'<div><b>'+t+'</b>'+(sub ? '<small>'+sub+'</small>' : '')+'</div></div>' };
+    var row = function(go, ic, bg, t, sub, end, act){ return '<button class="tapbtn arow" '+(go ? 'data-go="'+go+'"' : '')+(act ? ' data-act="'+act+'"' : '')+'><span class="ic" style="background:'+bg+'">'+ic+'</span><div><b>'+t+'</b><span>'+sub+'</span></div>'+(end ? '<span class="end">'+end+'</span>' : '')+'</button>' };
+    var body = function(h){ return '<div class="ab">'+h+'</div>' };
+    var label = function(t){ return '<div class="alabel"><span>'+t+'</span></div>' };
+    var state = {student:{xp:1240, parentPts:380, quests:{}}, parent:{pts:380}};
+
+    var S = {
+      student: {
+        school: function(){ return head('School','Grade 6 B') + body(label('SUBJECTS')
+          + row('maths', I('i-grade'), '#5B5BD6', 'Mathematics', '1 homework due \u00b7 last check 7/10', '\u203a')
+          + row('english', I('i-book'), '#D9539A', 'English', 'Essay checked by Mr Menon', '\u203a')
+          + row('science', I('i-verified'), '#14A38B', 'Science', 'Project milestone due Friday', '\u203a')
+          + label('YOUR DAY')
+          + row('timetable', I('i-clock'), '#E9A23B', 'Timetable', '7 periods today', '\u203a')
+          + row('attendance', I('i-cal'), '#14A38B', 'Attendance', '96% this term', '\u203a')
+          + row('results', I('i-chart'), '#5B5BD6', 'Results', 'Unit test 2 published', '\u203a')) },
+        maths: function(){ return head('Mathematics','Ms Nair', true) + body(label('HOMEWORK')
+          + '<div class="abig"><h4>Fractions worksheet</h4><p>Questions 1 to 10 on page 42. Due tomorrow.</p></div>'
+          + label('PRACTICE')
+          + row('practice', I('i-star'), '#E9A23B', 'Practise Fractions', 'Last check 7/10 \u00b7 10 questions', 'Start')
+          + row('practice', I('i-star'), '#14A38B', 'Number Play', 'Last check 9/10 \u00b7 done', 'Again')) },
+        practice: function(){ return head('Fractions practice','Question 4 of 10', true) + body('<div class="abig"><h4>What is \u00bd + \u00bc ?</h4><p>Choose one.</p>'
+          + '<button class="opt" data-act="ans" data-ok="1">\u00be</button><button class="opt" data-act="ans">2\u20446</button><button class="opt" data-act="ans">1\u20446</button><div id="pfb"></div></div>') },
+        english: function(){ return head('English','Mr Menon', true) + body('<div class="abig"><h4>My favourite place (essay)</h4><p>Handed in Monday \u00b7 checked Wednesday</p></div>'
+          + '<div class="abig" style="background:#E8F7F3;border-color:#CBEDE3"><h4 style="color:#0B6F5E">Teacher\u2019s feedback</h4><p style="color:#0B6F5E">Good structure and a strong opening. Next time, add one more detail to each paragraph.</p></div>') },
+        science: function(){ return head('Science','Ms Rao', true) + body('<div class="abig"><h4>Plant growth project</h4><p>Milestone 2: photos of week 2. Due Friday. Ms Rao signs it off and awards XP.</p></div>') },
+        timetable: function(){ return head('Timetable','Friday', true) + body([['P1','8:50','English','Room 6B'],['P2','9:40','Mathematics','Room 6B'],['P3','10:45','Science','Room 204'],['P4','11:40','Hindi','Room 6B'],['P5','1:00','Art','Art room'],['P6','1:50','Sports','Ground']].map(function(r){ return '<div class="anext"><div class="ni"><small>'+r[0]+'</small><b>'+r[1]+'</b></div><div><b class="t">'+r[2]+'</b><span>'+r[3]+'</span></div></div>' }).join('')) },
+        attendance: function(){ return head('Attendance','This term', true) + body('<div class="pts"><div style="background:#E8F7F3;color:#0B6F5E"><b>96%</b><span>Present</span></div><div style="background:#FFF1F0;color:#B23A2D"><b>3</b><span>Days absent</span></div></div>') },
+        results: function(){ return head('Results','Unit test 2', true) + body([['Mathematics',38,40],['English',34,40],['Science',36,40],['Social Science',31,40]].map(function(r){ return '<div class="abig"><h4 style="display:flex;justify-content:space-between">'+r[0]+'<span>'+r[1]+'/'+r[2]+'</span></h4><div class="mbar"><i style="width:'+(r[1]/r[2]*100)+'%;background:#5B5BD6"></i></div></div>' }).join('')) },
+        quests: function(){ var q = state.student.quests, item = function(k,t,sub){ return '<button class="tapbtn arow'+(q[k]?' done':'')+'" data-act="tick" data-k="'+k+'"><span class="chk">'+(q[k]?'\u2713':'')+'</span><div><b>'+t+'</b><span>'+sub+'</span></div></button>' };
+          return head('Quests','Tick them off as you go') + body(label('FROM YOUR FAMILY')
+          + '<div class="aquest"><div class="qi"><svg width="17" height="17" fill="#fff"><use href="#i-star"/></svg></div><div style="min-width:0"><b>Read for 20 minutes</b><span>Set by Mom \u00b7 earns 40 XP</span></div><button class="tapbtn qc" data-act="claim">'+(q.claimed?'Claimed':'Claim')+'</button></div>'
+          + label('TODAY\u2019S DAILY QUESTS') + item('pack','Pack tomorrow\u2019s bag','+10 XP') + item('water','Drink 6 glasses of water','+10 XP') + item('help','Help at home for 15 minutes','+15 XP')) },
+        rewards: function(){ return head('Rewards','Scholar Level 7') + body('<div class="pts"><div style="background:#E8F7F3;color:#0B6F5E"><b id="sxp">'+state.student.xp.toLocaleString('en-IN')+'</b><span>School XP</span></div><div style="background:#FDEBF4;color:#A3336E"><b>'+state.student.parentPts+'</b><span>Parent XP</span></div></div>'
+          + label('SCHOOL STORE') + row('', I('i-gift'), '#5B5BD6', 'Choose the class game', '300 XP', 'Get', 'buy') + row('', I('i-gift'), '#E9A23B', 'Extra library book', '200 XP', 'Get', 'buy')
+          + label('BADGES') + '<div class="aaward"><span style="font-size:17px">\uD83C\uDFC5</span><div><b>Kind classmate <em>+30</em></b><span>From Ms Rao</span></div></div>') }
+      },
+      parent: {
+        progress: function(){ return head('Progress','Meera \u00b7 Grade 6 B') + body('<div class="pts"><div style="background:#E8F7F3;color:#0B6F5E"><b>96%</b><span>Attendance</span></div><div style="background:#EEEEFD;color:#4A48BF"><b>12/14</b><span>Homework done</span></div></div>'
+          + label('UNIT TEST 2') + [['Mathematics',95],['English',85],['Science',90],['Social Science',78]].map(function(r){ return '<div class="abig"><h4 style="display:flex;justify-content:space-between">'+r[0]+'<span>'+r[1]+'%</span></h4><div class="mbar"><i style="width:'+r[1]+'%;background:#14A38B"></i></div></div>' }).join('')) },
+        messages: function(){ return head('Messages') + body(row('chat', 'N', '#5B5BD6', 'Ms Nair \u00b7 Maths', 'Maths test on Friday, chapters 6 and 7', '2') + row('notice', I('i-mega'), '#E9A23B', 'School notice', 'Sports Day on 9 January', '') + row('chat2', 'M', '#D9539A', 'Mr Menon \u00b7 English', 'Lovely essay this week', '')) },
+        chat: function(){ return head('Ms Nair','Mathematics teacher', true) + body('<div style="display:flex;flex-direction:column;gap:8px" id="thread"><div class="bub in">Good evening. Maths test on Friday covers chapters 6 and 7.</div><div class="bub in">Meera is doing well. A little more practice on fractions will help.</div></div>'
+          + '<div class="chips" style="margin-top:6px"><button data-act="reply">Thank you, noted</button><button data-act="reply">We\u2019ll practise this week</button></div>') },
+        chat2: function(){ return head('Mr Menon','English teacher', true) + body('<div class="bub in">Meera\u2019s essay had a strong opening. Encourage her to read aloud at home.</div>') },
+        notice: function(){ return head('School notice','From the principal', true) + body('<div class="abig"><h4>Sports Day, 9 January</h4><p>Children come in house colours. Parents are welcome from 9 am.</p></div>') },
+        fees: function(){ return head('Fees','Meera \u00b7 2026-27', true) + body('<div class="abig"><h4>\u20b9 12,500 due 5 Nov</h4><p>Term 2 \u00b7 instalment 2 of 3</p></div>' + label('PAID') + row('', '\u2713', '#14A38B', 'Term 1 \u00b7 \u20b9 12,500', 'Paid 3 Jun \u00b7 receipt sent', '')) },
+        rewards: function(){ return head('Rewards','Cheer Meera on') + body('<div class="pts"><div style="background:#FDEBF4;color:#A3336E"><b id="ppts">'+state.parent.pts+'</b><span>Parent points</span></div></div>'
+          + label('SEND POINTS FOR') + row('', '+10', '#D9539A', 'Homework before dinner', 'Effort at home', 'Send', 'give') + row('', '+20', '#D9539A', 'Read for 30 minutes', 'Home quest', 'Send', 'give') + row('', '+50', '#D9539A', 'Helped her brother', 'Kindness', 'Send', 'give')) }
+      },
+      teacher: {
+        register: function(){ var kids = ['Aarav','Meera','Kabir','Zoya','Ishaan','Anaya','Vihaan','Diya'];
+          return head('Grade 6 B register','Tap a student to mark absent', true) + body('<div class="reg">'+kids.map(function(k){ return '<button data-act="mark">'+k+'<small>Present</small></button>' }).join('')+'</div><button class="opt" data-act="submit" style="text-align:center;background:#5B5BD6;color:#fff;border-color:#5B5BD6">Submit register</button>') },
+        reviews: function(){ return head('Waiting on you','4 to review', true) + body(['Meera \u00b7 plant project milestone','Kabir \u00b7 essay','Zoya \u00b7 fractions worksheet','Syllabus: chapter 6 sign-off'].map(function(t){ return row('', I('i-task'), '#5B5BD6', t, 'Submitted today', 'Approve', 'approve') }).join('')) }
+      }
+    };
+    var TABMAP = {student:['home','school','quests','rewards'], parent:['home','progress','messages','rewards']};
+
+    $$('.screen-layer', phone).forEach(function(layer){
+      var role = layer.dataset.layer, tabs = $('.atabs', layer), pv = document.createElement('div');
+      pv.className = 'pv';
+      [].slice.call(layer.childNodes).forEach(function(n){ pv.appendChild(n) });
+      layer.appendChild(pv);
+      if (tabs) layer.appendChild(tabs);   // the tab bar stays put while the screen scrolls
+      var toast = document.createElement('div'); toast.className = 'ptoast'; toast.setAttribute('role','status'); layer.appendChild(toast);
+      layer._home = pv.innerHTML; layer._stack = ['home'];
+      if (tabs) $$('span', tabs).forEach(function(t, i){ t.dataset.go = TABMAP[role][i]; t.dataset.tab = '1'; t.setAttribute('role','button'); t.tabIndex = 0 });
+      // make the home screen's rows tappable
+      wireHome(layer, role);
+    });
+
+    function wireHome(layer, role){
+      var pv = $('.pv', layer), map = role === 'student'
+        ? [['Read for 20 minutes','quests'],['Science','timetable'],['Maths homework','maths'],['Practise Fractions','practice']]
+        : role === 'parent' ? [['due next','fees'],['present today','progress'],['Kind classmate','rewards']]
+        : [['waiting on you','reviews'],['Mathematics','register']];
+      $$('.aquest, .anext, .aaward', pv).forEach(function(el){
+        var hit = map.filter(function(m){ return el.textContent.indexOf(m[0]) > -1 })[0];
+        if (hit){ el.dataset.go = hit[1]; el.setAttribute('role','button'); el.tabIndex = 0 }
+      });
+      if (role === 'parent') $$('.ab > div:first-child span', pv).forEach(function(c){ c.dataset.act = 'kid'; c.setAttribute('role','button'); c.tabIndex = 0 });
+      fillPhone(layer);
+    }
+
+    function render(layer, name, push){
+      var role = layer.dataset.layer, pv = $('.pv', layer);
+      if (push) layer._stack.push(name);
+      pv.innerHTML = name === 'home' ? layer._home : S[role][name]();
+      if (name === 'home') wireHome(layer, role);
+      pv.scrollTop = 0;
+      var tab = TABMAP[role] ? layer._stack.slice().reverse().filter(function(n){ return TABMAP[role].indexOf(n) > -1 })[0] || 'home' : null;
+      $$('.atabs span', layer).forEach(function(t){ t.classList.toggle('on', t.dataset.go === tab) });
+    }
+    function say(layer, t){ var el = $('.ptoast', layer); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(function(){ el.classList.remove('on') }, 1800) }
+
+    var touched = false;
+    function hold(){ if (touched) return; touched = true; clearTimeout(roleTimer); $$('.role .prog').forEach(function(p){ p.style.transition = 'none'; p.style.width = '0' }) }
+    phone.addEventListener('pointerdown', hold);
+
+    function activate(e){
+      var el = e.target.closest('[data-go],[data-act]'); if (!el || !phone.contains(el)) return;
+      hold();
+      var layer = el.closest('.screen-layer'), role = layer.dataset.layer;
+      if (el.dataset.go){
+        var go = el.dataset.go;
+        if (go === 'back'){ layer._stack.pop(); render(layer, layer._stack[layer._stack.length-1] || 'home') }
+        else if (el.dataset.tab){ layer._stack = [go]; render(layer, go) }
+        else render(layer, go, true);
+        return;
+      }
+      var a = el.dataset.act;
+      if (a === 'ans'){
+        var ok = el.dataset.ok === '1'; $$('.opt', layer).forEach(function(o){ o.disabled = true; if (o.dataset.ok === '1') o.classList.add('ok') }); if (!ok) el.classList.add('no');
+        $('#pfb').innerHTML = ok ? '<div class="fb" style="background:#E8F7F3;color:#0B6F5E"><b>Correct.</b> \u00bd is 2\u20444, and 2\u20444 + 1\u20444 = 3\u20444. +10 XP</div>' : '<div class="fb" style="background:#FFF1F0;color:#B23A2D"><b>Not quite.</b> Make the bottoms the same: \u00bd = 2\u20444, so 2\u20444 + 1\u20444 = 3\u20444.</div>';
+        if (ok) state.student.xp += 10;
+      } else if (a === 'tick'){
+        var k = el.dataset.k; state.student.quests[k] = !state.student.quests[k]; render(layer, 'quests');
+        if (state.student.quests[k]){ state.student.xp += 10; say(layer, 'Quest done. +XP') }
+      } else if (a === 'claim'){
+        if (!state.student.quests.claimed){ state.student.quests.claimed = true; state.student.parentPts += 40; render(layer, layer._stack[layer._stack.length-1]); say(layer, '+40 Parent XP from Mom') }
+      } else if (a === 'buy'){ say(layer, 'Requested. Your teacher will confirm it.')
+      } else if (a === 'give'){ var n = parseInt(el.querySelector('.ic').textContent, 10); state.parent.pts += n; $('#ppts').textContent = state.parent.pts; say(layer, 'Sent ' + n + ' points. Meera sees your cheer now.')
+      } else if (a === 'reply'){ var b = document.createElement('div'); b.className = 'bub out'; b.textContent = el.textContent; $('#thread').appendChild(b); el.parentElement.remove(); say(layer, 'Sent to Ms Nair')
+      } else if (a === 'mark'){ el.classList.toggle('abs'); el.querySelector('small').textContent = el.classList.contains('abs') ? 'Absent' : 'Present'
+      } else if (a === 'submit'){ var abs = $$('.reg .abs', layer).length; say(layer, 'Register submitted. ' + (8 - abs) + ' parents told their child is present.'); setTimeout(function(){ layer._stack = ['home']; render(layer, 'home') }, 1600)
+      } else if (a === 'approve'){ el.querySelector('.end').textContent = 'Done'; el.dataset.act = ''; say(layer, 'Approved. XP awarded.')
+      } else if (a === 'kid'){ $$('.ab > div:first-child span', layer).forEach(function(c){ var on = c === el; c.style.background = on ? '#EFEFEF' : '#fff'; c.style.borderColor = on ? '#17181C' : '#EAE9EE'; c.style.color = on ? '#17181C' : '#5C5866' }); say(layer, 'Showing ' + el.textContent) }
+    }
+    phone.addEventListener('click', activate);
+    phone.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-go],[data-act]') && !/BUTTON/.test(e.target.tagName)){ e.preventDefault(); activate(e) } });
+  })();
 
   /* ---- Demo form (FormSubmit) ---- */
   var FORM_ENDPOINT='https://formsubmit.co/ajax/tomar.sooraj@gmail.com';
