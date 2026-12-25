@@ -1,13 +1,13 @@
 const { test, expect } = require('./fixtures');
 
 /**
- * A school student's four tabs: Home, Learn, School and Rewards.
+ * A school student's four tabs: Home, School, Quests and Rewards.
  *
  * They replaced a home screen of six tiles over a ten-spoke wheel. Every
  * screen kept its own route, so the claims here are: the tabs open, the right
  * tab is lit wherever the student is (also after a deep link), nothing is lost,
- * other roles neither see the bar nor reach the tab screens, Home puts the
- * right thing first for different amounts of homework, empty and failed loads
+ * other roles do not see the bar, Home says the
+ * right thing for different amounts of homework, empty and failed loads
  * say so plainly, nothing overflows a narrow phone, and spending points does
  * not lower the Scholar Level.
  *
@@ -17,7 +17,7 @@ const { test, expect } = require('./fixtures');
 test.describe('Student tabs', () => {
   test.use({ baseURL: 'http://localhost:8081' });
   const API = 'http://localhost:8080';
-  const TABS = ['home', 'learn', 'school', 'rewards'];
+  const TABS = ['home', 'school', 'quests', 'rewards'];
 
   async function login(page, username) {
     await page.goto('/');
@@ -59,7 +59,7 @@ test.describe('Student tabs', () => {
     await expect(page.getByTestId('space-home')).toHaveCount(0);
 
     for (const [tab, screen, path] of [
-      ['learn', 'learn-screen', '/learn'], ['school', 'school-screen', '/school'],
+      ['school', 'school-screen', '/school'], ['quests', 'quests-screen', '/quests'],
       ['rewards', 'rewards-screen', '/rewards'], ['home', 'student-home', '/'],
     ]) {
       await page.getByTestId(`tab-${tab}`).click();
@@ -83,8 +83,9 @@ test.describe('Student tabs', () => {
     for (const [path, tab] of [
       ['/homework', 'school'], ['/student-timetable', 'school'], ['/student-attendance', 'school'],
       ['/student-results', 'school'], ['/student-news', 'school'], ['/gallery', 'school'], ['/videos', 'school'],
-      ['/syllabus', 'learn'], ['/subject?code=MATH', 'learn'],
-      ['/marketplace', 'rewards'], ['/challenges', 'rewards'], ['/quests', 'rewards'], ['/store', 'rewards'], ['/kid-badges', 'rewards'],
+      ['/learn', 'school'], ['/syllabus', 'school'], ['/subject?code=MATH', 'school'],
+      ['/challenges', 'quests'], ['/kid-daily', 'quests'], ['/volunteer', 'quests'],
+      ['/marketplace', 'rewards'], ['/store', 'rewards'], ['/kid-badges', 'rewards'],
     ]) {
       await page.goto(path);
       await settle(page);
@@ -105,13 +106,17 @@ test.describe('Student tabs', () => {
     await expect(page.getByTestId('school-screen')).toBeVisible({ timeout: 30000 });
   });
 
-  test('a parent and a teacher get no tab bar and are sent home from the tab screens', async ({ browser }) => {
-    for (const who of ['ramesh@gmail.com', 'teacher@greenwood.com']) {
+  test('a parent and a teacher get no student tab bar and are sent home from the student screens', async ({ browser }) => {
+    // Rewards is a tab for a parent too: what they set for their child.
+    for (const [who, routes] of [
+      ['ramesh@gmail.com', ['/learn', '/school', '/quests']],
+      ['teacher@greenwood.com', ['/learn', '/school', '/rewards']],
+    ]) {
       const ctx = await browser.newContext({ baseURL: 'http://localhost:8081' });
       const page = await ctx.newPage();
       await login(page, who);
       await expect(page.getByTestId('student-tab-bar')).toHaveCount(0);
-      for (const route of ['/learn', '/school', '/rewards']) {
+      for (const route of routes) {
         await page.goto(route);
         await settle(page);
         expect(new URL(page.url()).pathname, `${who} may not open ${route}`).toBe('/');
@@ -120,7 +125,7 @@ test.describe('Student tabs', () => {
     }
   });
 
-  test('Home puts first what matters most, for different amounts of homework', async ({ page }) => {
+  test('Home says how much homework there is, and what is new from school', async ({ page }) => {
     test.setTimeout(180000);
     const subject = (over) => ({
       code: 'MATH', name: 'Mathematics', colorHex: null, teachers: [], toDo: 0, overdue: 0, dueToday: 0, handedIn: 0,
@@ -133,26 +138,27 @@ test.describe('Student tabs', () => {
     await login(page, 'arjun@gmail.com');
 
     const cases = [
-      [[subject({ toDo: 3, overdue: 2 })], [], 'overdue', '2 pieces of homework overdue'],
-      [[subject({ toDo: 1, dueToday: 1 })], [], 'dueToday', '1 piece of homework due today'],
-      [[subject({ toDo: 2 })], [{ id: 'n1', title: 'Sports day moved', createdAt: new Date().toISOString() }], 'news', 'New from school'],
-      [[subject({ toDo: 2 })], [], 'homework', '2 pieces of homework to do'],
-      [[], [], 'clear', 'You’re all caught up'],
+      [[subject({ toDo: 3, overdue: 2 })], [], '2 homework overdue'],
+      [[subject({ toDo: 1, dueToday: 1 })], [], '1 homework due today'],
+      [[subject({ toDo: 2 })], [{ id: 'n1', title: 'Sports day moved', createdAt: new Date().toISOString() }], '2 homework due'],
+      [[subject({ toDo: 2 })], [], '2 homework due'],
+      [[], [], 'No homework due'],
     ];
-    for (const [s, n, kind, text] of cases) {
+    for (const [s, n, text] of cases) {
       subjects = s;
       news = n;
       // A full load: Home asks the server again (the cache lives in the page).
       await page.goto('/');
       await settle(page);
-      await expect(page.getByTestId(`home-priority-${kind}`)).toBeVisible({ timeout: 30000 });
-      await expect(page.getByTestId(`home-priority-${kind}`)).toHaveText(text);
+      await expect(page.getByTestId('home-homework')).toContainText(text, { timeout: 30000 });
+      if (n.length) await expect(page.getByTestId('home-news')).toContainText(n[0].title);
+      else await expect(page.getByTestId('home-news')).toHaveCount(0);
     }
     // The action goes where it says.
     subjects = [subject({ toDo: 3, overdue: 2 })];
     await page.reload();
     await settle(page);
-    await page.getByTestId('home-priority-action').click();
+    await page.getByTestId('home-homework').click();
     await page.waitForURL(/\/homework/, { timeout: 90000 });
   });
 
@@ -161,11 +167,12 @@ test.describe('Student tabs', () => {
     await page.route('**/api/mobile/student/announcements', (r) => r.fulfill({ status: 500, json: { error: 'down' } }));
     await login(page, 'arjun@gmail.com');
 
-    await expect(page.getByTestId('home-news-empty')).toContainText('Couldn’t load school news', { timeout: 30000 });
+    await expect(page.getByTestId('student-home')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('home-news')).toHaveCount(0);
     await page.getByTestId('tab-school').click();
     await settle(page);
     await expect(page.getByTestId('school-updates-empty')).toContainText('Couldn’t load school news', { timeout: 30000 });
-    await page.getByTestId('tab-learn').click();
+    await page.getByTestId('school-learn').click();
     await settle(page);
     await expect(page.getByTestId('learn-subjects-empty')).toContainText('No subjects yet', { timeout: 30000 });
     // A school without TenUp shows no chapter practice at all, rather than a dead button.
@@ -176,22 +183,22 @@ test.describe('Student tabs', () => {
     const ctx = await browser.newContext({ baseURL: 'http://localhost:8081', viewport: { width: 320, height: 640 } });
     const page = await ctx.newPage();
     await login(page, 'arjun@gmail.com');
-    for (const [tab, screen] of [['home', 'student-home'], ['learn', 'learn-screen'], ['school', 'school-screen'], ['rewards', 'rewards-screen']]) {
+    for (const [tab, screen] of [['home', 'student-home'], ['school', 'school-screen'], ['quests', 'quests-screen'], ['rewards', 'rewards-screen']]) {
       if (tab !== 'home') await page.getByTestId(`tab-${tab}`).click();
       await settle(page);
       await expect(page.getByTestId(screen)).toBeVisible({ timeout: 30000 });
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(wide, `${tab} fits 320px without sideways scrolling`).toBeLessThanOrEqual(320);
       // Every row title is one line: a title that wrapped would be twice the height.
-      // (TenUp chapter rows may take two lines, at a space, beside their button.)
-      const titles = await page.getByTestId(screen).locator('[role="button"][data-testid]:not([data-testid^="learn-chapter-"]) div[dir="auto"]').evaluateAll((els) => els
+      // (Names people typed -- quests, store items, chapters -- may take two lines, at a space.)
+      const titles = await page.getByTestId(screen).locator('[role="button"][data-testid]:not([data-testid^="quest-"]):not([data-testid^="store-card-"]) div[dir="auto"]').evaluateAll((els) => els
         .filter((e) => Number(getComputedStyle(e).fontWeight) >= 600 && e.textContent.trim().length > 0 && e.children.length === 0)
         .map((e) => ({ text: e.textContent, wrapped: e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5 })));
       expect(titles.length, `${tab}: row titles were measured`).toBeGreaterThan(0);
       expect(titles.filter((t) => t.wrapped).map((t) => t.text), `${tab}: no row title wraps`).toEqual([]);
     }
     // The tab labels stay whole.
-    for (const t of ['Home', 'Learn', 'School', 'Rewards']) {
+    for (const t of ['Home', 'School', 'Quests', 'Rewards']) {
       await expect(page.getByTestId('student-tab-bar').getByText(t, { exact: true })).toBeVisible();
     }
     await ctx.close();
@@ -216,12 +223,49 @@ test.describe('Student tabs', () => {
     await login(page, 'arjun@gmail.com');
     await page.getByTestId('tab-rewards').click();
     await settle(page);
-    await expect(page.getByTestId('rewards-xp')).toHaveText(`${before.metrics.totalXp.toLocaleString('en-US')} XP earned`, { timeout: 30000 });
+    await expect(page.getByTestId('rewards-xp')).toContainText(`${before.metrics.totalXp.toLocaleString('en-US')} / `, { timeout: 30000 });
     await expect(page.getByTestId('rewards-school-store'))
-      .toContainText(`${after.metrics.schoolXp.toLocaleString('en-US')} school points`);
+      .toContainText(after.metrics.schoolXp.toLocaleString('en-US'));
     await expect(page.getByTestId('top-points')).toHaveCount(0); // that chip is Home's
     await page.getByTestId('tab-home').click();
     await settle(page);
     await expect(page.getByTestId('top-points')).toContainText(String(after.metrics.schoolXp));
+  });
+
+  test('Quests sorts what is set by who set it, and one from home is claimed in a tap', async ({ page, request }) => {
+    await request.get(`${API}/test/reset`);
+    await login(page, 'arjun@gmail.com');
+    await page.getByTestId('tab-quests').click();
+    await settle(page);
+
+    await page.getByTestId('quests-challenges').click();
+    const challenge = page.getByTestId('quest-Fractions worksheet, questions 1-12');
+    await expect(challenge).toBeVisible({ timeout: 30000 });
+    await page.getByTestId('quests-daily').click();
+    await expect(challenge).toHaveCount(0);
+    await expect(page.getByTestId('quests-empty')).toBeVisible();
+
+    await page.getByTestId('quests-home').click();
+    await page.getByRole('button', { name: 'I did it: Clean your room' }).click();
+    await settle(page);
+    await expect(page.getByText('Sent to your parent!')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: 'I did it: Clean your room' })).toHaveCount(0);
+
+    // The parent has it to approve.
+    const parent = await tokenFor(request, 'ramesh@gmail.com');
+    await expect(async () => {
+      const inbox = await (await request.get(`${API}/api/family/inbox`, { headers: parent })).json();
+      expect(JSON.stringify(inbox)).toContain('Clean your room');
+    }).toPass({ timeout: 15000 });
+  });
+
+  test('the bell opens notifications, and Settings is on the profile', async ({ page }) => {
+    await login(page, 'arjun@gmail.com');
+    await page.getByTestId('header-bell').click();
+    await page.waitForURL(/\/notifications/, { timeout: 90000 });
+    await page.goto('/profile');
+    await settle(page);
+    await page.getByTestId('profile-settings').click();
+    await page.waitForURL(/\/settings/, { timeout: 90000 });
   });
 });

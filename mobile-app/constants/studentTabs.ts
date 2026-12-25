@@ -1,34 +1,24 @@
-import type { SymbolViewProps } from 'expo-symbols';
+import type { BottomTab } from './tabs';
 
 /**
- * A school student's four places: Home, Learn, School and Rewards.
+ * A school student's four places: Home, School, Quests and Rewards.
  *
- * <p>Before this, everything sat on one home screen: six tiles and a ten-spoke
- * wheel underneath them, with four destinations in both. The tabs replace that.
- * Every existing screen keeps its own route -- the tabs are only a way in --
- * so links and notifications that open /homework or /marketplace still work,
- * and the bar shows which tab such a screen belongs to.
+ * <p>Every screen keeps its own route -- the tabs are only a way in -- so links
+ * and notifications that open /homework or /marketplace still work, and the
+ * bar shows which tab such a screen belongs to. Learn (subjects, syllabus and
+ * chapter practice) had a tab of its own; it now opens from School.
  */
-export type StudentTab = 'home' | 'learn' | 'school' | 'rewards';
+export type StudentTab = 'home' | 'school' | 'quests' | 'rewards';
 
-export type StudentTabDef = {
-  key: StudentTab;
-  label: string;
-  /** The tab's own screen, as the address bar shows it. */
-  route: string;
-  /**
-   * Where pressing the tab navigates. Home is "/(tabs)", not "/": "/" is also
-   * app/index.tsx, the sign-in screen, which only redirects a signed-in user.
-   */
-  href: string;
-  icon: SymbolViewProps['name'];
-};
-
-export const STUDENT_TABS: StudentTabDef[] = [
-  { key: 'home', label: 'Home', route: '/', href: '/(tabs)', icon: { ios: 'house', android: 'home', web: 'home' } },
-  { key: 'learn', label: 'Learn', route: '/learn', href: '/learn', icon: { ios: 'book', android: 'menu_book', web: 'menu_book' } },
-  { key: 'school', label: 'School', route: '/school', href: '/school', icon: { ios: 'building.columns', android: 'school', web: 'school' } },
-  { key: 'rewards', label: 'Rewards', route: '/rewards', href: '/rewards', icon: { ios: 'gift', android: 'redeem', web: 'redeem' } },
+/**
+ * Home's href is "/(tabs)", not "/": "/" is also app/index.tsx, the sign-in
+ * screen, which only redirects a signed-in user.
+ */
+export const STUDENT_TABS: (BottomTab & { key: StudentTab })[] = [
+  { key: 'home', label: 'Home', route: '/', href: '/(tabs)', glyph: 'home' },
+  { key: 'school', label: 'School', route: '/school', glyph: 'school' },
+  { key: 'quests', label: 'Quests', route: '/quests', glyph: 'quests' },
+  { key: 'rewards', label: 'Rewards', route: '/rewards', glyph: 'trophy' },
 ];
 
 /**
@@ -39,12 +29,11 @@ const SECTION: Record<string, StudentTab> = {
   '': 'home',
   index: 'home',
 
-  learn: 'learn',
-  subject: 'learn',
-
   school: 'school',
+  learn: 'school',
+  subject: 'school',
+  syllabus: 'school',
   homework: 'school',
-  syllabus: 'learn',
   'student-timetable': 'school',
   'student-attendance': 'school',
   'student-results': 'school',
@@ -52,22 +41,18 @@ const SECTION: Record<string, StudentTab> = {
   gallery: 'school',
   videos: 'school',
 
+  quests: 'quests',
+  challenges: 'quests',
+  'kid-daily': 'quests',
+  volunteer: 'quests',
+
   rewards: 'rewards',
   marketplace: 'rewards',
-  challenges: 'rewards',
-  quests: 'rewards',
   store: 'rewards',
-  'kid-daily': 'rewards',
   'kid-badges': 'rewards',
-  volunteer: 'rewards',
 };
 
 export function tabOf(pathname: string | null | undefined): StudentTab | null {
   const first = (pathname ?? '').split('?')[0].replace(/^\/+/, '').split('/')[0];
   return SECTION[first] ?? null;
-}
-
-/** The route a tab opens. */
-export function tabRoute(tab: StudentTab): string {
-  return STUDENT_TABS.find((t) => t.key === tab)!.route;
 }

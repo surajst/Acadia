@@ -7,7 +7,7 @@ import Emoji3D from '@/components/kid/Emoji3D';
 import { KidButton, KidCard, KidScreen, KidSection, kidText } from '@/components/kid/KidChrome';
 import { K, KF } from '@/components/kid/kidTheme';
 import { ParentHero } from '@/components/parent/ParentChrome';
-import { subjectEmoji } from '@/components/school/Homework';
+import { subjectEmoji } from '@/components/school/subjectEmoji';
 import {
   STATE_LABEL, TYPE_LABEL, dueLabel, teacherNames, useSubjects, type SubjectItem, type WorkState,
 } from '@/components/school/Subjects';

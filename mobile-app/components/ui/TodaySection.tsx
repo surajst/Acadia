@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { SymbolView, SymbolViewProps } from 'expo-symbols';
+import { SymbolView } from 'expo-symbols';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 
 /**
@@ -67,34 +67,6 @@ export function QuestCard({ title, subtitle, cta, onPress, busy }: {
  * badge -- for facts that have no period attached, like whether a child is in
  * school today.
  */
-export function InfoCard({ icon, tint, title, subtitle, onPress }: {
-  icon: SymbolViewProps['name'];
-  tint?: string;
-  title: string;
-  subtitle?: string;
-  onPress?: () => void;
-}) {
-  const T = useTheme();
-  const s = useMemo(() => makeStyles(T), [T]);
-  return (
-    <TouchableOpacity
-      style={s.next}
-      onPress={onPress}
-      disabled={!onPress}
-      activeOpacity={0.85}
-      accessibilityRole={onPress ? 'button' : undefined}
-    >
-      <View style={[s.nextIcon, tint ? { backgroundColor: tint } : null]}>
-        <SymbolView name={icon} tintColor={T.brand} size={18} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={s.nextTitle}>{title}</Text>
-        {!!subtitle && <Text style={s.nextSub}>{subtitle}</Text>}
-      </View>
-    </TouchableOpacity>
-  );
-}
-
 export function NextClassCard({ period, time, subject, room, note, onPress }: {
   period?: number | string;
   time?: string;

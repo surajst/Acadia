@@ -84,6 +84,7 @@ function FamilyChildrenSummary() {
 }
 
 function AccountProfileScreen() {
+  const router = useRouter();
   const { role, data } = useContext(DataContext);
   const { firstName: authFirstName, lastName: authLastName, accountType } = useAuth();
   const isFamilyParent = accountType === 'FAMILY' && role === 'PARENT';
@@ -287,6 +288,16 @@ function AccountProfileScreen() {
         </View>
       </View>
 
+      {role === 'STUDENT' || role === 'PARENT' ? (
+        <View style={styles.section}>
+          <TouchableOpacity style={[styles.card, styles.detailRow]} onPress={() => router.push('/settings' as never)}
+            accessibilityRole="button" testID="profile-settings">
+            <Text style={styles.settingsText}>Settings</Text>
+            <Text style={styles.settingsText}>›</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       <View style={{ height: 40 }} />
       {isFamilyParent ? <FamilyChildrenSummary /> : null}
     </ScrollView>
@@ -319,6 +330,7 @@ const makeStyles = (T: Theme) => StyleSheet.create({
   },
   editBtnText: { color: T.brand, fontSize: 13, fontWeight: '600' },
   card: { backgroundColor: T.surface, borderRadius: 16, overflow: 'hidden' },
+  settingsText: { color: T.text, fontSize: 15, fontWeight: '600' },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 16 },
   detailLabel: { color: T.text3, fontSize: 16 },
   detailValue: { color: T.text, fontSize: 16, fontWeight: '500' },

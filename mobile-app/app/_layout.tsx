@@ -23,7 +23,7 @@ import T from '../constants/theme';
 import LoginScreen from './index';
 import { isStandalone, startPwa } from '@/utils/pwa';
 import LaunchScreen from '@/components/LaunchScreen';
-import StudentTabBar, { useHasStudentTabs } from '@/components/student/StudentTabBar';
+import AccountTabBar from '@/components/AccountTabBar';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -158,7 +158,6 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
 
 function ProtectedStack() {
   const colorScheme = useColorScheme();
-  const studentTabs = useHasStudentTabs();
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -166,7 +165,7 @@ function ProtectedStack() {
           guard, so a redirect still leaves the tab correctly named. */}
       <DocumentTitle />
       <RouteGuard>
-      {/* The navigator and, for a school student, the tab bar under it: in a
+      {/* The navigator and, for a school student or parent, the tab bar under it: in a
           column rather than floating over it, so no screen's last row is
           hidden behind the bar. */}
       <View style={{ flex: 1 }}>
@@ -201,7 +200,7 @@ function ProtectedStack() {
         <Stack.Screen name="student-results" options={{ title: SCREEN_TITLES['student-results'] }} />
         <Stack.Screen name="marketplace" options={{ title: SCREEN_TITLES.marketplace }} />
       </Stack>
-      {studentTabs ? <StudentTabBar /> : null}
+      <AccountTabBar />
       </View>
       </RouteGuard>
     </ThemeProvider>

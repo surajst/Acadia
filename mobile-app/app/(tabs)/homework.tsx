@@ -1,97 +1,82 @@
-import { useContext, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useContext, useState } from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
-import { Bouncy, FadeIn } from '@/components/fun/Motion';
-import { KidScreen } from '@/components/kid/KidChrome';
-import { KF } from '@/components/kid/kidTheme';
-import { ParentHero } from '@/components/parent/ParentChrome';
-import { HomeworkList } from '@/components/school/Homework';
-import { SubjectCard, flatten, useSubjects } from '@/components/school/Subjects';
+import { useLook } from '@/components/brand/look';
+import { EmptyNote, HeaderButton, PlainHeader, Segmented, ToneRow, screen } from '@/components/brand/ui';
+import HomeworkCard from '@/components/school/HomeworkCard';
+import { homeworkRows, type HomeworkBucket } from '@/components/school/homeworkView';
+import { SubjectCard, useSubjects } from '@/components/school/Subjects';
 import { useAuth } from '@/context/AuthContext';
 import { DataContext } from './_layout';
 
-type View_ = 'subject' | 'due';
+const EMPTY: Record<HomeworkBucket, string> = {
+  due: 'Nothing due right now', submitted: 'Nothing waiting to be checked', graded: 'Nothing checked yet',
+};
 
 /**
- * Work teachers set, by subject: one card per subject the class studies, each
- * opening that subject's page. "By due date" is one tap away for "what's due
- * tomorrow, in any subject?". A student opens a piece to answer it; a parent
- * sees the same, read-only, for their child.
+ * Work teachers set: due, submitted or graded, soonest first. The button in
+ * the header shows it by subject instead, one card per subject, each opening
+ * that subject's page. A student opens a piece to answer it; a parent sees the
+ * same, read-only, for their child.
  */
 export default function HomeworkScreen() {
   const router = useRouter();
+  const look = useLook();
   const { userRole } = useAuth();
   const { data } = useContext(DataContext);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const parent = userRole === 'PARENT';
   const childId = parent ? (id ?? data?.student?.id ?? null) : null;
-  const childName: string = parent
-    ? ((data?.children ?? []).find((c: any) => c.id === childId)?.firstName ?? data?.student?.firstName ?? 'your child')
-    : 'mine';
+  const childName: string = (data?.children ?? []).find((c: any) => c.id === childId)?.firstName ?? data?.student?.firstName ?? 'Your child';
 
   const { data: subjects, refresh, error } = useSubjects(childId, parent);
-  const [view, setView] = useState<View_>('subject');
+  const [bucket, setBucket] = useState<HomeworkBucket>('due');
+  const [bySubject, setBySubject] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const due = homeworkRows(subjects, 'due').length;
+  const rows = homeworkRows(subjects, bucket);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/' as never));
-
-  if (!subjects) {
-    return <KidScreen tabs={false} loading error={error ? 'Could not load homework. Pull down to try again.' : undefined}>{null}</KidScreen>;
-  }
-  const toDo = subjects.reduce((n, s) => n + s.toDo, 0);
-  const overdue = subjects.reduce((n, s) => n + s.overdue, 0);
-  const subtitle = toDo === 0
-    ? (parent ? `${childName} is all caught up.` : 'All caught up!')
-    : `${toDo} to do across ${subjects.filter((s) => s.toDo > 0).length} subject${subjects.filter((s) => s.toDo > 0).length === 1 ? '' : 's'}${overdue ? ` · ${overdue} overdue` : ''}`;
-  const open = (code: string) =>
-    router.push((parent ? `/subject?code=${encodeURIComponent(code)}&id=${childId}` : `/subject?code=${encodeURIComponent(code)}`) as never);
-
-  const option = (value: View_, label: string) => (
-    <View style={{ flex: 1 }} key={value}>
-      <Bouncy onPress={() => setView(value)} sound={false} testID={`homework-view-${value}`}
-        accessibilityLabel={view === value ? `${label}, showing` : `Show ${label.toLowerCase()}`}
-        style={[s.option, view === value ? s.optionOn : null]}>
-        <Text style={[s.optionText, view === value ? { color: '#FFFFFF' } : null]}>{label}</Text>
-      </Bouncy>
-    </View>
-  );
+  const openSubject = (code: string) =>
+    router.push(`/subject?code=${encodeURIComponent(code)}${parent ? `&id=${childId}` : ''}` as never);
 
   return (
-    <KidScreen tabs={false} refreshing={refreshing}
-      onRefresh={async () => { setRefreshing(true); await refresh().catch(() => {}); setRefreshing(false); }}>
-      <ParentHero onBack={back} eyebrow={parent ? `${childName.toUpperCase()}'S` : 'SCHOOL'} title="Homework" emoji="📚" subtitle={subtitle} />
-      <View style={s.body}>
-        <View style={s.switch}>
-          {option('subject', 'By subject')}
-          {option('due', 'By due date')}
-        </View>
+    <ScrollView style={screen.page} contentContainerStyle={screen.content} testID="homework-screen"
+      refreshControl={<RefreshControl refreshing={refreshing} tintColor={look.brand}
+        onRefresh={async () => { setRefreshing(true); await refresh().catch(() => {}); setRefreshing(false); }} />}>
+      <PlainHeader title="Homework" onBack={back}
+        subtitle={parent ? `Set for ${childName} by their subject teachers` : 'Set by your subject teachers'}
+        right={<HeaderButton glyph={bySubject ? 'calendar' : 'book'} active={bySubject} onPress={() => setBySubject((v) => !v)}
+          label={bySubject ? 'Show by due date' : 'Show by subject'} testID={bySubject ? 'homework-view-due' : 'homework-view-subject'} />}>
+        {bySubject ? null : (
+          <View style={{ marginTop: 16 }}>
+            <Segmented idPrefix="homework" value={bucket} onChange={setBucket}
+              options={[{ key: 'due', label: `Due (${due})` }, { key: 'submitted', label: 'Submitted' }, { key: 'graded', label: 'Graded' }]} />
+          </View>
+        )}
+      </PlainHeader>
 
-        {view === 'subject' ? (
-          subjects.length === 0 ? (
-            <Text style={s.empty}>No subjects are set up for this class yet.</Text>
-          ) : (
-            <View style={{ gap: 10 }}>
-              {subjects.map((sub, i) => (
-                <FadeIn key={sub.code} delay={30 + i * 40}>
-                  <SubjectCard s={sub} onPress={() => open(sub.code)} />
-                </FadeIn>
-              ))}
-            </View>
-          )
+      <View style={[screen.body, { paddingTop: 14 }]}>
+        {!subjects ? (
+          <EmptyNote title={error ? 'Couldn’t load homework' : 'Loading homework…'} detail={error ? 'Pull down to try again.' : undefined} />
+        ) : bySubject ? (
+          subjects.length === 0
+            ? <EmptyNote title="No subjects yet" detail="They appear once the school sets the timetable or homework." />
+            : subjects.map((sub) => <SubjectCard key={sub.code} s={sub} onPress={() => openSubject(sub.code)} />)
+        ) : rows.length === 0 ? (
+          <EmptyNote title={EMPTY[bucket]} testID="homework-empty"
+            detail={bucket === 'due' ? (parent ? `${childName} is all caught up.` : 'You’re all caught up.') : undefined} />
         ) : (
-          <HomeworkList items={flatten(subjects)} whose={parent ? childName : 'mine'}
-            onOpen={parent ? undefined : () => router.push('/challenges' as never)} />
+          rows.map((row) => (
+            <HomeworkCard key={row.id} row={row} onOpen={parent ? undefined : () => router.push('/challenges' as never)} />
+          ))
+        )}
+
+        {parent ? null : (
+          <ToneRow tone="violet" glyph="eye" title="Your parents see this too" detail="Homework shows in the parent app" testID="homework-parents-note" />
         )}
       </View>
-    </KidScreen>
+    </ScrollView>
   );
 }
-
-const s = StyleSheet.create({
-  body: { paddingHorizontal: 16, paddingTop: 18, gap: 16 },
-  switch: { flexDirection: 'row', backgroundColor: '#EEF0F6', borderRadius: 999, padding: 4, gap: 4 },
-  option: { borderRadius: 999, paddingVertical: 9, alignItems: 'center' },
-  optionOn: { backgroundColor: '#4F46E5' },
-  optionText: { fontFamily: KF.black, fontSize: 14.5, color: '#475569' },
-  empty: { fontFamily: KF.bold, fontSize: 14, color: '#64748B', textAlign: 'center', paddingVertical: 12 },
-});

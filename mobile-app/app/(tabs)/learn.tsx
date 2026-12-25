@@ -1,18 +1,17 @@
 import { useRouter } from 'expo-router';
-import { useContext, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, Text } from 'react-native';
 
 import ContinueLearning from '@/components/student/ContinueLearning';
 import { chaptersOf, useTenupLaunch, useTenupTopics } from '@/components/student/data';
-import { EmptyLine, NavRow, RowGroup, SectionTitle, SmallButton, TabTitle, TINTS, studentPage, type Tint } from '@/components/student/parts';
+import { EmptyLine, NavRow, RowGroup, SectionTitle, SmallButton, TINTS, studentPage, type Tint } from '@/components/student/parts';
 import { useSubjects } from '@/components/school/Subjects';
 import { useTheme } from '@/context/ThemeContext';
-import { DataContext } from './_layout';
 
 const TINT_CYCLE: Tint[] = ['violet', 'blue', 'green', 'amber', 'rose', 'teal'];
 
 /**
- * Learn: the student's subjects, TenUp chapter practice where the school has
+ * Learn, opened from School: the student's subjects, TenUp chapter practice where the school has
  * it, and the syllabus. School marks stay on School (Results); what is here is
  * the student's own learning.
  */
@@ -20,13 +19,11 @@ export default function LearnScreen() {
   const T = useTheme();
   const page = useMemo(() => studentPage(T), [T]);
   const router = useRouter();
-  const { data } = useContext(DataContext);
   const { data: subjects, refresh: refreshSubjects, error: subjectsFailed } = useSubjects(null, false);
   const { data: topics, refresh: refreshTopics } = useTenupTopics();
   const { open, opening, error: openFailed } = useTenupLaunch(() => { refreshTopics().catch(() => {}); });
   const [refreshing, setRefreshing] = useState(false);
   const chapters = chaptersOf(topics);
-  const klass = [data?.student?.gradeName, data?.student?.sectionName].filter(Boolean).join(' ');
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -37,8 +34,6 @@ export default function LearnScreen() {
   return (
     <ScrollView style={page.page} contentContainerStyle={page.body} testID="learn-screen"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={T.brand} />}>
-      <TabTitle title="Learn" subtitle={klass ? `Your subjects in ${klass}` : 'Your subjects'} />
-
       <ContinueLearning onLearnTab />
 
       <SectionTitle title="Subjects" />

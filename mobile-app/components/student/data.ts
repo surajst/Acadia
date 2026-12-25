@@ -13,6 +13,7 @@ import { useCached } from '../../utils/cache';
 
 export const TENUP_TOPICS = 'student/tenup/topics';
 export const STUDENT_NEWS = 'student/announcements';
+export const STUDENT_TASKS = 'student/tasks';
 
 export type NewsItem = { id: string; title?: string; content?: string; createdAt?: string };
 

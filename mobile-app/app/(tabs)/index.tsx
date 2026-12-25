@@ -6,11 +6,10 @@ import { getUnreadNotificationCount } from '../../services/api';
 import { startTrip, stopTrip, isTripActive } from '../../services/driverLocationTask';
 import HomeWheel from '../../components/HomeWheel';
 import TeacherDashboard from '../../components/TeacherDashboard';
-import ParentDashboard from '../../components/ParentDashboard';
+import SchoolParentHome from '../../components/parent/SchoolParentHome';
 import KidHome from '../../components/family/KidHome';
 import ParentHome from '../../components/family/ParentHome';
 import StudentHome from '../../components/student/StudentHome';
-import { SpaceSwitch, useSpace } from '../../components/school/Space';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 import { notify } from '../../utils/notify';
 
@@ -24,7 +23,6 @@ export default function DashboardScreen() {
   const selectedChildId = ctx?.selectedChildId ?? null;
   const selectChild = ctx?.selectChild ?? (() => {});
   const { firstName, schoolName, accountType } = useAuth();
-  const [space] = useSpace();
   const [refreshing, setRefreshing] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [tripActive, setTripActive] = useState(false);
@@ -116,14 +114,11 @@ export default function DashboardScreen() {
     return <KidHome />;
   }
 
-  // A school parent has the same two sides: School (fees, attendance, homework)
-  // and Home (the quests, store and daily quests they set for their child).
-  if (role === 'PARENT' && space === 'home') {
-    return <ParentHome top={<SpaceSwitch onSky />} />;
-  }
+  // A school parent's Home is about school. The quests, store and daily quests
+  // they set for their child are on the Rewards tab.
   if (role === 'PARENT') {
     return (
-      <ParentDashboard
+      <SchoolParentHome
         data={data}
         parentFirstName={data.parent?.firstName ?? firstName}
         refreshing={refreshing}
@@ -134,9 +129,7 @@ export default function DashboardScreen() {
     );
   }
 
-  // A school student's Home tab. What used to be the Home side (quests, the
-  // family store, daily quests) is on the Rewards tab now, and the wheel's
-  // destinations are on Learn, School and Rewards.
+  // A school student's Home tab. Everything else is on School, Quests and Rewards.
   if (role === 'STUDENT') {
     return <StudentHome data={data} schoolName={schoolName} refreshing={refreshing} onRefresh={onRefresh} />;
   }
