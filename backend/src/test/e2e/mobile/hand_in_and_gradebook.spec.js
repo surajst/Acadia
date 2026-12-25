@@ -235,11 +235,12 @@ test.describe('App actions that need a real browser', () => {
 
     // And whatever is on screen came from the API: either real quests, or the
     // empty state that replaced the invented ones.
-    // The students' Quests screen is the home-quests one now: real quests carry
-    // "I did it!" or a waiting note; otherwise it says there's nothing to do.
-    const realOrEmpty = await page.locator(
-      'text=/Nothing to do right now|I did it!|Waiting for your parent to check/').count();
-    expect(realOrEmpty, 'the screen must show real quests or an honest empty state')
-      .toBeGreaterThan(0);
+    // "From home" is what parents set: real quests carry "I did it!" or a
+    // waiting note; otherwise the list says it is empty.
+    await page.getByTestId('quests-home').click();
+    await expect(
+      page.locator('text=/I did it!|Waiting for your parent/').first().or(page.getByTestId('quests-empty')).first(),
+      'the screen must show real quests or an honest empty state',
+    ).toBeVisible({ timeout: 30000 });
   });
 });

@@ -1,4 +1,4 @@
-import { useHasStudentTabs } from '../student/StudentTabBar';
+import { useAppTabs } from '../AccountTabBar';
 import { useAuth } from '@/context/AuthContext';
 import { type ReactNode } from 'react';
 import {
@@ -79,11 +79,11 @@ export function KidScreen({ children, onRefresh, refreshing = false, loading, er
 }) {
   const p = useKidPalette();
   const page = { backgroundColor: p.page ?? K.bg };
-  // A school student has the app's own tab bar under every screen (Rewards
-  // leads here); a second, floating one on top of it would be two ways out
-  // that disagree. Family children keep theirs.
-  const studentTabs = useHasStudentTabs();
-  if (studentTabs && !tabBar) tabs = false;
+  // A school student or parent has the app's own tab bar under every screen
+  // (Rewards leads here); a second, floating one on top of it would be two
+  // ways out that disagree. Families keep theirs.
+  const appTabs = useAppTabs();
+  if (appTabs) tabs = false;
   return (
     <View style={[s.page, page]}>
       <Stack.Screen options={{ headerShown: false }} />

@@ -65,7 +65,7 @@ test.describe('Screens belong to roles', () => {
   test('a parent still reaches their own screens', async ({ page }) => {
     await login(page, 'ramesh@gmail.com', process.env.DEMO_ADMIN_PASSWORD);
 
-    for (const route of ['/attendance', '/fees', '/performance', '/announcements', '/recognition']) {
+    for (const route of ['/attendance', '/fees', '/performance', '/announcements', '/recognition', '/messages', '/rewards']) {
       await page.goto(route);
       await page.waitForLoadState('networkidle');
       expect(await landedOn(page), `${route} is a parent's own screen`).toBe(route);
@@ -125,7 +125,6 @@ test.describe('Screens belong to roles', () => {
    * So each spoke is now also required not to show a failure.
    */
   for (const [who, role] of [
-    ['ramesh@gmail.com', 'parent'],
     ['teacher@greenwood.com', 'teacher'],
   ]) {
     test(`every spoke on a ${role}'s wheel opens`, async ({ page }) => {
@@ -166,15 +165,19 @@ test.describe('Screens belong to roles', () => {
   }
 
   /**
-   * The same claim for a school pupil, whose destinations moved off the wheel
-   * onto the Learn, School and Rewards tabs. Read from the screens themselves:
-   * every row on every tab has to open somewhere, and that screen has to load.
+   * The same claim for a school parent and pupil, whose destinations moved off
+   * the wheel onto tabs. Read from the screens themselves: every row on every
+   * tab has to open somewhere, and that screen has to load.
    */
-  test("every row on a pupil's Learn, School and Rewards tabs opens", async ({ page }) => {
-    test.setTimeout(240000);
-    await login(page, 'arjun@gmail.com', process.env.DEMO_ADMIN_PASSWORD);
+  for (const [who, role, tabs] of [
+    ['arjun@gmail.com', 'pupil', [['/learn', 'learn-screen'], ['/school', 'school-screen'], ['/quests', 'quests-screen'], ['/rewards', 'rewards-screen']]],
+    ['ramesh@gmail.com', 'parent', [['/', 'parent-home']]],
+  ]) {
+  test(`every row on a ${role}'s tabs opens`, async ({ page }) => {
+    test.setTimeout(300000);
+    await login(page, who, process.env.DEMO_ADMIN_PASSWORD);
 
-    for (const [tab, screen] of [['/learn', 'learn-screen'], ['/school', 'school-screen'], ['/rewards', 'rewards-screen']]) {
+    for (const [tab, screen] of tabs) {
       await page.goto(tab);
       await page.waitForLoadState('networkidle');
       const rows = page.getByTestId(screen).locator('[role="button"][data-testid]');
@@ -184,9 +187,12 @@ test.describe('Screens belong to roles', () => {
       for (const id of ids) {
         // TenUp's Practise buttons open TenUp in a new tab, not a screen here.
         if (/practise|continue-learning-open/.test(id)) continue;
+        // These act in place: quest filters, the child chips and one-tap cheers.
+        if (/^(quests-(daily|home|challenges)|child-chip-.*|cheer-(reading|chores|practice))$/.test(id)) continue;
         await page.goto(tab);
         await page.waitForLoadState('networkidle');
-        await page.getByTestId(id).first().click();
+        // Within this screen: Home stays mounted, hidden, under a tab opened by address.
+        await page.getByTestId(screen).getByTestId(id).first().click();
         await page.waitForLoadState('networkidle');
         expect(await landedOn(page), `"${id}" on ${tab} must open a screen`).not.toBe(tab);
         const failures = await page.getByText(
@@ -196,6 +202,7 @@ test.describe('Screens belong to roles', () => {
       }
     }
   });
+  }
 
   /** And the screens everyone has stay reachable for everyone. */
   test('profile and settings are open to every role', async ({ page }) => {

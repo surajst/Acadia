@@ -15,20 +15,20 @@ test.describe('Native Web App E2E Tests', () => {
     await page.getByText('Log In').click();
     await page.waitForLoadState('networkidle');
 
-    // 2. Home: the compact header, with the level and the points to spend.
-    await expect(page.locator('text="Hello, Arjun" >> visible=true')).toBeVisible();
+    // 2. Home: the header, with the level and the points to spend.
+    await expect(page.getByTestId('student-home').getByText('Arjun', { exact: true })).toBeVisible();
     await expect(page.locator('text=/XP to Level/ >> visible=true').first()).toBeVisible();
     await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-selected', 'true');
 
-    // 3. Learn -> Syllabus. A school student has four tabs along the bottom
-    //    (Home, Learn, School, Rewards) in place of the home wheel.
-    await page.getByTestId('tab-learn').click();
+    // 3. School -> Syllabus. A school student has four tabs along the bottom
+    //    (Home, School, Quests, Rewards) in place of the home wheel.
+    await page.getByTestId('tab-school').click();
     await page.waitForLoadState('networkidle');
-    await page.getByTestId('learn-syllabus').click();
+    await page.getByTestId('school-syllabus').click();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('text="Curriculum Overview" >> visible=true')).toBeVisible();
-    // The Syllabus belongs to Learn, so Learn stays lit while it is open.
-    await expect(page.getByTestId('tab-learn')).toHaveAttribute('aria-selected', 'true');
+    // The Syllabus belongs to School, so School stays lit while it is open.
+    await expect(page.getByTestId('tab-school')).toHaveAttribute('aria-selected', 'true');
     // The card renders the topic name over "<Subject> • <n> XP".
     await expect(page.getByText(/• \d+ XP/).first()).toBeVisible();
     await page.locator('text="Science" >> visible=true').first().click();
@@ -48,19 +48,18 @@ test.describe('Native Web App E2E Tests', () => {
     await expect(page.locator('text="Attendance History" >> visible=true')).toBeVisible();
     await expect(page.getByTestId('tab-school')).toHaveAttribute('aria-selected', 'true');
 
-    // 5. Rewards -> Quests from home: real quests to tick, or an honest empty state.
-    await page.getByTestId('tab-rewards').click();
+    // 5. Quests -> From home: real quests to tick, or an honest empty state.
+    await page.getByTestId('tab-quests').click();
     await page.waitForLoadState('networkidle');
-    await page.getByTestId('rewards-quests').click();
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('text="Your Quests" >> visible=true')).toBeVisible();
+    await expect(page.getByTestId('quests-screen')).toBeVisible();
+    await page.getByTestId('quests-home').click();
     await expect(
-      page.locator('text=/Nothing to do right now/ >> visible=true')
+      page.getByTestId('quests-empty')
         .or(page.getByRole('button', { name: /^I did it: / }).first())
     ).toBeVisible();
 
-    // 6. Rewards -> Challenges. Back to the tab is the browser's Back.
-    await page.goBack();
+    // 6. Rewards -> Challenges.
+    await page.getByTestId('tab-rewards').click();
     await page.waitForLoadState('networkidle');
     await page.getByTestId('rewards-challenges').click();
     await page.waitForLoadState('networkidle');
@@ -91,10 +90,7 @@ test.describe('Native Web App E2E Tests', () => {
     await page.waitForLoadState('networkidle');
 
     // 2. Check Parent Dashboard loaded
-    await expect(page.locator('text="Hello, Ramesh" >> visible=true')
-      .or(page.locator('text="Parent Portal" >> visible=true'))
-      .first()
-    ).toBeVisible();
+    await expect(page.locator('text="Hi, Ramesh" >> visible=true')).toBeVisible();
 
     // 3. Navigate to Attendance tab
     await page.locator('text="Attendance" >> visible=true').click();
@@ -123,10 +119,10 @@ test.describe('Native Web App E2E Tests', () => {
     // 3. Wait for Navigation to Dashboard
     await page.waitForLoadState('networkidle');
     
-    // 4. Navigate to Syllabus: Learn tab, then its Syllabus row.
-    await page.getByTestId('tab-learn').click();
+    // 4. Navigate to Syllabus: School tab, then its Syllabus tile.
+    await page.getByTestId('tab-school').click();
     await page.waitForLoadState('networkidle');
-    await page.getByTestId('learn-syllabus').click();
+    await page.getByTestId('school-syllabus').click();
     await page.waitForLoadState('networkidle');
     
     // The chips are built from whatever subjects the curriculum actually holds,

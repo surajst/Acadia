@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -29,11 +29,11 @@ const waitingFor = (c: ChildCard) =>
  * (everything waiting, across all children), one tile per child (level,
  * streak, this week), and shortcuts to a new quest and daily quests. Each tile
  * opens its own screen. Handing the phone to a child stays one tap away below.
+ *
+ * On a school account this is the Rewards tab, and carries tiles for the
+ * quests, store and helped-out screens a family reaches from its own tab bar.
  */
-export default function ParentHome({ top }: {
-  /** Under the greeting: the School / Home switch on a school account. */
-  top?: ReactNode;
-} = {}) {
+export default function ParentHome() {
   const router = useRouter();
   const { firstName, accountType } = useAuth();
   // A school's children have their own logins, so there's no phone to hand over,
@@ -56,7 +56,7 @@ export default function ParentHome({ top }: {
 
   return (
     <ParentScreen onRefresh={async () => { setRefreshing(true); await reload(); setRefreshing(false); }} refreshing={refreshing}>
-      <ParentHero eyebrow={greeting()} title={`${firstName || 'Hello'} 👋`}
+      <ParentHero eyebrow={family ? greeting() : 'Parent points and quests'} title={family ? `${firstName || 'Hello'} 👋` : 'Rewards'}
         right={<SkyButton icon={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }} label="Settings" onPress={() => router.push('/settings' as never)} />}>
         {kids.length > 0 ? (
           <View style={[s.row, { marginTop: 18, gap: 10 }]}>
@@ -65,7 +65,6 @@ export default function ParentHome({ top }: {
             <HeroStat value={weekXp} label="XP this week" />
           </View>
         ) : null}
-        {top ? <View style={{ marginTop: 16 }}>{top}</View> : null}
       </ParentHero>
 
       <View style={s.body}>
@@ -111,6 +110,16 @@ export default function ParentHome({ top }: {
                 <HubTile tone="purple" emoji="🔥" title="Daily quests" testID="tile-daily-quests"
                   value="Every day" caption="Books, courses, practice"
                   onPress={() => router.push(`/daily-quests?child=${kids[0].id}` as never)} />
+                {family ? null : (
+                  <>
+                    <HubTile tone="teal" emoji="🎯" title="Quests" testID="tile-quests"
+                      value="See all" caption="Set, check and edit" onPress={() => router.push('/home-tasks' as never)} />
+                    <HubTile tone="gold" emoji="🎁" title="Store" testID="tile-store"
+                      value="Shop" caption="What Parent points buy" onPress={() => router.push('/store' as never)} />
+                    <HubTile wide tone="pink" emoji="🙋" title="Helped out" testID="tile-helped"
+                      value="At home" caption="Things they did without being asked" onPress={() => router.push('/volunteer' as never)} />
+                  </>
+                )}
               </TileGrid>
             </FadeIn>
 

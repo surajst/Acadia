@@ -2,9 +2,9 @@ const { test, expect } = require('./fixtures');
 
 /**
  * Homework by subject. Each teacher sets work in their own subject; the student
- * sees one card per subject the class studies, opens a subject for its teacher,
+ * sees what is due, switches to one card per subject the class studies, opens a subject for its teacher,
  * marks, on-time rate, points and work (with the teacher's feedback once it is
- * checked), and can switch to everything by due date. The parent sees the same
+ * checked). The parent sees the same
  * for their child and can message the subject's teacher from the page.
  *
  * Covers GET /api/student/subjects, GET /api/parent/children/{id}/subjects and
@@ -38,7 +38,7 @@ test.describe('Homework by subject', () => {
     await reset.goto(`${API}/test/reset`, { waitUntil: 'load' });
     await reset.close();
 
-    // ── The student: one card per subject, with its teacher ────────────────
+    // ── The student: due work first, then one card per subject ─────────────
     const kid = await newPage(browser);
     await login(kid, 'arjun@gmail.com');
     await kid.getByTestId('tab-school').click();
@@ -46,6 +46,9 @@ test.describe('Homework by subject', () => {
     await kid.getByTestId('school-homework').click();
     await kid.waitForURL(/\/homework/, { timeout: 90000 });
     await settle(kid);
+    await expect(kid.getByTestId(`homework-${TASK}`).last()).toBeVisible({ timeout: 30000 });
+    await expect(kid.getByTestId('homework-Read chapter 4 of the class novel').last()).toBeVisible();
+    await kid.getByTestId('homework-view-subject').last().click();
     const maths = kid.getByTestId('subject-Mathematics').last();
     await expect(maths).toBeVisible({ timeout: 30000 });
     await expect(maths.getByText('Teacher Pilot')).toBeVisible();
@@ -53,10 +56,9 @@ test.describe('Homework by subject', () => {
       await expect(kid.getByTestId(`subject-${name}`).last()).toBeVisible();
     }
 
-    // By due date is one tap away, across subjects.
+    // And back to everything by due date.
     await kid.getByTestId('homework-view-due').last().click();
     await expect(kid.getByTestId(`homework-${TASK}`).last()).toBeVisible();
-    await expect(kid.getByTestId('homework-Read chapter 4 of the class novel').last()).toBeVisible();
     await kid.getByTestId('homework-view-subject').last().click();
 
     // The subject page: marks, work labelled by type, and the way in to answer.
@@ -80,6 +82,14 @@ test.describe('Homework by subject', () => {
     await settle(kid);
     await expect(kid.locator('text=/Waiting for your teacher/ >> visible=true')).toBeVisible({ timeout: 30000 });
 
+    // Handed in, it leaves Due and waits under Submitted.
+    await kid.goto('/homework');
+    await settle(kid);
+    await expect(kid.getByTestId('homework-Read chapter 4 of the class novel').last()).toBeVisible({ timeout: 30000 });
+    await expect(kid.getByTestId(`homework-${TASK}`)).toHaveCount(0);
+    await kid.getByTestId('homework-submitted').last().click();
+    await expect(kid.getByTestId(`homework-${TASK}`).last()).toBeVisible();
+
     // ── The teacher approves it with a comment ──────────────────────────────
     const teacher = await newPage(browser);
     await login(teacher, 'teacher@greenwood.com');
@@ -100,6 +110,10 @@ test.describe('Homework by subject', () => {
     await parent.getByTestId('tile-child-homework').click();
     await parent.waitForURL(/\/homework\?id=/, { timeout: 90000 });
     await settle(parent);
+    // Checked work is under Graded.
+    await parent.getByTestId('homework-graded').last().click();
+    await expect(parent.getByTestId(`homework-${TASK}`).last()).toBeVisible({ timeout: 20000 });
+    await parent.getByTestId('homework-view-subject').last().click();
     await parent.getByTestId('subject-Mathematics').last().click();
     await parent.waitForURL(/\/subject\?code=MATHEMATICS&id=/, { timeout: 90000 });
     await settle(parent);

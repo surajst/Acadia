@@ -4,6 +4,7 @@ import { DataContext } from './_layout';
 import { useTheme, type Theme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import KidQuests from '../../components/kid/KidQuests';
+import StudentQuests from '../../components/student/StudentQuests';
 
 interface ParentQuest {
   taskDescription: string;
@@ -40,8 +41,7 @@ function EmptyCard({ title, subtitle }: { title: string; subtitle: string }) {
 
 export default function QuestsScreen() {
   const { accountType, userRole } = useAuth();
-  if (userRole === 'STUDENT') return <KidQuests />;
-  void accountType;
+  if (userRole === 'STUDENT') return accountType === 'FAMILY' ? <KidQuests /> : <StudentQuests />;
   return <SchoolQuestsScreen />;
 }
 

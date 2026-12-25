@@ -227,16 +227,16 @@ export default function TabLayout() {
             header is what provides the back arrow now the tab bar is gone. */}
         <Stack.Screen name="index" options={{ headerShown: false }} />
 
-        {/* A school student's Learn, School and Rewards tabs. Like Home, each
-            draws its own title; the tab bar under the navigator is the way
-            between them, so they need no back arrow. */}
-        <Stack.Screen name="learn" options={{ headerShown: false, animation: 'none' }} />
+        {/* The School, Quests and Rewards tabs. Like Home, each draws its own
+            title; the tab bar under the navigator is the way between them, so
+            they need no back arrow. */}
         <Stack.Screen name="school" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="rewards" options={{ headerShown: false, animation: 'none' }} />
+        <Stack.Screen name="quests" options={{ headerShown: false, animation: 'none' }} />
+        <Stack.Screen name="learn" options={{ title: SCREEN_TITLES.learn }} />
         <Stack.Screen name="syllabus" options={{ title: SCREEN_TITLES.syllabus }} />
         <Stack.Screen name="student-attendance" options={{ title: SCREEN_TITLES['student-attendance'] }} />
         <Stack.Screen name="challenges" options={{ title: SCREEN_TITLES.challenges }} />
-        <Stack.Screen name="quests" options={{ title: SCREEN_TITLES.quests }} />
         <Stack.Screen name="attendance" options={{ title: SCREEN_TITLES.attendance }} />
         <Stack.Screen name="performance" options={{ title: SCREEN_TITLES.performance }} />
         <Stack.Screen name="approvals" options={{ title: SCREEN_TITLES.approvals }} />
@@ -262,7 +262,7 @@ export default function TabLayout() {
         <Stack.Screen name="quest-history" options={{ title: SCREEN_TITLES['quest-history'] }} />
         <Stack.Screen name="kid-daily" options={{ title: SCREEN_TITLES['kid-daily'] }} />
         <Stack.Screen name="kid-badges" options={{ title: SCREEN_TITLES['kid-badges'] }} />
-        <Stack.Screen name="homework" options={{ title: SCREEN_TITLES.homework }} />
+        <Stack.Screen name="homework" options={{ headerShown: false }} />
         <Stack.Screen name="subject" options={{ title: SCREEN_TITLES.subject }} />
       </Stack>
     </DataContext.Provider>

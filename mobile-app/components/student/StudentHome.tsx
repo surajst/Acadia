@@ -1,175 +1,168 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useTheme, type Theme } from '@/context/ThemeContext';
-import BirthdayCard, { isBirthday, turningAge } from '../ui/BirthdayCard';
+import { useProfilePhoto } from '@/context/ProfilePhotoContext';
+import { getKidHome, getKidProfile, type KidHome, type KidProfile } from '../../services/api';
+import { KID_HOME, KID_PROFILE, useCached } from '../../utils/cache';
+import { plural } from '../../utils/plural';
+import BellButton from '../brand/BellButton';
+import Glyph, { LogoMark } from '../brand/Glyph';
+import { C, TONES, useLook } from '../brand/look';
+import { CurvedHeader, Heading, LevelDisc, Meter, Panel, Pill, ToneRow, screen, text } from '../brand/ui';
+import { useUnread } from '../brand/useUnread';
+import Emoji3D from '../kid/Emoji3D';
+import { homeworkSummary } from '../school/homeworkView';
 import { useSubjects } from '../school/Subjects';
+import Avatar from '../ui/Avatar';
+import BirthdayCard, { isBirthday, turningAge } from '../ui/BirthdayCard';
 import ContinueLearning from './ContinueLearning';
-import { chaptersOf, latestNews, useStudentNews, useTenupLaunch, useTenupTopics } from './data';
-import { Card, Figure, IconBox, SectionTitle, SmallButton, studentPage } from './parts';
-import { minutesUntil, pickPriority, type Priority } from './priority';
-import StudentTopBar from './StudentTopBar';
+import { chaptersOf, latestNews, useStudentNews, useTenupTopics } from './data';
+import { classLabel, greeting, isNewNotice, lastParentPoints, levelLine, nextClassSummary, questSummary } from './view';
 
 /**
- * A school student's Home: what to do today, what to learn next, how it is
- * going, and the latest from school. Everything else has its own tab, so this
- * is a short page rather than a directory of every screen.
+ * A school student's Home: the level, then today's quests, homework and next
+ * class, then how it is going. What each card says is worked out in view.ts.
+ *
+ * XP and points are kept apart on purpose. XP is everything earned and only
+ * goes up -- the level is worked out from it. Points are what is left to spend.
  */
 export default function StudentHome({ data, schoolName, refreshing, onRefresh }: {
   data: any; schoolName?: string | null; refreshing: boolean; onRefresh: () => void;
 }) {
-  const T = useTheme();
-  const s = useMemo(() => makeStyles(T), [T]);
-  const page = useMemo(() => studentPage(T), [T]);
   const router = useRouter();
-  // The moment this Home was opened: "due today", "this week" and "next class" are measured from it.
-  const [now] = useState(() => Date.now());
+  const look = useLook();
+  const { photoUri } = useProfilePhoto();
+  // The moment this Home was opened: "due today" and "next class" are measured from it.
+  const [now] = useState(() => new Date());
 
-  const { data: subjects, refresh: refreshSubjects } = useSubjects(null, false);
-  const { data: news, refresh: refreshNews, error: newsFailed } = useStudentNews();
+  const { data: subjects, refresh: refreshSubjects, error: subjectsFailed } = useSubjects(null, false);
+  const { data: news, refresh: refreshNews } = useStudentNews();
   const { data: topics, refresh: refreshTopics } = useTenupTopics();
-  const { open: openPractice, opening } = useTenupLaunch(() => { refreshTopics().catch(() => {}); });
+  const { data: home, refresh: refreshHome, error: homeFailed } = useCached<KidHome>(KID_HOME, getKidHome);
+  const { data: profile, refresh: refreshProfile } = useCached<KidProfile>(KID_PROFILE, getKidProfile);
+  const { unread, refreshUnread } = useUnread();
 
+  const student = data.student ?? {};
   const m = data.metrics ?? {};
-  const quick = data.quickStats ?? {};
-  // The server answers with the day's first period once every class is over;
-  // a class that has already ended is not "next".
-  const serverNext = data.today?.nextClass ?? null;
-  const next = serverNext && serverNext.endTime && minutesUntil(serverNext.endTime, new Date(now)) == null ? null : serverNext;
-  const periodsToday: number = data.today?.periodsToday ?? 0;
-  const latest = latestNews(news);
-  const priority = subjects === undefined ? null : pickPriority({ subjects, news: latest, topics, now });
-  const soon = next ? minutesUntil(next.startTime, new Date(now)) : null;
-
-  // Performance: only figures the server sent.
-  const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
-  const checksThisWeek = chaptersOf(topics).filter((t) => t.lastAt && Date.parse(t.lastAt) >= weekAgo).length;
-  const rates = (subjects ?? []).map((x) => x.completionRate).filter((r): r is number => r != null);
-  const homeworkRate = rates.length ? Math.round(rates.reduce((a, b) => a + b, 0) / rates.length) : null;
-  const marked = (subjects ?? []).filter((x) => x.marksAverage != null);
-  const weakest = marked.length > 1 ? [...marked].sort((a, b) => (a.marksAverage ?? 0) - (b.marksAverage ?? 0))[0] : null;
-  const averageMark: number | null = quick.averageMark ?? null;
-  const hasPerformance = averageMark != null || homeworkRate != null || (topics?.length ?? 0) > 0;
-
+  const level: number = m.scholarLevel ?? 1;
+  const points: number = m.schoolXp ?? 0;
+  const attendance: number | null = data.quickStats?.attendancePct ?? null;
+  const quests = questSummary(home, homeFailed);
+  const homework = homeworkSummary(subjects, subjectsFailed);
+  const next = nextClassSummary(data.today, now);
+  const notice = latestNews(news);
+  const given = lastParentPoints(home);
   const go = (path: string) => () => router.push(path as never);
-  const act = (p: Priority) => (p.topicId ? openPractice(p.topicId) : router.push(p.route as never));
+
+  const reload = () => {
+    onRefresh();
+    [refreshSubjects, refreshNews, refreshTopics, refreshHome, refreshProfile].forEach((r) => r().catch(() => {}));
+    void refreshUnread();
+  };
 
   return (
-    <ScrollView style={page.page} contentContainerStyle={page.body} testID="student-home"
-      refreshControl={<RefreshControl refreshing={refreshing} tintColor={T.brand}
-        onRefresh={() => { onRefresh(); refreshSubjects().catch(() => {}); refreshNews().catch(() => {}); refreshTopics().catch(() => {}); }} />}>
-      <View style={{ marginHorizontal: -16 }}>
-        <StudentTopBar firstName={data.student?.firstName} level={m.scholarLevel ?? 1}
-          levelProgress={m.levelProgress ?? 0} xpToNextLevel={m.xpToNextLevel ?? 500} schoolPoints={m.schoolXp ?? 0} />
-      </View>
-
-      {isBirthday(data.student?.dateOfBirth) && (
-        <BirthdayCard firstName={data.student?.firstName} schoolName={schoolName ?? undefined} age={turningAge(data.student?.dateOfBirth)} />
-      )}
-
-      {/* B. The one thing to do first. */}
-      {priority ? (
-        <Card style={[s.priority, priority.kind === 'overdue' ? s.urgent : priority.kind === 'clear' ? s.calm : null]} testID="home-priority">
-          <Text style={s.kicker}>{priority.kind === 'clear' ? 'Today' : 'Do this first'}</Text>
-          <Text style={s.priorityTitle} testID={`home-priority-${priority.kind}`}>{priority.title}</Text>
-          <Text style={s.priorityDetail} numberOfLines={2}>{priority.detail}</Text>
-          <View style={{ flexDirection: 'row', marginTop: 12 }}>
-            <SmallButton label={priority.action} onPress={() => act(priority)} busy={!!priority.topicId && opening === priority.topicId}
-              testID="home-priority-action" />
-          </View>
-        </Card>
-      ) : (
-        <Card style={s.priority} testID="home-priority-loading"><Text style={s.priorityDetail}>Loading your day…</Text></Card>
-      )}
-
-      {/* C. Today's schedule. */}
-      <SectionTitle title="Today" action="Timetable" onAction={go('/student-timetable')} testID="home-timetable-link" />
-      <Card onPress={go('/student-timetable')} testID="home-next-class"
-        accessibilityLabel={next ? `Next class ${next.subjectName ?? ''} at ${next.startTime ?? ''}` : 'No more classes today'}>
-        <View style={s.row}>
-          <IconBox icon={{ ios: 'clock', android: 'schedule', web: 'schedule' }} tint="blue" />
-          <View style={s.grow}>
-            {next ? (
-              <>
-                <Text style={s.label}>{soon != null && soon <= 15 ? `Starts in ${soon} min` : 'Next class'}</Text>
-                <Text style={s.title} numberOfLines={1}>{next.subjectName || 'Class'}</Text>
-                <Text style={s.caption} numberOfLines={1}>
-                  {[next.startTime, next.endTime].filter(Boolean).join(' – ')}{next.roomNumber ? ` · ${next.roomNumber}` : ''}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text style={s.title}>No more classes today</Text>
-                <Text style={s.caption}>{periodsToday ? `${periodsToday} periods today` : 'Nothing on the timetable today'}</Text>
-              </>
-            )}
-          </View>
-          <Text style={s.chev}>›</Text>
+    <ScrollView style={screen.page} contentContainerStyle={screen.content} testID="student-home"
+      refreshControl={<RefreshControl refreshing={refreshing} tintColor={look.brand} onRefresh={reload} />}>
+      <CurvedHeader testID="student-top-bar">
+        <View style={s.brandRow}>
+          <LogoMark size={36} />
+          <Text style={s.wordmark} numberOfLines={1}>ACADIA</Text>
+          <Pressable onPress={go('/rewards')} accessibilityRole="button" testID="top-points" style={s.points}
+            accessibilityLabel={`${points} school points to spend`}>
+            <Glyph name="star" size={18} color={TONES.amber.solid} />
+            <Text style={s.pointsText}>{points.toLocaleString()}</Text>
+          </Pressable>
+          <BellButton unread={unread} onColor />
         </View>
-      </Card>
-
-      {/* D. Continue learning. */}
-      <SectionTitle title="Learning" action="Learn" onAction={go('/learn')} testID="home-learn-link" />
-      <ContinueLearning />
-
-      {/* E. Performance snapshot. */}
-      {hasPerformance ? (
-        <>
-          <SectionTitle title="How it’s going" />
-          <Card testID="home-performance">
-            <View style={s.figures}>
-              {chaptersOf(topics).length > 0 ? <Figure value={String(checksThisWeek)} label={checksThisWeek === 1 ? "chapter check this week" : "chapter checks this week"} testID="perf-checks" /> : null}
-              {homeworkRate != null ? <Figure value={`${homeworkRate}%`} label="homework handed in" testID="perf-homework" /> : null}
-              {averageMark != null ? <Figure value={`${Math.round(averageMark)}%`} label="average school mark" testID="perf-marks" /> : null}
-            </View>
-            {weakest ? (
-              <Text style={[s.caption, { marginTop: 12 }]} testID="perf-next">
-                Next: {weakest.name} is your lowest average ({Math.round(weakest.marksAverage!)}%). <Text style={s.link} onPress={go(`/subject?code=${encodeURIComponent(weakest.code)}`)}>See {weakest.name}</Text>
-              </Text>
-            ) : null}
-          </Card>
-        </>
-      ) : null}
-
-      {/* F. Latest from school. */}
-      <SectionTitle title="From school" action="All of School" onAction={go('/school')} testID="home-school-link" />
-      {latest ? (
-        <Card onPress={go('/student-news')} testID="home-news" accessibilityLabel={`Latest notice: ${latest.title ?? ''}`}>
-          <View style={s.row}>
-            <IconBox icon={{ ios: 'megaphone', android: 'campaign', web: 'campaign' }} tint="amber" />
-            <View style={s.grow}>
-              <Text style={s.title} numberOfLines={1}>{latest.title || 'Notice'}</Text>
-              <Text style={s.caption} numberOfLines={1}>
-                {latest.createdAt ? new Date(latest.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}
-                {latest.content ? `${latest.createdAt ? ' · ' : ''}${latest.content}` : ''}
-              </Text>
-            </View>
-            <Text style={s.chev}>›</Text>
+        <View style={s.helloRow}>
+          <View style={s.grow}>
+            <Text style={s.greeting}>{greeting(now)}</Text>
+            <Text style={s.name} accessibilityRole="header" numberOfLines={1}>{student.firstName || 'Scholar'}</Text>
+            <Text style={s.klass} numberOfLines={2}>{[classLabel(student), schoolName].filter(Boolean).join(' · ')}</Text>
           </View>
-        </Card>
-      ) : (
-        <Card testID="home-news-empty">
-          <Text style={s.caption}>{newsFailed ? 'Couldn’t load school news. Pull down to try again.' : news === undefined ? 'Loading…' : 'No notices from school yet.'}</Text>
-        </Card>
-      )}
+          <Pressable onPress={go('/profile')} accessibilityRole="button" accessibilityLabel="Your profile" testID="top-profile" style={s.avatar}>
+            {photoUri || !home?.child.avatar
+              ? <Avatar uri={photoUri} initial={student.firstName ?? ''} size={84} tone="onGradient" />
+              : <Emoji3D emoji={home.child.avatar} size={60} />}
+          </Pressable>
+        </View>
+      </CurvedHeader>
+
+      <View style={[screen.body, s.lift]}>
+        <Panel onPress={go('/rewards')} style={s.level} testID="top-level"
+          accessibilityLabel={`Scholar Level ${level}. ${m.xpToNextLevel ?? 0} XP to level ${level + 1}.`}>
+          <LevelDisc level={level} />
+          <View style={s.grow}>
+            <Text style={text.strong} numberOfLines={1}>Scholar Level {level}</Text>
+            <View style={{ marginVertical: 7 }}><Meter percent={m.levelProgress ?? 0} color={TONES.teal.solid} /></View>
+            <View style={s.levelFoot}>
+              <Text style={s.levelNext} numberOfLines={1}>{m.xpToNextLevel ?? 0} XP to Level {level + 1}</Text>
+              <Text style={s.levelXp} numberOfLines={1}>{levelLine(m)}</Text>
+            </View>
+          </View>
+        </Panel>
+
+        {isBirthday(student.dateOfBirth) && (
+          <BirthdayCard firstName={student.firstName} schoolName={schoolName ?? undefined} age={turningAge(student.dateOfBirth)} />
+        )}
+
+        {isNewNotice(notice, now.getTime()) ? (
+          <ToneRow tone="violet" glyph="megaphone" title={notice!.title || 'New from school'} detail="New from school" plain
+            trailing={<Pill text="New" tone="coral" solid />} onPress={go('/student-news')} testID="home-news" />
+        ) : null}
+        <ToneRow tone="amber" glyph="quests" title={quests.title} detail={quests.detail} onPress={go('/quests')} testID="home-quests" />
+        <ToneRow tone={homework.kind === 'clear' ? 'teal' : 'coral'} glyph={homework.kind === 'clear' ? 'check' : 'clipboard'}
+          title={homework.title} detail={homework.detail} onPress={go('/homework')} testID="home-homework" />
+        <ToneRow tone="blue" glyph="clock" title={next.title} detail={next.detail} onPress={go('/student-timetable')} testID="home-next-class" />
+        {chaptersOf(topics).length ? <ContinueLearning /> : null}
+
+        <Heading title="How it’s going" glyph="bars" />
+        <View style={s.stats} testID="home-stats">
+          {attendance != null ? <Stat value={`${attendance}%`} label="Attendance" tone="teal" onPress={go('/student-attendance')} testID="stat-attendance" /> : null}
+          <Stat value={profile ? String(profile.stats.questsDone) : '–'} label="Quests done" tone="violet" onPress={go('/quests')} testID="stat-quests" />
+          <Stat value={plural(home?.streak.current ?? m.activeStreak ?? 0, 'day')} label="Streak" tone="coral" onPress={go('/kid-badges')} testID="stat-streak" />
+        </View>
+
+        {given ? (
+          <ToneRow plain tone="pink" glyph="heart" title={`+${given.xp} Parent points`} detail={`From home · ${given.title}`}
+            onPress={go('/store')} testID="home-parent-points" />
+        ) : null}
+      </View>
     </ScrollView>
   );
 }
 
-const makeStyles = (T: Theme) => StyleSheet.create({
-  priority: { paddingVertical: 16, backgroundColor: '#F4F1FF', borderColor: '#E2DBFF' },
-  urgent: { backgroundColor: '#FFF4EC', borderColor: '#FBD9BF' },
-  calm: { backgroundColor: '#EFF8F2', borderColor: '#CDEBD8' },
-  kicker: { ...T.type.overline, color: T.text3, textTransform: 'uppercase' },
-  priorityTitle: { ...T.type.title, color: T.text, marginTop: 4 },
-  priorityDetail: { ...T.type.body, color: T.text2, marginTop: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+function Stat({ value, label, tone, onPress, testID }: {
+  value: string; label: string; tone: keyof typeof TONES; onPress: () => void; testID: string;
+}) {
+  const t = TONES[tone];
+  return (
+    <Panel onPress={onPress} testID={testID} accessibilityLabel={`${label}: ${value}`} style={[s.stat, { backgroundColor: t.soft, borderColor: t.soft }]}>
+      <Text style={[s.statValue, { color: t.ink }]} numberOfLines={1}>{value}</Text>
+      <Text style={s.statLabel} numberOfLines={1}>{label}</Text>
+    </Panel>
+  );
+}
+
+const s = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  label: { ...T.type.caption, color: T.infoInk, fontWeight: '700' },
-  title: { ...T.type.heading, color: T.text },
-  caption: { ...T.type.caption, color: T.text3 },
-  link: { color: T.infoInk, fontWeight: '700' },
-  chev: { fontSize: 22, color: T.text3 },
-  figures: { flexDirection: 'row', gap: 12 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  wordmark: { flex: 1, fontSize: 21, fontWeight: '800', letterSpacing: 0.8, color: C.white },
+  points: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 13, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.18)' },
+  pointsText: { fontSize: 16, fontWeight: '700', color: C.white },
+  helloRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, paddingBottom: 38 },
+  greeting: { fontSize: 18, fontWeight: '500', color: C.white },
+  name: { fontSize: 32, lineHeight: 40, fontWeight: '800', color: C.white },
+  klass: { fontSize: 14, lineHeight: 19, fontWeight: '500', color: C.white },
+  avatar: { width: 92, height: 92, borderRadius: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
+  lift: { marginTop: -62 },
+  level: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24 },
+  levelFoot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 },
+  levelNext: { fontSize: 12.5, fontWeight: '500', color: C.muted },
+  levelXp: { fontSize: 12.5, fontWeight: '700', color: C.text2 },
+  stats: { flexDirection: 'row', gap: 10 },
+  stat: { flex: 1, alignItems: 'center', paddingHorizontal: 4, paddingVertical: 13 },
+  statValue: { fontSize: 20, fontWeight: '800' },
+  statLabel: { fontSize: 12.5, fontWeight: '500', color: C.text2, marginTop: 2 },
 });

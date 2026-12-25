@@ -7,7 +7,7 @@ import { Bouncy, FillBar } from '../fun/Motion';
 import Emoji3D from '../kid/Emoji3D';
 import { KidCard, kidText } from '../kid/KidChrome';
 import { K, KF } from '../kid/kidTheme';
-import { subjectEmoji, type HomeworkItem } from './Homework';
+import { subjectEmoji } from './subjectEmoji';
 
 /** Where one piece of work stands, as the server works it out. */
 export type WorkState = 'OVERDUE' | 'DUE_TODAY' | 'SENT_BACK' | 'COMING_UP' | 'HANDED_IN' | 'CHECKED';
@@ -50,19 +50,6 @@ export const STATE_LABEL: Record<WorkState, { text: string; bg: string; ink: str
   HANDED_IN: { text: 'Handed in', bg: '#E0F2FE', ink: '#075985' },
   CHECKED: { text: 'Checked ✓', bg: '#DCFCE7', ink: '#166534' },
 };
-
-/** Every piece of work across subjects, in the shape the by-due-date list reads. */
-export function flatten(subjects: SubjectSummary[]): HomeworkItem[] {
-  const status: Record<WorkState, string> = {
-    OVERDUE: 'NOT_SUBMITTED', DUE_TODAY: 'NOT_SUBMITTED', COMING_UP: 'NOT_SUBMITTED',
-    SENT_BACK: 'REJECTED', HANDED_IN: 'PENDING', CHECKED: 'APPROVED',
-  };
-  return subjects.flatMap((s) => s.work.map((w) => ({
-    id: w.id, title: w.title, description: w.description, subjectCode: s.name, taskType: w.type,
-    xpReward: w.xp, dueDate: w.dueDate, taskStatus: 'ACTIVE', submissionStatus: status[w.state],
-    handedIn: w.state === 'HANDED_IN' || w.state === 'CHECKED',
-  })));
-}
 
 /** "Due Thu 11 Dec", "Due today", "Due tomorrow". */
 export function dueLabel(due: string | null | undefined): string {
