@@ -1308,12 +1308,21 @@ html,body{overflow-x:clip}
         + SUBJ.map(function(r){ return '<button data-act="subj" data-s="'+r[0]+'" aria-pressed="'+!!shown[r[0]]+'" style="'+(shown[r[0]] ? 'background:'+r[1]+';border-color:'+r[1]+';color:#fff' : '')+'">'+r[0]+'</button>' }).join('')
         + '</div><div class="mlc">'+marksSvg()+'</div></div>' };
 
+
+    /* fraction bars for lessons: [top, bottom, colour] */
+    var bars = function(list){ return list.map(function(f){ var n = f[1], w = 100/n;
+      return '<div style="display:flex;gap:3px;margin-top:6px">'+Array.from({length:n}, function(_, i){ return '<span style="flex:1;height:22px;border-radius:6px;background:'+(i < f[0] ? f[2] : '#EEEDF3')+'"></span>' }).join('')+'<b style="font-size:12px;margin-left:6px;width:30px;color:#17181C">'+f[0]+'\u2044'+n+'</b></div>' }).join('') };
+    var CHECK = [['\u00bd + \u00bc = ?', ['\u00be','2\u20446','1\u20446'], 0, 'Adding fractions with different denominators', 'Make the bottoms match: \u00bd = 2\u20444, so 2\u20444 + 1\u20444 = 3\u20444.'],
+                 ['Which is bigger?', ['3\u20445','2\u20443','They are equal'], 1, 'Comparing fractions', 'Use fifteenths: 3\u20445 = 9\u204415 and 2\u20443 = 10\u204415, so 2\u20443 is bigger.'],
+                 ['1 \u2212 \u2153 = ?', ['\u2154','\u2153','0'], 0, 'Subtracting from a whole', 'A whole is 3\u20443, and 3\u20443 \u2212 1\u20443 = 2\u20443.']];
     var S = {
       student: {
         school: function(){ return head('School','Grade 6 B') + body(label('SUBJECTS')
           + row('maths', I('i-grade'), '#5B5BD6', 'Mathematics', '1 homework due \u00b7 last check 7/10', '\u203a')
           + row('english', I('i-book'), '#D9539A', 'English', 'Essay checked by Mr Menon', '\u203a')
           + row('science', I('i-verified'), '#14A38B', 'Science', 'Project milestone due Friday', '\u203a')
+          + label('LEARN AND PRACTISE')
+          + row('concepts', I('i-star'), '#7657F5', 'Concepts: lessons and chapter checks', 'Maths \u00b7 Fractions needs work', '\u203a')
           + label('YOUR DAY')
           + row('timetable', I('i-clock'), '#E9A23B', 'Timetable', '7 periods today', '\u203a')
           + row('attendance', I('i-cal'), '#14A38B', 'Attendance', '96% this term', '\u203a')
@@ -1321,8 +1330,32 @@ html,body{overflow-x:clip}
         maths: function(){ return head('Mathematics','Ms Nair', true) + body(label('HOMEWORK')
           + '<div class="abig"><h4>Fractions worksheet</h4><p>Questions 1 to 10 on page 42. Due tomorrow.</p></div>'
           + label('PRACTICE')
-          + row('practice', I('i-star'), '#E9A23B', 'Practise Fractions', 'Last check 7/10 \u00b7 10 questions', 'Start')
-          + row('practice', I('i-star'), '#14A38B', 'Number Play', 'Last check 9/10 \u00b7 done', 'Again')) },
+          + row('chapter', I('i-star'), '#E9A23B', 'Fractions', 'Lesson and chapter check', 'Open')
+          + row('concepts', I('i-chart'), '#7657F5', 'All Maths chapters', 'See where you stand', '\u203a')) },
+
+        concepts: function(){ var ch = [['Patterns in Mathematics',92,'#14A38B','Mastered'],['Lines and Angles',78,'#14A38B','Good'],['Number Play',54,'#E9A23B','Practise'],['Fractions',31,'#E5675A','Needs work']];
+          return head('Concepts','Maths \u00b7 Grade 6', true) + body('<div class="abig" style="background:#EEEEFD;border-color:#DCDCFA"><h4 style="color:#4A48BF">Fix Fractions first</h4><p style="color:#4A48BF">It\u2019s your weakest Maths chapter right now. One lesson and a check today.</p></div>'
+            + label('YOUR CHAPTERS') + ch.map(function(c){ return '<button class="tapbtn arow" '+(c[0]==='Fractions' ? 'data-go="chapter"' : 'data-act="soon"')+'><div style="flex:1;min-width:0"><b>'+c[0]+'</b><span style="color:'+c[2]+';font-weight:700">'+c[3]+' \u00b7 '+c[1]+'%</span><div class="mbar"><i style="width:'+c[1]+'%;background:'+c[2]+'"></i></div></div><span class="end">\u203a</span></button>' }).join('')) },
+        chapter: function(){ return head('Fractions','Chapter 7 \u00b7 Maths', true) + body('<div class="pts"><div style="background:#FFF1F0;color:#B23A2D"><b>31%</b><span>Mastery</span></div><div style="background:#EEEEFD;color:#4A48BF"><b>4 \u2192 7</b><span>Last two checks</span></div></div>'
+            + label('YOUR PLAN')
+            + row('lesson', '1', '#7657F5', 'Lesson: adding unlike fractions', '3 short screens \u00b7 about 4 minutes', 'Start')
+            + row('check', '2', '#E9A23B', 'Chapter check', '3 questions \u00b7 marked instantly', 'Start')
+            + label('WEAK TOPICS') + '<div class="abig"><p>Adding fractions with different denominators</p><p>Comparing fractions</p></div>') },
+        lesson: function(){ var L = state.lesson || 0, steps = [
+            ['Different-sized pieces', '\u00bd and \u00bc are pieces of different sizes, so you can\u2019t add them straight away.', bars([[1,2,'#7657F5'],[1,4,'#D9539A']]), 'Think of two rotis: one cut in 2, one cut in 4. A half-piece is bigger than a quarter-piece, so counting them together doesn\u2019t tell you how much roti you have.'],
+            ['Make the pieces match', 'Cut each half into 2. Now \u00bd = 2\u20444, and both fractions are in quarters.', bars([[2,4,'#7657F5'],[1,4,'#D9539A']]), 'Multiply the top and bottom of \u00bd by 2. The size stays the same, the pieces get smaller: \u00bd = 2\u20444.'],
+            ['Now add the tops', '2\u20444 + 1\u20444 = 3\u20444. Same-sized pieces add like normal numbers.', bars([[3,4,'#14A38B']]), 'Once the bottoms match, add only the tops: 2 quarters and 1 quarter make 3 quarters.']];
+          var st = steps[L];
+          return head('Lesson','Screen '+(L+1)+' of 3', true) + body('<div class="mbar" style="margin:0"><i style="width:'+((L+1)/3*100)+'%;background:#7657F5"></i></div><div class="abig"><h4>'+st[0]+'</h4><p>'+st[1]+'</p><div style="margin:12px 0 4px">'+st[2]+'</div><div id="alt"></div></div>'
+            + '<div class="chips"><button data-act="alt" data-t="'+esc(st[3])+'">Explain it differently</button></div>'
+            + '<button class="opt" data-act="lnext" style="text-align:center;background:#5B5BD6;color:#fff;border-color:#5B5BD6">'+(L < 2 ? 'Next' : 'Try the chapter check')+'</button>') },
+        check: function(){ var c = state.check || (state.check = {i:0, score:0}), Q = CHECK[c.i];
+          return head('Chapter check','Question '+(c.i+1)+' of '+CHECK.length, true) + body('<div class="mbar" style="margin:0"><i style="width:'+((c.i)/CHECK.length*100)+'%;background:#E9A23B"></i></div><div class="abig"><h4>'+Q[0]+'</h4><p>Choose one.</p>'
+            + Q[1].map(function(o,i){ return '<button class="opt" data-act="cans" data-i="'+i+'">'+o+'</button>' }).join('') + '<div id="cfb"></div></div>') },
+        report: function(){ var c = state.check, sc = c ? c.score : 0;
+          return head('Your report','Fractions \u00b7 chapter check', true) + body('<div class="pts" style="gap:8px">'+ring(sc/CHECK.length*100, sc === CHECK.length ? '#14A38B' : '#E9A23B', sc+'/'+CHECK.length, 'This check')+ring(sc === CHECK.length ? 64 : 48, '#5B5BD6', (sc === CHECK.length ? 64 : 48)+'%', 'Fractions mastery')+'</div>'
+            + '<div class="abig"><h4>'+(sc === CHECK.length ? 'All correct. Mastery is going up.' : 'Good progress. One topic to fix.')+'</h4><p>'+(sc === CHECK.length ? 'Next: comparing fractions in mixed questions.' : 'Practise: '+c.miss.join(', ')+'.')+'</p></div>'
+            + '<button class="opt" data-act="again" style="text-align:center">Try the check again</button><button class="opt" data-go="back" style="text-align:center;background:#5B5BD6;color:#fff;border-color:#5B5BD6">Back to Fractions</button>') },
         practice: function(){ return head('Fractions practice','Question 4 of 10', true) + body('<div class="abig"><h4>What is \u00bd + \u00bc ?</h4><p>Choose one.</p>'
           + '<button class="opt" data-act="ans" data-ok="1">\u00be</button><button class="opt" data-act="ans">2\u20446</button><button class="opt" data-act="ans">1\u20446</button><div id="pfb"></div></div>') },
         english: function(){ return head('English','Mr Menon', true) + body('<div class="abig"><h4>My favourite place (essay)</h4><p>Handed in Monday \u00b7 checked Wednesday</p></div>'
@@ -1373,7 +1406,7 @@ html,body{overflow-x:clip}
 
     function wireHome(layer, role){
       var pv = $('.pv', layer), map = role === 'student'
-        ? [['Read for 20 minutes','quests'],['Science','timetable'],['Maths homework','maths'],['Practise Fractions','practice']]
+        ? [['Read for 20 minutes','quests'],['Science','timetable'],['Maths homework','maths'],['Practise Fractions','chapter']]
         : role === 'parent' ? [['due next','fees'],['present today','progress'],['Kind classmate','rewards']]
         : [['waiting on you','reviews'],['Mathematics','register']];
       $$('.aquest, .anext, .aaward', pv).forEach(function(el){
@@ -1407,7 +1440,7 @@ html,body{overflow-x:clip}
         var go = el.dataset.go;
         if (go === 'back'){ layer._stack.pop(); render(layer, layer._stack[layer._stack.length-1] || 'home') }
         else if (el.dataset.tab){ layer._stack = [go]; render(layer, go) }
-        else render(layer, go, true);
+        else { if (go === 'lesson') state.lesson = 0; if (go === 'check') state.check = null; render(layer, go, true) }
         return;
       }
       var a = el.dataset.act;
@@ -1427,6 +1460,16 @@ html,body{overflow-x:clip}
         var card = el.closest('.abig'), col = SUBJ.filter(function(r){ return r[0] === k2 })[0][1];
         el.setAttribute('aria-pressed', shown[k2]); el.style.cssText = shown[k2] ? 'background:'+col+';border-color:'+col+';color:#fff' : '';
         $('.mlc', card).innerHTML = marksSvg();
+      } else if (a === 'alt'){ $('#alt', layer).innerHTML = '<div class="fb" style="background:#EEEEFD;color:#4A48BF"><b>Your tutor:</b> '+el.dataset.t+'</div>'; el.remove()
+      } else if (a === 'lnext'){ if ((state.lesson || 0) < 2){ state.lesson = (state.lesson || 0) + 1; render(layer, 'lesson'); $('.pv', layer).scrollTop = 0 } else { state.lesson = 0; state.check = null; layer._stack[layer._stack.length-1] = 'check'; render(layer, 'check') }
+      } else if (a === 'cans'){
+        var c = state.check, Q = CHECK[c.i], pick = +el.dataset.i, right = pick === Q[2];
+        $$('.opt', layer).forEach(function(o, i){ o.disabled = true; if (i === Q[2]) o.classList.add('ok') }); if (!right) el.classList.add('no');
+        if (right) c.score++; else (c.miss = c.miss || []).push(Q[3].toLowerCase());
+        $('#cfb', layer).innerHTML = '<div class="fb" style="background:'+(right ? '#E8F7F3;color:#0B6F5E' : '#FFF1F0;color:#B23A2D')+'"><b>'+(right ? 'Correct.' : 'Not quite.')+'</b> '+Q[4]+'</div><button class="opt" data-act="cnext" style="text-align:center;background:#5B5BD6;color:#fff;border-color:#5B5BD6">'+(c.i < CHECK.length-1 ? 'Next question' : 'See my report')+'</button>';
+      } else if (a === 'cnext'){ var cc = state.check; if (cc.i < CHECK.length-1){ cc.i++; render(layer, 'check') } else { layer._stack[layer._stack.length-1] = 'report'; render(layer, 'report') }
+      } else if (a === 'again'){ state.check = null; layer._stack[layer._stack.length-1] = 'check'; render(layer, 'check')
+      } else if (a === 'soon'){ say(layer, 'Open the demo school to see every chapter')
       } else if (a === 'buy'){ say(layer, 'Requested. Your teacher will confirm it.')
       } else if (a === 'give'){ var n = parseInt(el.querySelector('.ic').textContent, 10); state.parent.pts += n; $('#ppts').textContent = state.parent.pts; say(layer, 'Sent ' + n + ' points. Meera sees your cheer now.')
       } else if (a === 'reply'){ var b = document.createElement('div'); b.className = 'bub out'; b.textContent = el.textContent; $('#thread').appendChild(b); el.parentElement.remove(); say(layer, 'Sent to Ms Nair')
