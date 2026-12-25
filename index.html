@@ -1291,22 +1291,22 @@ html,body{overflow-x:clip}
     /* small SVG charts for the phone screens */
     var ring = function(pct, col, big, small){ var r = 30, c = 2*Math.PI*r;
       return '<div class="abig" style="text-align:center;padding:12px 8px"><svg viewBox="0 0 80 80" width="76" height="76" role="img" aria-label="'+small+': '+big+'"><circle cx="40" cy="40" r="'+r+'" fill="none" stroke="#EEEDF3" stroke-width="9"/><circle cx="40" cy="40" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(c*pct/100).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="15" font-weight="800" fill="#17181C">'+big+'</text></svg><span style="display:block;font-size:10.5px;font-weight:700;color:'+col+'">'+small+'</span></div>' };
-    var trend = function(pts){ var W = 250, H = 120, x0 = 40, x1 = W-34, y = function(v){ return 24 + (92 - v) * (H-52) / 14 }, xs = pts.map(function(_, i){ return x0 + i * (x1-x0) / (pts.length-1) });
-      var d = pts.map(function(p,i){ return (i?'L':'M')+xs[i].toFixed(1)+' '+y(p[1]).toFixed(1) }).join(' ');
-      return '<div class="abig"><h4>Marks over the term</h4><p>Average across subjects</p><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Average marks: '+pts.map(function(p){ return p[0]+' '+p[1]+'%' }).join(', ')+'">'
-        + [80,85,90].map(function(g){ return '<line x1="'+(x0-14)+'" x2="'+x1+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="#EEEDF3"/><text x="'+(x0-6)+'" y="'+(y(g)+3)+'" text-anchor="end" font-size="8" fill="#8C8894">'+g+'</text>' }).join('')
-        + '<path d="'+d+' L'+xs[xs.length-1]+' '+y(78)+' L'+xs[0]+' '+y(78)+' Z" fill="#5B5BD6" opacity=".08"/><path d="'+d+'" fill="none" stroke="#5B5BD6" stroke-width="2.5" stroke-linejoin="round"/>'
-        + pts.map(function(p,i){ return '<circle cx="'+xs[i]+'" cy="'+y(p[1])+'" r="4" fill="#fff" stroke="#5B5BD6" stroke-width="2.2"/><text x="'+xs[i]+'" y="'+(y(p[1])-9)+'" text-anchor="middle" font-size="9.5" font-weight="800" fill="#17181C">'+p[1]+'%</text><text x="'+xs[i]+'" y="'+(H-4)+'" text-anchor="middle" font-size="8.5" fill="#74707D">'+p[0]+'</text>' }).join('')
-        + '</svg></div>' };
-    var compare = function(rows){ var W = 250, H = 140, base = H-22, top = 22, bw = 14, gap = (W-20)/rows.length, h = function(v){ return (base-top) * v / 100 };
-      return '<div class="abig"><h4>Unit test 1 and 2, by subject</h4><p><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#C9C8F4;margin-right:4px"></span>Unit test 1 <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#14A38B;margin:0 4px 0 10px"></span>Unit test 2</p><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+rows.map(function(r){ return r[0]+' '+r[1]+'% then '+r[2]+'%' }).join(', ')+'">'
-        + '<line x1="10" x2="'+(W-10)+'" y1="'+base+'" y2="'+base+'" stroke="#DCDAE2"/>'
-        + rows.map(function(r,i){ var cx = 10 + gap*i + gap/2, up = r[2] >= r[1];
-            return '<rect x="'+(cx-bw-1)+'" y="'+(base-h(r[1]))+'" width="'+bw+'" height="'+h(r[1])+'" rx="3" fill="#C9C8F4"/><rect x="'+(cx+1)+'" y="'+(base-h(r[2]))+'" width="'+bw+'" height="'+h(r[2])+'" rx="3" fill="'+(up?'#14A38B':'#E5675A')+'"/>'
-              + '<text x="'+(cx+1+bw/2)+'" y="'+(base-h(r[2])-5)+'" text-anchor="middle" font-size="9" font-weight="800" fill="'+(up?'#0B6F5E':'#B23A2D')+'">'+r[2]+'</text><text x="'+cx+'" y="'+(H-7)+'" text-anchor="middle" font-size="8.5" fill="#74707D">'+r[3]+'</text>' }).join('')
-        + '</svg></div>' };
-    var MARKS = [['Mathematics',88,95,'Maths'],['English',82,85,'English'],['Science',86,90,'Science'],['Social Science',80,78,'Social']];
-    var TERM = [['Unit test 1',84],['Half-yearly',85],['Unit test 2',87]];
+    /* marks by subject over the term: one line per subject, chips choose which */
+    var TESTS = ['Unit test 1','Half-yearly','Unit test 2'];
+    var SUBJ = [['Maths','#5B5BD6',[88,91,95]],['English','#D9539A',[82,80,85]],['Science','#14A38B',[86,88,90]],['Social','#E9A23B',[80,83,78]]];
+    var shown = {Maths:true, English:true, Science:true, Social:true};
+    var marksSvg = function(){ var W = 250, H = 150, x0 = 30, x1 = W-34, y = function(v){ return 14 + (100 - v) * (H-40) / 30 }, xs = TESTS.map(function(_, i){ return x0 + i * (x1-x0) / (TESTS.length-1) });
+      var on = SUBJ.filter(function(r){ return shown[r[0]] }), one = on.length === 1;
+      return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Marks by test: '+on.map(function(r){ return r[0]+' '+r[2].join(', ') }).join('; ')+'">'
+        + [70,80,90,100].map(function(g){ return '<line x1="'+(x0-8)+'" x2="'+(x1+8)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="#EEEDF3"/><text x="'+(x0-12)+'" y="'+(y(g)+3)+'" text-anchor="end" font-size="8" fill="#8C8894">'+g+'</text>' }).join('')
+        + TESTS.map(function(t,i){ return '<text x="'+xs[i]+'" y="'+(H-6)+'" text-anchor="middle" font-size="8.5" fill="#74707D">'+t+'</text>' }).join('')
+        + on.map(function(r){ var d = r[2].map(function(v,i){ return (i?'L':'M')+xs[i].toFixed(1)+' '+y(v).toFixed(1) }).join(' ');
+            return '<path d="'+d+'" fill="none" stroke="'+r[1]+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
+              + r[2].map(function(v,i){ return '<circle cx="'+xs[i]+'" cy="'+y(v)+'" r="3.4" fill="#fff" stroke="'+r[1]+'" stroke-width="2"/>' + (one || i === r[2].length-1 ? '<text x="'+(i === r[2].length-1 && !one ? xs[i]+8 : xs[i])+'" y="'+(i === r[2].length-1 && !one ? y(v)+3 : y(v)-8)+'" text-anchor="'+(i === r[2].length-1 && !one ? 'start' : 'middle')+'" font-size="9" font-weight="800" fill="'+r[1]+'">'+v+'</text>' : '') }).join('') }).join('')
+        + '</svg>' };
+    var marks = function(){ return '<div class="abig"><h4>Marks by subject</h4><p>Tap a subject to show or hide it</p><div class="chips" style="margin:8px 0 2px">'
+        + SUBJ.map(function(r){ return '<button data-act="subj" data-s="'+r[0]+'" aria-pressed="'+!!shown[r[0]]+'" style="'+(shown[r[0]] ? 'background:'+r[1]+';border-color:'+r[1]+';color:#fff' : '')+'">'+r[0]+'</button>' }).join('')
+        + '</div><div class="mlc">'+marksSvg()+'</div></div>' };
 
     var S = {
       student: {
@@ -1330,7 +1330,7 @@ html,body{overflow-x:clip}
         science: function(){ return head('Science','Ms Rao', true) + body('<div class="abig"><h4>Plant growth project</h4><p>Milestone 2: photos of week 2. Due Friday. Ms Rao signs it off and awards XP.</p></div>') },
         timetable: function(){ return head('Timetable','Friday', true) + body([['P1','8:50','English','Room 6B'],['P2','9:40','Mathematics','Room 6B'],['P3','10:45','Science','Room 204'],['P4','11:40','Hindi','Room 6B'],['P5','1:00','Art','Art room'],['P6','1:50','Sports','Ground']].map(function(r){ return '<div class="anext"><div class="ni"><small>'+r[0]+'</small><b>'+r[1]+'</b></div><div><b class="t">'+r[2]+'</b><span>'+r[3]+'</span></div></div>' }).join('')) },
         attendance: function(){ return head('Attendance','This term', true) + body('<div class="pts" style="gap:8px">'+ring(96,'#14A38B','96%','Present')+ring(4,'#E5675A','3','Days absent')+'</div>') },
-        results: function(){ return head('Results','Unit test 2 published', true) + body(trend(TERM) + compare(MARKS)) },
+        results: function(){ return head('Results','Unit test 2 published', true) + body(marks()) },
         quests: function(){ var q = state.student.quests, item = function(k,t,sub){ return '<button class="tapbtn arow'+(q[k]?' done':'')+'" data-act="tick" data-k="'+k+'"><span class="chk">'+(q[k]?'\u2713':'')+'</span><div><b>'+t+'</b><span>'+sub+'</span></div></button>' };
           return head('Quests','Tick them off as you go') + body(label('FROM YOUR FAMILY')
           + '<div class="aquest"><div class="qi"><svg width="17" height="17" fill="#fff"><use href="#i-star"/></svg></div><div style="min-width:0"><b>Read for 20 minutes</b><span>Set by Mom \u00b7 earns 40 XP</span></div><button class="tapbtn qc" data-act="claim">'+(q.claimed?'Claimed':'Claim')+'</button></div>'
@@ -1340,7 +1340,7 @@ html,body{overflow-x:clip}
           + label('BADGES') + '<div class="aaward"><span style="font-size:17px">\uD83C\uDFC5</span><div><b>Kind classmate <em>+30</em></b><span>From Ms Rao</span></div></div>') }
       },
       parent: {
-        progress: function(){ return head('Progress','Meera \u00b7 Grade 6 B') + body('<div class="pts" style="gap:8px">'+ring(96,'#14A38B','96%','Attendance')+ring(86,'#5B5BD6','12/14','Homework done')+'</div>' + trend(TERM) + compare(MARKS)) },
+        progress: function(){ return head('Progress','Meera \u00b7 Grade 6 B') + body('<div class="pts" style="gap:8px">'+ring(96,'#14A38B','96%','Attendance')+ring(86,'#5B5BD6','12/14','Homework done')+'</div>' + marks()) },
         messages: function(){ return head('Messages') + body(row('chat', 'N', '#5B5BD6', 'Ms Nair \u00b7 Maths', 'Maths test on Friday, chapters 6 and 7', '2') + row('notice', I('i-mega'), '#E9A23B', 'School notice', 'Sports Day on 9 January', '') + row('chat2', 'M', '#D9539A', 'Mr Menon \u00b7 English', 'Lovely essay this week', '')) },
         chat: function(){ return head('Ms Nair','Mathematics teacher', true) + body('<div style="display:flex;flex-direction:column;gap:8px" id="thread"><div class="bub in">Good evening. Maths test on Friday covers chapters 6 and 7.</div><div class="bub in">Meera is doing well. A little more practice on fractions will help.</div></div>'
           + '<div class="chips" style="margin-top:6px"><button data-act="reply">Thank you, noted</button><button data-act="reply">We\u2019ll practise this week</button></div>') },
@@ -1420,6 +1420,13 @@ html,body{overflow-x:clip}
         if (state.student.quests[k]){ state.student.xp += 10; say(layer, 'Quest done. +XP') }
       } else if (a === 'claim'){
         if (!state.student.quests.claimed){ state.student.quests.claimed = true; state.student.parentPts += 40; render(layer, layer._stack[layer._stack.length-1]); say(layer, '+40 Parent XP from Mom') }
+      } else if (a === 'subj'){
+        var k2 = el.dataset.s, left = SUBJ.filter(function(r){ return shown[r[0]] }).length;
+        if (shown[k2] && left === 1) { say(layer, 'Keep at least one subject'); return }
+        shown[k2] = !shown[k2];
+        var card = el.closest('.abig'), col = SUBJ.filter(function(r){ return r[0] === k2 })[0][1];
+        el.setAttribute('aria-pressed', shown[k2]); el.style.cssText = shown[k2] ? 'background:'+col+';border-color:'+col+';color:#fff' : '';
+        $('.mlc', card).innerHTML = marksSvg();
       } else if (a === 'buy'){ say(layer, 'Requested. Your teacher will confirm it.')
       } else if (a === 'give'){ var n = parseInt(el.querySelector('.ic').textContent, 10); state.parent.pts += n; $('#ppts').textContent = state.parent.pts; say(layer, 'Sent ' + n + ' points. Meera sees your cheer now.')
       } else if (a === 'reply'){ var b = document.createElement('div'); b.className = 'bub out'; b.textContent = el.textContent; $('#thread').appendChild(b); el.parentElement.remove(); say(layer, 'Sent to Ms Nair')
