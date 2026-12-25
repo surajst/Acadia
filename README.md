@@ -1,6 +1,7 @@
 # ACADIA marketing website
 
-Static landing page for ACADIA, served by Render as a static site from this `website` branch.
+Static landing page for ACADIA at acadia.concept-edu.com, built by Cloudflare Pages (project acadia-website) from this repo.
 
-- Edit `index.html`, commit, and push to `website` — Render redeploys automatically.
-- Demo form: set `FORM_ENDPOINT` in the script at the bottom of `index.html` to start receiving leads.
+- Edit `index.html`, commit, and push to `website`; every other branch gets a preview at <branch>.acadia-website.pages.dev.
+- Demo and "Ask us" forms send through FormSubmit (`FORM_ENDPOINT` at the bottom of `index.html`).
+- Demo school password: `DEMO_PASSWORD` in the same script; empty shows "ask us".
