@@ -335,6 +335,9 @@ footer a.l{color:var(--muted);text-decoration:none;font-size:15px}
 footer a.l:hover{color:var(--text)}
 
 html,body{overflow-x:clip}
+/* the app phone follows the text only where the two sit side by side */
+@media(min-width:901px){.phonecol{position:sticky;top:110px}}
+@media(max-width:900px){.phonecol{order:2}}
 /* ---- upgrade Dec 2026: tab bar in phones, story, results, admissions, demo school, ask ---- */
 .atabs{position:absolute;left:14px;right:14px;bottom:18px;z-index:5;display:flex;justify-content:space-between;box-shadow:0 6px 18px rgba(0,0,0,.08);padding:8px 6px;border-radius:16px;background:#fff;border:1px solid #EAE9EE}
 .atabs span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#8C8894;flex:1}
@@ -521,7 +524,7 @@ html,body{overflow-x:clip}
 <!-- ================= PLATFORM: three homes ================= -->
 <section id="platform" class="section">
   <div class="wrap row" style="align-items:flex-start">
-    <div class="col" style="flex-basis:360px;display:flex;justify-content:center;position:sticky;top:110px">
+    <div class="col phonecol" style="flex-basis:360px;display:flex;justify-content:center">
       <div class="reveal" style="position:relative" role="img" id="rolePhoneLabel" aria-label="The ACADIA student home screen">
         <div class="halo" aria-hidden="true" style="width:420px;height:420px;opacity:.55"></div>
         <div class="phone" aria-hidden="true">
