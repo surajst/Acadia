@@ -1,5 +1,7 @@
 package com.concept.academics.app;
 
+import com.concept.academics.data.AssessmentTerm;
+import com.concept.academics.data.GradeTermAverage;
 import com.concept.academics.data.StudentAssessmentScore;
 import com.concept.academics.data.StudentAssessmentScoreRepository;
 
@@ -44,9 +46,41 @@ public class AssessmentService {
                             .average()
                             .orElse(0.0);
 
-                    return new SubjectPerformance(entry.getKey(), Math.round(average * 10) / 10.0, percentages);
+                    List<SubjectPerformance.Point> points = subjectScores.stream()
+                            .map(s -> new SubjectPerformance.Point(s.getAssessment().getTitle(),
+                                    s.getAssessment().getAssessmentDate(),
+                                    Math.round(1000.0 * s.getScore() / s.getAssessment().getMaxScore()) / 10.0))
+                            .collect(Collectors.toList());
+
+                    return new SubjectPerformance(entry.getKey(), Math.round(average * 10) / 10.0, percentages, points);
                 })
                 .sorted(Comparator.comparing(SubjectPerformance::subjectCode))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * The school's average marks per grade and term, grades in class order. Empty when no marks
+     * have been entered. Percentages are rounded to whole numbers for display.
+     */
+    public List<ClassMarks> marksByClass(UUID tenantId) {
+        if (tenantId == null) return List.of();
+        Map<String, Map<String, Integer>> byGrade = new java.util.LinkedHashMap<>();
+        Map<String, Long> students = new java.util.HashMap<>();
+        for (GradeTermAverage row : scoreRepository.averageByGradeAndTerm(tenantId)) {
+            if (row.getGradeName() == null || row.getAverage() == null || row.getTerm() == null) continue;
+            byGrade.computeIfAbsent(row.getGradeName(), g -> new java.util.LinkedHashMap<>())
+                    .put(row.getTerm().name(), (int) Math.round(row.getAverage()));
+            students.merge(row.getGradeName(), row.getStudents() == null ? 0L : row.getStudents(), Math::max);
+        }
+        return byGrade.entrySet().stream()
+                .map(e -> new ClassMarks(e.getKey(), orderedTerms(e.getValue()), students.getOrDefault(e.getKey(), 0L)))
+                .sorted(Comparator.comparingInt((ClassMarks c) -> ClassMarks.order(c.gradeName())).thenComparing(ClassMarks::gradeName))
+                .collect(Collectors.toList());
+    }
+
+    private static Map<String, Integer> orderedTerms(Map<String, Integer> terms) {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        for (AssessmentTerm t : AssessmentTerm.values()) if (terms.containsKey(t.name())) out.put(t.name(), terms.get(t.name()));
+        return out;
     }
 }

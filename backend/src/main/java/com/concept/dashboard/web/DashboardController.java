@@ -1,5 +1,6 @@
 package com.concept.dashboard.web;
 
+import com.concept.academics.app.AssessmentService;
 import com.concept.dashboard.app.DashboardService;
 import com.concept.dashboard.app.RosterDashboardView;
 import com.concept.dashboard.app.TeacherDashboardView;
@@ -25,10 +26,13 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
     private final TenantContext tenantContext;
+    private final AssessmentService academicMarks;
 
-    public DashboardController(DashboardService dashboardService, TenantContext tenantContext) {
+    public DashboardController(DashboardService dashboardService, TenantContext tenantContext,
+                               AssessmentService academicMarks) {
         this.dashboardService = dashboardService;
         this.tenantContext = tenantContext;
+        this.academicMarks = academicMarks;
     }
 
     /** Redirect bridge: /web/management/attendance → canonical teacher attendance route. */
@@ -79,6 +83,8 @@ public class DashboardController {
         model.addAttribute("pageSize", size);
         if ("PRINCIPAL".equals(role)) {
             model.addAttribute("schoolProgress", view.schoolProgress());
+            model.addAttribute("marksChart", MarksByClassChart.of(
+                    academicMarks.marksByClass(tenantContext.getTenantId().orElse(null))));
         }
         // Fee collection is on the dashboard for admins as well. It used to be
         // added only for principals, so an admin's KPI fell through to its zero

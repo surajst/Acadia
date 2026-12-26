@@ -61,6 +61,7 @@ class DemoSchoolTest {
     @Autowired private TenantOnboardingService onboarding;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mvc;
+    @Autowired private com.concept.academics.app.AssessmentService assessmentsForCharts;
     @Autowired private com.concept.tenup.app.TenupChapterCatalog tenupChapters;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
 
@@ -150,6 +151,26 @@ class DemoSchoolTest {
         assertThrows(IllegalStateException.class, () -> purge.purgeDemoSchool(realSchool));
         assertTrue(tenantRepository.findById(realSchool).isPresent());
         assertEquals(1, count("users", realSchool));
+    }
+
+    @Test
+    void thePrincipalSeesMarksByClassAndTheParentSeesEachTest() throws Exception {
+        mvc.perform(get("/web/admin/dashboard").with(user(DemoSchoolPlan.email("principal")).roles("PRINCIPAL")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-testid=\"marks-chart\"")))
+                .andExpect(content().string(containsString("Average marks by class.")))
+                .andExpect(content().string(not(containsString("data-testid=\"marks-empty\""))));
+        mvc.perform(get("/web/admin/dashboard").with(user(DemoSchoolPlan.email("admin")).roles("ADMIN")))
+                .andExpect(content().string(not(containsString("data-testid=\"marks-by-class\""))));
+
+        UUID arjun = jdbc.queryForObject("select st.id from students st where st.tenant_id = ? and lower(st.first_name) = 'arjun'",
+                UUID.class, demoSchool.demoTenantId().orElseThrow());
+        List<com.concept.academics.app.SubjectPerformance> perf = assessmentsForCharts.getSubjectPerformance(arjun);
+        assertFalse(perf.isEmpty(), "Arjun has marks");
+        for (com.concept.academics.app.SubjectPerformance p : perf) {
+            assertEquals(p.trend().size(), p.points().size(), p.subjectCode() + ": a point per test");
+            assertTrue(p.points().stream().allMatch(pt -> pt.date() != null && pt.title() != null), "each point has a title and date");
+        }
     }
 
     @Test

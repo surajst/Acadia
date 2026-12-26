@@ -146,6 +146,44 @@
                     </div>
                 </section>
 
+                <!-- Marks by class, principal only: averages per grade and term, drawn on the server -->
+                <section th:if="${currentUserRole == 'PRINCIPAL'}" class="card" style="padding:16px;" id="marksByClass" data-testid="marks-by-class">
+                    <div class="flex items-center justify-between gap-2.5" style="flex-wrap:wrap;">
+                        <div>
+                            <h2 class="card-title">Marks by class</h2>
+                            <p class="card-sub">Average marks per grade, for each term with marks entered</p>
+                        </div>
+                        <div th:if="${marksChart != null}" class="flex items-center gap-3" style="font-size:12px;color:var(--text-2);flex-wrap:wrap;">
+                            <span th:each="l : ${marksChart.legend}" class="flex items-center gap-1.5">
+                                <i aria-hidden="true" th:style="'display:inline-block;width:10px;height:10px;border-radius:3px;background:' + ${l.color}"></i>
+                                <span th:text="${l.term}">Term 1</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div th:if="${marksChart != null}" style="overflow-x:auto;margin-top:10px;">
+                        <svg th:attr="viewBox=|0 0 ${marksChart.width} ${marksChart.height}|,width=${marksChart.width},aria-label=${marksChart.summary}"
+                             role="img" style="max-width:100%;height:auto;display:block;font-family:inherit;" data-testid="marks-chart">
+                            <g th:each="g : ${marksChart.grid}">
+                                <line x1="40" th:attr="x2=${marksChart.width - 4},y1=${g.y},y2=${g.y}" stroke="#E7EAF2"/>
+                                <text x="34" th:attr="y=${g.y + 4}" text-anchor="end" font-size="10" fill="#94A3B8" th:text="${g.label}">50%</text>
+                            </g>
+                            <g th:each="grp : ${marksChart.groups}" data-marks-group>
+                                <g th:each="b : ${grp.bars}">
+                                    <rect th:attr="x=${b.x},y=${b.y},width=${b.w},height=${b.h},fill=${b.color}" rx="4">
+                                        <title th:text="|${grp.label}, ${b.term}: ${b.value}%|">Grade 6, Term 1: 78%</title>
+                                    </rect>
+                                    <text th:attr="x=${b.x + b.w / 2},y=${b.y - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#312E81" th:text="${b.value}">78</text>
+                                </g>
+                                <text th:attr="x=${grp.labelX},y=${marksChart.baseline + 16}" text-anchor="middle" font-size="11" fill="#475569" th:text="${grp.label}">Grade 6</text>
+                                <text th:attr="x=${grp.labelX},y=${marksChart.baseline + 29}" text-anchor="middle" font-size="9.5" fill="#94A3B8" th:text="|${grp.students} students|">32 students</text>
+                            </g>
+                        </svg>
+                    </div>
+                    <p th:if="${marksChart == null}" class="card-sub" style="margin-top:10px;" data-testid="marks-empty">
+                        No marks yet. The chart fills in as teachers enter test marks.
+                    </p>
+                </section>
+
                 <!-- Approvals, principal only -->
                 <section th:if="${currentUserRole == 'PRINCIPAL'}"
                          style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px;">
