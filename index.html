@@ -387,13 +387,19 @@ html,body{overflow-x:clip}
 
 /* ---- interactive app phone ---- */
 .taphint{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;font-weight:700;color:var(--amber)}
-#livePhone .screen-layer{display:block}
-#livePhone .pv{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:86px;-webkit-overflow-scrolling:touch}
-#livePhone .pv::-webkit-scrollbar{display:none}
-#livePhone [data-go],#livePhone [data-act]{cursor:pointer}
-#livePhone [data-go]:focus-visible,#livePhone [data-act]:focus-visible{outline:2px solid #5B5BD6;outline-offset:2px}
-#livePhone .atabs span{cursor:pointer;border-radius:10px;padding:2px 0}
-#livePhone .atabs span:active{background:#F1F0FF}
+.livephone .screen-layer{display:block}
+.livephone .pv{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:86px;-webkit-overflow-scrolling:touch}
+.livephone .pv::-webkit-scrollbar{display:none}
+.livephone [data-go],.livephone [data-act]{cursor:pointer}
+.livephone [data-go]:focus-visible,.livephone [data-act]:focus-visible{outline:2px solid #5B5BD6;outline-offset:2px}
+.livephone .atabs span{cursor:pointer;border-radius:10px;padding:2px 0}
+.livephone .atabs span:active{background:#F1F0FF}
+#heroPhone.touched .scroller{animation:none}
+#heroStage .toast{pointer-events:none}
+#heroStage[data-used] .toast{opacity:0!important;transform:translateZ(60px) scale(.9)}
+.herohint{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;font-size:13px;color:var(--muted);transition:opacity .4s}
+#heroStage[data-used] .herohint{opacity:0}
+@media (max-width:520px){.herohint{bottom:-62px}}
 .tapbtn{all:unset;box-sizing:border-box;cursor:pointer}
 .ahs{background:linear-gradient(135deg,#7657F5,#5B5BD6);color:#fff;padding:44px 14px 14px;display:flex;align-items:center;gap:10px;border-radius:0 0 22px 22px}
 .ahs b{font-size:16px;font-weight:800;letter-spacing:-.01em}.ahs small{display:block;font-size:10px;opacity:.75;font-weight:600}
@@ -494,11 +500,11 @@ html,body{overflow-x:clip}
     </div>
 
     <div class="col" style="flex-basis:420px">
-      <div class="stage" id="heroStage" role="img" aria-label="The ACADIA student app home screen: Scholar Level 7, school and parent XP, today's quest and next class, and the tab bar — with live notifications for parents floating around it.">
+      <div class="stage" id="heroStage" role="group" aria-label="The ACADIA student app. Tap the tabs and rows to move around it, like the real app.">
         <div class="halo" aria-hidden="true"></div>
-        <div class="tilt" id="heroTilt" aria-hidden="true">
-          <div class="phone">
-            <div class="screen"><div class="atabs"><span class="on"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-home"/></svg>Home</span><span><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-book"/></svg>School</span><span><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-star"/></svg>Quests</span><span><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gift"/></svg>Rewards</span></div>
+        <div class="tilt" id="heroTilt">
+          <div class="phone livephone" id="heroPhone">
+            <div class="screen"><div class="screen-layer" data-layer="student"><div class="atabs"><span class="on"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-home"/></svg>Home</span><span><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-book"/></svg>School</span><span><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-star"/></svg>Quests</span><span><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gift"/></svg>Rewards</span></div>
               <div class="scroller">
                 <div class="ah">
                   <div class="ah-row">
@@ -522,12 +528,12 @@ html,body{overflow-x:clip}
                   <div class="alabel"><span>TODAY</span><a>7 periods</a></div>
                   <div class="aquest"><div class="qi"><svg width="17" height="17" fill="#fff"><use href="#i-star"/></svg></div><div style="min-width:0"><b>Read for 20 minutes</b><span>Set by your family · earns 40 XP</span></div><div class="qc">Claim</div></div>
                   <div class="anext"><div class="ni"><small>P3</small><b>10:45</b></div><div><b class="t">Science</b><span>Room 204</span></div></div><div class="anext"><div class="ni"><svg width="16" height="16" fill="none" stroke="#17181C" stroke-width="2"><use href="#i-task"/></svg></div><div><b class="t">Maths homework</b><span>Fractions worksheet · due tomorrow</span></div></div><div class="anext"><div class="ni"><svg width="16" height="16" fill="none" stroke="#17181C" stroke-width="2"><use href="#i-chart"/></svg></div><div><b class="t">Practise Fractions</b><span>Last check 7/10 · beat it</span></div></div>
-                  
                 </div>
               </div>
-            </div>
+            </div></div>
           </div>
         </div>
+        <p class="herohint">Try it: tap the phone like the real app.</p>
         <div class="toast glass t1"><div class="ic" style="background:rgba(62,158,107,.2)"><svg width="18" height="18" fill="none" stroke="#14A38B" stroke-width="2.6" stroke-linecap="round"><use href="#i-check"/></svg></div><div><b data-t="title">Meera is present today</b><span data-t="sub">Grade 6 B · 8:52 AM</span></div></div>
         <div class="toast glass t2"><div class="ic" style="background:rgba(143,211,232,.18)"><b style="color:#8FD3E8;font-family:var(--display);font-size:15px">+20</b></div><div><b>Parent XP from Mom</b><span>Homework done before dinner</span></div></div>
         <div class="toast glass t3"><div class="ic" style="background:rgba(91,91,214,.18)"><svg width="18" height="18" fill="none" stroke="#5B5BD6" stroke-width="2" stroke-linecap="round"><use href="#i-rosette"/></svg></div><div><b>Recognised by Ms. Rao</b><span>Helped a classmate · +30</span></div></div>
@@ -563,7 +569,7 @@ html,body{overflow-x:clip}
     <div class="col phonecol" style="flex-basis:360px;display:flex;justify-content:center">
       <div class="reveal" style="position:relative" role="group" id="rolePhoneLabel" aria-label="The ACADIA student home screen">
         <div class="halo" aria-hidden="true" style="width:420px;height:420px;opacity:.55"></div>
-        <div class="phone" id="livePhone">
+        <div class="phone livephone" id="livePhone">
           <div class="screen">
             <!-- STUDENT -->
             <div class="screen-layer" data-layer="student">
@@ -1124,8 +1130,8 @@ html,body{overflow-x:clip}
   function showRole(i, user){
     cur = i; var role = order[i], R = ROLES[role];
     tabs.forEach(function(t,j){ var on = j===i; t.setAttribute('aria-selected', on); t.tabIndex = on?0:-1; var p = $('.prog',t); p.style.transition='none'; p.style.width='0'; });
-    $$('.screen-layer').forEach(function(l){ l.classList.toggle('off', l.dataset.layer!==role) });
-    var layer = $('.screen-layer[data-layer="'+role+'"]'); fillPhone(layer);
+    $$('#livePhone .screen-layer').forEach(function(l){ l.classList.toggle('off', l.dataset.layer!==role) });
+    var layer = $('#livePhone .screen-layer[data-layer="'+role+'"]'); fillPhone(layer);
     $$('.wheel', layer).forEach(function(w){ w.classList.remove('in'); void w.offsetWidth; w.classList.add('in') });
     $('#rolePhoneLabel').setAttribute('aria-label', R.a);
     copy.setAttribute('aria-labelledby','tab-'+role);
@@ -1158,7 +1164,7 @@ html,body{overflow-x:clip}
   /* ---- Hero tilt ---- */
   var tilt = $('#heroTilt'), stage = $('#heroStage');
   if (!reduce && window.matchMedia('(pointer:fine)').matches){
-    stage.addEventListener('mousemove', function(e){ var r = stage.getBoundingClientRect(), x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5; tilt.style.transform = 'rotateY('+(x*14)+'deg) rotateX('+(-y*10)+'deg)' });
+    stage.addEventListener('mousemove', function(e){ if (stage.dataset.used) return; var r = stage.getBoundingClientRect(), x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5; tilt.style.transform = 'rotateY('+(x*14)+'deg) rotateX('+(-y*10)+'deg)' });
     stage.addEventListener('mouseleave', function(){ tilt.style.transform = '' });
     var spot = $('#spot'); window.addEventListener('mousemove', function(e){ spot.style.left = e.clientX+'px'; spot.style.top = e.clientY+'px' });
   }
@@ -1280,7 +1286,7 @@ html,body{overflow-x:clip}
 
   /* ---- Interactive app phone: tap tabs, open screens, scroll ---- */
   (function(){
-    var phone = $('#livePhone'); if (!phone) return;
+    var phones = $$('.livephone'); if (!phones.length) return;
     var I = function(id){ return '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#'+id+'"/></svg>' };
     var head = function(t, sub, back){ return '<div class="ahs">'+(back ? '<button class="tapbtn bk" data-go="back" aria-label="Back">\u2039</button>' : '')+'<div><b>'+t+'</b>'+(sub ? '<small>'+sub+'</small>' : '')+'</div></div>' };
     var row = function(go, ic, bg, t, sub, end, act){ return '<button class="tapbtn arow" '+(go ? 'data-go="'+go+'"' : '')+(act ? ' data-act="'+act+'"' : '')+'><span class="ic" style="background:'+bg+'">'+ic+'</span><div><b>'+t+'</b><span>'+sub+'</span></div>'+(end ? '<span class="end">'+end+'</span>' : '')+'</button>' };
@@ -1391,7 +1397,7 @@ html,body{overflow-x:clip}
     };
     var TABMAP = {student:['home','school','quests','rewards'], parent:['home','progress','messages','rewards']};
 
-    $$('.screen-layer', phone).forEach(function(layer){
+    phones.forEach(function(ph){ $$('.screen-layer', ph).forEach(function(layer){
       var role = layer.dataset.layer, tabs = $('.atabs', layer), pv = document.createElement('div');
       pv.className = 'pv';
       [].slice.call(layer.childNodes).forEach(function(n){ pv.appendChild(n) });
@@ -1402,7 +1408,7 @@ html,body{overflow-x:clip}
       if (tabs) $$('span', tabs).forEach(function(t, i){ t.dataset.go = TABMAP[role][i]; t.dataset.tab = '1'; t.setAttribute('role','button'); t.tabIndex = 0 });
       // make the home screen's rows tappable
       wireHome(layer, role);
-    });
+    }) });
 
     function wireHome(layer, role){
       var pv = $('.pv', layer), map = role === 'student'
@@ -1429,12 +1435,13 @@ html,body{overflow-x:clip}
     function say(layer, t){ var el = $('.ptoast', layer); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(function(){ el.classList.remove('on') }, 1800) }
 
     var touched = false;
+    function hero(){ var st = $('#heroStage'), hp = $('#heroPhone'); if (!st || st.dataset.used) return; st.dataset.used = '1'; hp.classList.add('touched'); $('#heroTilt').style.transform = ''; $('.pv', hp).scrollTop = 0 }
     function hold(){ if (touched) return; touched = true; clearTimeout(roleTimer); $$('.role .prog').forEach(function(p){ p.style.transition = 'none'; p.style.width = '0' }) }
-    phone.addEventListener('pointerdown', hold);
+    phones.forEach(function(ph){ ph.addEventListener('pointerdown', function(){ ph.id === 'heroPhone' ? hero() : hold() }) });
 
     function activate(e){
-      var el = e.target.closest('[data-go],[data-act]'); if (!el || !phone.contains(el)) return;
-      hold();
+      var el = e.target.closest('[data-go],[data-act]'); if (!el || !el.closest('.livephone')) return;
+      if (el.closest('#heroPhone')) hero(); else hold();
       var layer = el.closest('.screen-layer'), role = layer.dataset.layer;
       if (el.dataset.go){
         var go = el.dataset.go;
@@ -1446,7 +1453,7 @@ html,body{overflow-x:clip}
       var a = el.dataset.act;
       if (a === 'ans'){
         var ok = el.dataset.ok === '1'; $$('.opt', layer).forEach(function(o){ o.disabled = true; if (o.dataset.ok === '1') o.classList.add('ok') }); if (!ok) el.classList.add('no');
-        $('#pfb').innerHTML = ok ? '<div class="fb" style="background:#E8F7F3;color:#0B6F5E"><b>Correct.</b> \u00bd is 2\u20444, and 2\u20444 + 1\u20444 = 3\u20444. +10 XP</div>' : '<div class="fb" style="background:#FFF1F0;color:#B23A2D"><b>Not quite.</b> Make the bottoms the same: \u00bd = 2\u20444, so 2\u20444 + 1\u20444 = 3\u20444.</div>';
+        $('#pfb', layer).innerHTML = ok ? '<div class="fb" style="background:#E8F7F3;color:#0B6F5E"><b>Correct.</b> \u00bd is 2\u20444, and 2\u20444 + 1\u20444 = 3\u20444. +10 XP</div>' : '<div class="fb" style="background:#FFF1F0;color:#B23A2D"><b>Not quite.</b> Make the bottoms the same: \u00bd = 2\u20444, so 2\u20444 + 1\u20444 = 3\u20444.</div>';
         if (ok) state.student.xp += 10;
       } else if (a === 'tick'){
         var k = el.dataset.k; state.student.quests[k] = !state.student.quests[k]; render(layer, 'quests');
@@ -1471,15 +1478,15 @@ html,body{overflow-x:clip}
       } else if (a === 'again'){ state.check = null; layer._stack[layer._stack.length-1] = 'check'; render(layer, 'check')
       } else if (a === 'soon'){ say(layer, 'Open the demo school to see every chapter')
       } else if (a === 'buy'){ say(layer, 'Requested. Your teacher will confirm it.')
-      } else if (a === 'give'){ var n = parseInt(el.querySelector('.ic').textContent, 10); state.parent.pts += n; $('#ppts').textContent = state.parent.pts; say(layer, 'Sent ' + n + ' points. Meera sees your cheer now.')
-      } else if (a === 'reply'){ var b = document.createElement('div'); b.className = 'bub out'; b.textContent = el.textContent; $('#thread').appendChild(b); el.parentElement.remove(); say(layer, 'Sent to Ms Nair')
+      } else if (a === 'give'){ var n = parseInt(el.querySelector('.ic').textContent, 10); state.parent.pts += n; $('#ppts', layer).textContent = state.parent.pts; say(layer, 'Sent ' + n + ' points. Meera sees your cheer now.')
+      } else if (a === 'reply'){ var b = document.createElement('div'); b.className = 'bub out'; b.textContent = el.textContent; $('#thread', layer).appendChild(b); el.parentElement.remove(); say(layer, 'Sent to Ms Nair')
       } else if (a === 'mark'){ el.classList.toggle('abs'); el.querySelector('small').textContent = el.classList.contains('abs') ? 'Absent' : 'Present'
       } else if (a === 'submit'){ var abs = $$('.reg .abs', layer).length; say(layer, 'Register submitted. ' + (8 - abs) + ' parents told their child is present.'); setTimeout(function(){ layer._stack = ['home']; render(layer, 'home') }, 1600)
       } else if (a === 'approve'){ el.querySelector('.end').textContent = 'Done'; el.dataset.act = ''; say(layer, 'Approved. XP awarded.')
       } else if (a === 'kid'){ $$('.ab > div:first-child span', layer).forEach(function(c){ var on = c === el; c.style.background = on ? '#EFEFEF' : '#fff'; c.style.borderColor = on ? '#17181C' : '#EAE9EE'; c.style.color = on ? '#17181C' : '#5C5866' }); say(layer, 'Showing ' + el.textContent) }
     }
-    phone.addEventListener('click', activate);
-    phone.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-go],[data-act]') && !/BUTTON/.test(e.target.tagName)){ e.preventDefault(); activate(e) } });
+    phones.forEach(function(ph){ ph.addEventListener('click', activate);
+    ph.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-go],[data-act]') && !/BUTTON/.test(e.target.tagName)){ e.preventDefault(); activate(e) } }) });
   })();
 
 
