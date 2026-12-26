@@ -15,6 +15,7 @@ import { useTheme, type Theme } from '../../context/ThemeContext';
 // Only for scoreColor below -- success/warn/danger are not brand-family
 // tokens, so they never change with the chosen theme.
 import baseT from '../../constants/theme';
+import MarksBySubjectChart from '../../components/charts/MarksBySubjectChart';
 import { notify, notifySuccess } from '../../utils/notify';
 
 const TERMS = ['TERM1', 'TERM2', 'FINAL'] as const;
@@ -36,6 +37,7 @@ type SubjectPerformance = {
   subjectCode: string;
   averagePercentage: number;
   trend: number[];
+  points?: { title: string; date: string; percentage: number }[];
 };
 
 function scoreColor(pct: number): string {
@@ -211,9 +213,15 @@ export default function PerformanceScreen() {
         {loading ? (
           <ActivityIndicator color={T.brand} style={{ marginTop: 20 }} />
         ) : subjects && subjects.length > 0 ? (
-          subjects.map((s) => (
+          <>
+          {/* Lines need two tests; until then the cards below say it all. */}
+          {subjects.some((s) => s.trend.length > 1) ? (
+            <MarksBySubjectChart subjects={subjects} labelOf={(code) => subjectCatalog[code] ?? code} />
+          ) : null}
+          {subjects.map((s) => (
             <SubjectCard key={s.subjectCode} subject={s} label={subjectCatalog[s.subjectCode] ?? s.subjectCode} />
-          ))
+          ))}
+          </>
         ) : (
           <View style={styles.emptyState}>
             <Text style={styles.emptyText}>No graded assessments yet.</Text>

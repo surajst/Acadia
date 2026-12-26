@@ -55,6 +55,17 @@ test.describe('Sprint 3: PRINCIPAL role and access boundaries', () => {
     await expect(page.locator('body')).toContainText('Curriculum');
     await expect(page.locator('body')).toContainText('Fee collection');
 
+    // Marks by class: one group per grade with marks, bars labelled with their percentage,
+    // and a hover title naming the grade and term. Greenwood's seed has graded tests.
+    const marks = page.getByTestId('marks-by-class');
+    await expect(marks).toBeVisible();
+    await expect(marks.locator('h2')).toHaveText('Marks by class');
+    const chart = marks.getByTestId('marks-chart');
+    await expect(chart).toBeVisible();
+    await expect(chart).toHaveAttribute('aria-label', /^Average marks by class\. .+: Term 1 \d+%/);
+    expect(await chart.locator('[data-marks-group]').count()).toBeGreaterThan(0);
+    await expect(chart.locator('rect title').first()).toHaveText(/, Term 1: \d+%$/);
+
     // Every link in the principal's sidebar opens. It used to offer School
     // Management, Fees, Subjects, the Setup Wizard and more -- all ADMIN-only,
     // so a principal clicking round the sidebar met a 403 at almost every turn.
