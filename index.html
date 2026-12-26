@@ -1322,7 +1322,7 @@ html,body{overflow-x:clip}
           + row('english', I('i-book'), '#D9539A', 'English', 'Essay checked by Mr Menon', '\u203a')
           + row('science', I('i-verified'), '#14A38B', 'Science', 'Project milestone due Friday', '\u203a')
           + label('LEARN AND PRACTISE')
-          + row('concepts', I('i-star'), '#7657F5', 'ConceptLearn: lessons and chapter checks', 'Maths \u00b7 Fractions needs work', '\u203a')
+          + row('concepts', I('i-star'), '#7657F5', 'Lessons and chapter checks', 'Maths \u00b7 Fractions needs work', '\u203a')
           + label('YOUR DAY')
           + row('timetable', I('i-clock'), '#E9A23B', 'Timetable', '7 periods today', '\u203a')
           + row('attendance', I('i-cal'), '#14A38B', 'Attendance', '96% this term', '\u203a')
@@ -1334,7 +1334,7 @@ html,body{overflow-x:clip}
           + row('concepts', I('i-chart'), '#7657F5', 'All Maths chapters', 'See where you stand', '\u203a')) },
 
         concepts: function(){ var ch = [['Patterns in Mathematics',92,'#14A38B','Mastered'],['Lines and Angles',78,'#14A38B','Good'],['Number Play',54,'#E9A23B','Practise'],['Fractions',31,'#E5675A','Needs work']];
-          return head('ConceptLearn','Maths \u00b7 Grade 6', true) + body('<div class="abig" style="background:#EEEEFD;border-color:#DCDCFA"><h4 style="color:#4A48BF">Fix Fractions first</h4><p style="color:#4A48BF">It\u2019s your weakest Maths chapter right now. One lesson and a check today.</p></div>'
+          return head('Chapter practice','Maths \u00b7 Grade 6', true) + body('<div class="abig" style="background:#EEEEFD;border-color:#DCDCFA"><h4 style="color:#4A48BF">Fix Fractions first</h4><p style="color:#4A48BF">It\u2019s your weakest Maths chapter right now. One lesson and a check today.</p></div>'
             + label('YOUR CHAPTERS') + ch.map(function(c){ return '<button class="tapbtn arow" '+(c[0]==='Fractions' ? 'data-go="chapter"' : 'data-act="soon"')+'><div style="flex:1;min-width:0"><b>'+c[0]+'</b><span style="color:'+c[2]+';font-weight:700">'+c[3]+' \u00b7 '+c[1]+'%</span><div class="mbar"><i style="width:'+c[1]+'%;background:'+c[2]+'"></i></div></div><span class="end">\u203a</span></button>' }).join('')) },
         chapter: function(){ return head('Fractions','Chapter 7 \u00b7 Maths', true) + body('<div class="pts"><div style="background:#FFF1F0;color:#B23A2D"><b>31%</b><span>Mastery</span></div><div style="background:#EEEEFD;color:#4A48BF"><b>4 \u2192 7</b><span>Last two checks</span></div></div>'
             + label('YOUR PLAN')
