@@ -1265,7 +1265,7 @@ html,body{overflow-x:clip}
   $('#wave').innerHTML = Array.from({length:12}, function(_, i){ return '<i style="height:'+(10+(i*7)%18)+'px;animation-delay:'+(-i*.1)+'s"></i>' }).join('');
 
   /* ---- Demo school logins ---- */
-  var DEMO_PASSWORD = '';  // the server's DEMO_SCHOOL_PASSWORD; empty shows "ask us"
+  var DEMO_PASSWORD = 'SunriseDemo2026';  // the server's DEMO_SCHOOL_PASSWORD; empty shows "ask us"
   var LOGINS = [['Principal','principal@sunrise.example','School overview, fees, results'],['Admin office','admin@sunrise.example','Admissions desk, setup, fees'],['Teacher','teacher@sunrise.example','Maths, Grade 6 A'],['Student','arjun@sunrise.example','Arjun, Grade 6 A'],['Parent','parent@sunrise.example','Arjun\u2019s father']];
   $('#logins').innerHTML = LOGINS.map(function(l,i){ return '<div class="lg"><div><b>'+l[0]+'</b><code>'+l[1]+'</code><small>'+l[2]+'</small></div><button type="button" data-i="'+i+'">Copy</button></div>' }).join('');
   $('#logins').addEventListener('click', function(e){
