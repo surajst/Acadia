@@ -278,6 +278,8 @@ class LayeringArchitectureTest {
             // by tenant-and-student or tenant-and-section lookups.
             "DailyReport",
             "ClassDay",
+            // Nursery pick-up (V42): tenant_id, no academic year, for the same reason.
+            "Pickup",
 
             // Scoped through the student they hang off. Their repositories
             // expose findByIdAndStudentTenantId / findByStatusAndStudentTenantId

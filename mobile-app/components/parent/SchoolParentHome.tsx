@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useProfilePhoto } from '@/context/ProfilePhotoContext';
-import { getConversations, getParentAttendance, getParentDailyReport, type DailyReportView } from '../../services/api';
+import { getConversations, getParentAttendance, getParentDailyReport, getParentPickupToday, type DailyReportView, type PickupToday } from '../../services/api';
 import { wheelOptionsFor } from '../../constants/wheel';
 import { useCached } from '../../utils/cache';
 import BellButton from '../brand/BellButton';
@@ -56,6 +56,10 @@ export default function SchoolParentHome({ data, parentFirstName, refreshing, on
   const fetchDaily = useCallback(
     () => (childId ? getParentDailyReport(childId) : Promise.resolve(null as unknown as DailyReportView)), [childId]);
   const { data: daily, refresh: refreshDaily } = useCached<DailyReportView>(`parent/daily/${childId ?? 'none'}`, fetchDaily);
+  // Where a nursery child is right now: in school, or gone home and with whom.
+  const fetchPickup = useCallback(
+    () => (childId ? getParentPickupToday(childId) : Promise.resolve(null as unknown as PickupToday)), [childId]);
+  const { data: pickup, refresh: refreshPickup } = useCached<PickupToday>(`parent/pickup/${childId ?? 'none'}`, fetchPickup);
 
   const level: number = data.metrics?.scholarLevel ?? 1;
   const score = averageScore(data.subjectPerformance);
@@ -80,7 +84,7 @@ export default function SchoolParentHome({ data, parentFirstName, refreshing, on
 
   const reload = () => {
     onRefresh();
-    [refreshSubjects, refreshRegister, refreshConversations, refreshInbox, refreshDaily].forEach((r) => r().catch(() => {}));
+    [refreshSubjects, refreshRegister, refreshConversations, refreshInbox, refreshDaily, refreshPickup].forEach((r) => r().catch(() => {}));
     void refreshUnread();
   };
 
@@ -105,6 +109,16 @@ export default function SchoolParentHome({ data, parentFirstName, refreshing, on
             {today ? (
               <ToneRow tone={today.tone} glyph={today.glyph} title={today.title} detail={['Today', classLabel(child)].filter(Boolean).join(' · ')}
                 onPress={go('/attendance')} testID="parent-attendance-today" />
+            ) : null}
+
+            {pickup?.available && pickup.status === 'IN_SCHOOL' ? (
+              <ToneRow tone="teal" glyph="school" title={`${name} is in school`} detail={`Arrived at ${pickup.arrivedAt}`}
+                testID="parent-pickup-in" />
+            ) : null}
+            {pickup?.available && pickup.status === 'COLLECTED' ? (
+              <ToneRow tone={pickup.offList ? 'coral' : 'blue'} glyph="home" title={`${name} has gone home`}
+                detail={`With ${pickup.collectedBy} at ${pickup.collectedAt}${pickup.offList ? ' · not on your pick-up list' : ''}`}
+                detailLines={2} testID="parent-pickup-home" />
             ) : null}
 
             {dayIsHere ? (

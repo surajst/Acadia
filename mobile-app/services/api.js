@@ -742,6 +742,16 @@ export const getParentDailyReport = async (studentId, date) => {
   return response.data;
 };
 
+/** Whether a nursery child is in school today, and who collected them. */
+export const getParentPickupToday = async (studentId) => {
+  const token = await AsyncStorage.getItem('userToken');
+  const response = await axios.get(`${BASE_HOST}/api/mobile/parent/pickup-today`, {
+    params: studentId ? { studentId } : {},
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.data;
+};
+
 // ─── Language: translate + text-to-speech / speech-to-text ─────────────────
 
 export const getSupportedLanguages = async () => {

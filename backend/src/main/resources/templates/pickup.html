@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" style="height:100vh; height:100dvh; overflow:hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drop-off &amp; pick-up &middot; ACADIA</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="icon" type="image/png" href="/images/acadia-logo.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <style>
+        .pu-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+        .pu-field { display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--text-2); }
+        .pu-input { border:1px solid var(--line); border-radius:var(--r-sm); padding:7px 10px; font-size:14px;
+                    background:var(--surface); font-weight:400; color:var(--text-1); }
+        .pu-counts { display:flex; gap:8px; flex-wrap:wrap; }
+        .pu-count { font-size:13px; font-weight:700; border-radius:999px; padding:4px 12px; }
+        .pu-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:12px; align-items:start; }
+        .pu-card { display:grid; gap:10px; }
+        .pu-card h3 { font-size:15px; font-weight:700; }
+        .pu-status { font-size:13px; font-weight:600; }
+        .st-NOT_ARRIVED { color:var(--text-3); }
+        .st-IN_SCHOOL { color:#047857; }
+        .st-COLLECTED { color:#1d4ed8; }
+        .pu-offlist { font-size:11px; font-weight:700; color:#b91c1c; background:#fef2f2; border-radius:999px; padding:2px 8px; }
+        .pu-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+        .btn-quiet { border:1px solid var(--line); background:var(--surface); border-radius:var(--r-sm);
+                     padding:7px 14px; font-size:13px; font-weight:600; color:var(--text-2); cursor:pointer; }
+        .btn-link { border:none; background:none; font-size:12px; font-weight:600; color:var(--text-3); text-decoration:underline; cursor:pointer; padding:0; }
+        .pu-note { font-size:12px; color:var(--text-3); }
+        .pu-other { display:grid; gap:6px; }
+        .pu-other[hidden] { display:none; }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+
+    <div class="shell-main">
+        <header th:replace="~{fragments/shell :: topbar('Drop-off & pick-up', 'Who is in, and who took each child home')}"></header>
+
+        <div class="shell-body">
+            <div class="shell-content" style="max-width:1200px; display:grid; gap:12px;">
+
+                <form method="get" action="/web/teacher/pickup" class="card p-4 pu-bar" data-pu-picker>
+                    <label class="pu-field">Class
+                        <select name="classId" class="pu-input" data-pu-class>
+                            <option th:each="c : ${board.classes()}" th:value="${c.id()}" th:text="${c.label()}"
+                                    th:selected="${c.id() == board.classId()}">Nursery A</option>
+                        </select>
+                    </label>
+                    <div class="pu-counts" th:if="${board.classId() != null}" data-pu-counts>
+                        <span class="pu-count" style="background:#ecfdf5; color:#047857;" th:text="${board.inSchool() + ' in school'}">3 in school</span>
+                        <span class="pu-count" style="background:#eff6ff; color:#1d4ed8;" th:text="${board.collected() + ' gone home'}">1 gone home</span>
+                        <span class="pu-count" style="background:var(--surface-2, #f1f5f9); color:var(--text-3);" th:text="${board.notArrived() + ' not arrived'}">0 not arrived</span>
+                    </div>
+                    <p th:if="${saved}" data-pu-saved role="status" style="font-size:13px; color:var(--success-ink, #047857); flex-basis:100%;"
+                       th:text="${saved}">Saved.</p>
+                    <p th:if="${error}" data-pu-error role="alert" style="font-size:13px; color:var(--danger, #b91c1c); flex-basis:100%;"
+                       th:text="${error}">Error</p>
+                </form>
+
+                <div th:if="${board.classId() == null}" class="card py-4 px-6" data-pu-empty style="max-height:100px;">
+                    <p style="font-weight:600;">No nursery classes here.</p>
+                    <p style="font-size:13px; color:var(--text-3);">Drop-off and pick-up is for Pre-Nursery to UKG classes you teach.</p>
+                </div>
+
+                <p th:if="${board.classId() != null and !board.office()}" class="pu-note">
+                    Someone not on a child's list? Only the office can release a child to them.
+                </p>
+
+                <div class="pu-grid" th:if="${board.classId() != null}">
+                    <div class="card p-4 pu-card" th:each="c : ${board.children()}" th:attr="data-child=${c.name()}, data-status=${c.status()}">
+                        <div>
+                            <h3 th:text="${c.name()}">Aarav Mehta</h3>
+                            <p class="pu-status" th:classappend="${'st-' + c.status()}" data-pu-status>
+                                <th:block th:switch="${c.status()}">
+                                    <span th:case="'IN_SCHOOL'" th:text="${'In school since ' + c.arrivedAt()}">In school since 8:52 am</span>
+                                    <span th:case="'COLLECTED'" th:text="${'Went home at ' + c.collectedAt() + ' with ' + c.collectedBy()}">Went home</span>
+                                    <span th:case="*">Not arrived yet</span>
+                                </th:block>
+                                <span th:if="${c.offList()}" class="pu-offlist">Not on list</span>
+                            </p>
+                        </div>
+
+                        <form th:if="${c.status() == 'NOT_ARRIVED'}" method="post" action="/web/teacher/pickup/arrive" data-pu-arrive>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="hidden" name="classId" th:value="${board.classId()}"/>
+                            <input type="hidden" name="studentId" th:value="${c.studentId()}"/>
+                            <button type="submit" class="btn btn-primary" style="padding:7px 18px; font-size:13px;">Arrived</button>
+                        </form>
+
+                        <form th:if="${c.status() != 'COLLECTED' and (!c.collectors().isEmpty() or board.office())}"
+                              method="post" action="/web/teacher/pickup/collect" style="display:grid; gap:8px;" data-pu-collect>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="hidden" name="classId" th:value="${board.classId()}"/>
+                            <input type="hidden" name="studentId" th:value="${c.studentId()}"/>
+                            <div class="pu-row">
+                                <select name="collector" class="pu-input" required aria-label="Who is collecting" data-pu-collector
+                                        style="flex:1; min-width:180px;">
+                                    <option value="">Who is collecting?</option>
+                                    <option th:each="p : ${c.collectors()}" th:value="${p.key()}"
+                                            th:text="${p.relation() == null or p.relation().isBlank()} ? ${p.name()} : ${p.name() + ' · ' + p.relation()}">Priya Mehta · Parent</option>
+                                    <option th:if="${board.office()}" value="OTHER">Someone not on the list…</option>
+                                </select>
+                                <button type="submit" class="btn-quiet">Collected</button>
+                            </div>
+                            <div th:if="${board.office()}" data-pu-other hidden class="pu-other">
+                                <input name="otherName" class="pu-input" maxlength="120" placeholder="Their full name" aria-label="Their full name">
+                                <input name="otherRelation" class="pu-input" maxlength="60" placeholder="How they're related, e.g. Uncle" aria-label="Relation">
+                                <input name="reason" class="pu-input" maxlength="300" placeholder="Why, e.g. Mother phoned at 2 pm" aria-label="Reason">
+                                <span class="pu-note">The parents are told straight away that this person is not on the list.</span>
+                            </div>
+                        </form>
+
+                        <p th:if="${c.status() != 'COLLECTED' and c.collectors().isEmpty() and !board.office()}" class="pu-note" data-pu-no-list>
+                            No one is on this child's list yet. Ask the office to add parents or pick-up contacts.
+                        </p>
+
+                        <form th:if="${c.canUndoArrival() or c.canUndoCollection()}" method="post" action="/web/teacher/pickup/undo" data-pu-undo>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="hidden" name="classId" th:value="${board.classId()}"/>
+                            <input type="hidden" name="studentId" th:value="${c.studentId()}"/>
+                            <button type="submit" class="btn-link" th:text="${c.canUndoCollection()} ? 'Undo pick-up (marked by mistake)' : 'Undo arrival (marked by mistake)'">Undo</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // "Someone not on the list" opens the fields the office has to fill in.
+    document.querySelectorAll('[data-pu-collector]').forEach(function (select) {
+        var other = select.form.querySelector('[data-pu-other]');
+        if (!other) return;
+        var fields = other.querySelectorAll('input');
+        var sync = function () {
+            var on = select.value === 'OTHER';
+            other.hidden = !on;
+            fields.forEach(function (f) { f.required = on; });
+        };
+        select.addEventListener('change', sync);
+        sync();
+    });
+    document.querySelectorAll('[data-pu-class]').forEach(function (el) {
+        el.addEventListener('change', function () { el.form.submit(); });
+    });
+</script>
+</body>
+</html>
