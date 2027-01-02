@@ -102,7 +102,8 @@ test.describe('Sprint 3: PRINCIPAL role and access boundaries', () => {
 
     // The ledger is read-only for the principal: no office-only actions.
     await page.goto('/web/admin/dashboard');
-    await page.getByText('Fee ledger', { exact: true }).click();
+    // The dashboard's quick action, not the sidebar item of the same name.
+    await page.locator('.qa-label', { hasText: 'Fee ledger' }).click();
     await expect(page).toHaveURL(/\/web\/admin\/fees$/);
     await expect(page.locator('[data-principal-ledger-note]')).toBeVisible();
     await expect(page.locator('[data-open-create-invoice]')).toHaveCount(0);

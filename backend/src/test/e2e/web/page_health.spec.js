@@ -52,6 +52,11 @@ test.describe('Admin Page Health', () => {
   // request for a day because a JavaScript array literal opened with the two
   // characters Thymeleaf reads as an inline expression, and nothing here
   // opened the page to notice.
+  test('My preferences', async ({ page }) => {
+    await assertPageHealth(page, '/web/settings/preferences');
+    await expect(page.locator('#home')).toBeVisible();
+  });
+
   test('Admin Fee Settings', async ({ page }) => {
     await assertPageHealth(page, '/web/admin/fees/settings');
   });

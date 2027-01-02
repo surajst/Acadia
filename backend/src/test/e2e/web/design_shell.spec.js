@@ -41,22 +41,26 @@ test.describe('App shell', () => {
 
   test('the rail marks the page you are on', async ({ page }) => {
     await page.goto('/web/admin/audit-log');
-    await expect(page.locator('.navlink.active')).toHaveText(/Audit Log/);
+    await expect(page.locator('.navlink.active')).toHaveText(/Audit log/);
 
+    // Fees is a menu with sub-pages now: the ledger is the page at /web/admin/fees.
     await page.goto('/web/admin/fees');
-    await expect(page.locator('.navlink.active')).toHaveText(/Fees/);
+    await expect(page.locator('.navlink.active')).toHaveText(/Fee ledger/);
   });
 
   test('a sub-page still lights up its section', async ({ page }) => {
     // Prefix matching, not equality: without it the rail claims you are
     // nowhere the moment you open a report.
+    // Exactly one item is marked: Collections, not the ledger above it too.
     await page.goto('/web/admin/fees/collections');
-    await expect(page.locator('.navlink.active')).toHaveText(/Fees/);
+    await expect(page.locator('.navlink.active')).toHaveCount(1);
+    await expect(page.locator('.navlink.active')).toHaveText(/Collections/);
+    await expect(page.locator('details[data-nav="FEES"]')).toHaveJSProperty('open', true);
   });
 
   test('an admin is offered governance, and the logout form comes with it', async ({ page }) => {
     await page.goto('/web/admin/dashboard');
-    await expect(page.locator('.shell-grouplabel', { hasText: 'Governance' })).toBeVisible();
+    await expect(page.locator('.shell-grouplabel', { hasText: 'Reports' })).toBeVisible();
     await expect(page.locator('.shell-user form[action*="logout"] button')).toBeVisible();
   });
 
@@ -85,9 +89,49 @@ test.describe('Teacher navigation', () => {
 
   test('a teacher gets their own classroom nav, not an admin\'s', async ({ page }) => {
     await page.goto('/web/teacher/dashboard');
-    await expect(page.locator('.shell-grouplabel', { hasText: 'My classroom' })).toBeVisible();
-    await expect(page.locator('.shell-grouplabel', { hasText: 'Governance' })).toHaveCount(0);
-    await expect(page.locator('.navlink', { hasText: 'Daily Attendance' })).toBeVisible();
+    await expect(page.locator('.shell-grouplabel', { hasText: 'Academics' })).toBeVisible();
+    await expect(page.locator('.shell-grouplabel', { hasText: 'Reports' })).toHaveCount(0);
+    await expect(page.locator('details[data-nav="FEES"]')).toHaveCount(0);
+    await expect(page.locator('.navlink', { hasText: 'Daily attendance' })).toBeVisible();
+    await expect(page.locator('.navlink', { hasText: 'Verification queue' })).toBeVisible();
+  });
+});
+
+test.describe('Sub-menus and the home screen', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/test/reset');
+    await login(page, 'admin@greenwood.com', process.env.DEMO_ADMIN_PASSWORD);
+  });
+
+  test('a menu with sub-pages opens in place and its pages open', async ({ page }) => {
+    await page.goto('/web/admin/dashboard');
+    const fees = page.locator('details[data-nav="FEES"]');
+    await expect(fees).not.toHaveJSProperty('open', true);
+    await fees.locator('summary').click();
+    await expect(fees).toHaveJSProperty('open', true);
+    await fees.locator('a[data-nav="FEE_DEFAULTERS"]').click();
+    await page.waitForURL('**/web/admin/fees/defaulters', { timeout: 90000 });
+    await expect(page.locator('.navlink.active')).toHaveText(/Defaulters/);
+  });
+
+  test('choosing a home screen changes where the logo and sign-in go', async ({ page }) => {
+    await page.goto('/web/settings/preferences');
+    await expect(page.locator('.navlink.active')).toHaveText(/My preferences/);
+    await page.selectOption('#home', 'FEE_COLLECTIONS');
+    await page.click('[data-pref-form] button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-pref-saved]')).toBeVisible();
+    await expect(page.locator('#home')).toHaveValue('FEE_COLLECTIONS');
+
+    await page.click('.shell-brand');
+    await page.waitForURL('**/web/admin/fees/collections', { timeout: 90000 });
+
+    // Put it back so later tests start on the dashboard.
+    await page.goto('/web/settings/preferences');
+    await page.selectOption('#home', 'DASHBOARD');
+    await page.click('[data-pref-form] button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-pref-saved]')).toBeVisible();
   });
 });
 

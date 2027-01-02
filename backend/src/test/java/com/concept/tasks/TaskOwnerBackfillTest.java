@@ -60,7 +60,12 @@ class TaskOwnerBackfillTest {
     private UUID yearId;
 
     @BeforeEach
-    void setup() {
+    void setup() throws Exception {
+        // The migration scans every task in the database, and the dev-mode seed
+        // data has tasks of its own. Settle those first, with nobody listening,
+        // so the counts each test reads are about its own rows only.
+        runV24();
+
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         tenantId = UUID.randomUUID();
         yearId = UUID.randomUUID();
