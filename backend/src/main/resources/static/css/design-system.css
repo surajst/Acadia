@@ -251,6 +251,25 @@ body { font-family:'Outfit','Inter',sans-serif; background:var(--bg); color:var(
                   background:var(--track); color:var(--text-3); }
 .navlink.active .count { background:var(--brand); color:#fff; }
 
+/* Section headings carry a small icon, so a long menu scans by shape. */
+.shell-grouplabel { display:flex; align-items:center; gap:8px; }
+.shell-ico svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2;
+                 stroke-linecap:round; stroke-linejoin:round; display:block; }
+
+/* An item with sub-pages: a <details> whose summary looks like any other row.
+   The chevron turns when it opens; its sub-pages sit indented under a guide line. */
+.navparent > summary { list-style:none; cursor:pointer; }
+.navparent > summary::-webkit-details-marker { display:none; }
+.navparent > summary.has-active { color:var(--text); font-weight:600; }
+.navparent > summary.has-active .dot { background:var(--brand); }
+.navparent .chev { width:8px; height:8px; border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+                   transform:rotate(-45deg); margin-left:auto; opacity:.55; transition:transform .15s; flex-shrink:0; }
+.navparent > summary .count + .chev { margin-left:8px; }
+.navparent[open] > summary .chev { transform:rotate(45deg); }
+.navchildren { display:flex; flex-direction:column; gap:2px; margin:2px 0 4px 17px; padding-left:10px;
+               border-left:1px solid var(--line); }
+.navlink.navchild { padding:7px 10px; font-size:13.5px; }
+
 /* ── Stat strip ──────────────────────────────────────────────────────────── */
 .stat-seg { padding:18px 20px; }
 .stat-value { font-size:30px; font-weight:800; letter-spacing:-.02em; line-height:1; }

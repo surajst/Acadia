@@ -70,12 +70,24 @@ class LayeringArchitectureTest {
                     "com.concept.admissions..",
                     "com.concept.demoschool..",
                     "com.concept.tenup..",
+                    "com.concept.access..",
                     "com.concept.shared.."
             );
 
     private static final JavaClasses WHOLE_CODEBASE = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("com.concept..");
+
+    @Test
+    void accessDomainIsPlainJava() {
+        // The menu and permission rules are the part of access most likely to be
+        // got wrong and the part worth testing without a server. They stay plain
+        // Java: no Spring, no JPA, no other module -- only java.* and themselves.
+        classes().that().resideInAPackage("com.concept.access.domain..")
+                .should().onlyDependOnClassesThat().resideInAnyPackage(
+                        "java..", "com.concept.access.domain..")
+                .check(MIGRATED);
+    }
 
     @Test
     void interfaceLayerDoesNotTouchTheDataLayer() {
@@ -240,6 +252,12 @@ class LayeringArchitectureTest {
             "Tenant",
             "AcademicYear",
 
+            // A staff member's chosen start page (V37). It has a tenant_id but no
+            // academic year -- a preference should not reset every June -- so it
+            // cannot extend BaseTenantEntity. Its repository only offers
+            // findByUserIdAndTenantId, and NavigationService uses nothing else.
+            "UserHomeScreen",
+
             // Scoped through the student they hang off. Their repositories
             // expose findByIdAndStudentTenantId / findByStatusAndStudentTenantId
             // and callers must use those; a bare findById returns any school's row.
@@ -330,7 +348,7 @@ class LayeringArchitectureTest {
 
     /** The bare package names inside {@link #MIGRATED}, for the coverage check above. */
     private static final Set<String> MIGRATED_PACKAGE_NAMES = Set.of(
-            "admissions", "demoschool", "roster", "attendance", "fees", "staff", "rewards", "transport", "console",
+            "access", "admissions", "demoschool", "roster", "attendance", "fees", "staff", "rewards", "transport", "console",
             "dashboard", "messaging", "parent", "timetable", "assignment", "student",
             "tasks", "assessment", "oversight", "curriculum", "teacher", "notification", "video", "gallery",
             "export", "shared", "academics", "recognition", "family", "tenup");

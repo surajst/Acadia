@@ -25,8 +25,8 @@
          the first thing anyone tries from a sub-page -- did nothing at all.
          shell.home() resolves per role, because each one lands somewhere
          different and a wrong guess ends at an access-denied page. -->
-    <a class="shell-brand" th:href="${shell != null} ? ${shell.home()} : '/login'"
-       style="text-decoration:none;" title="Back to dashboard">
+    <a class="shell-brand" th:href="${menu != null} ? '/web/home' : (${shell != null} ? ${shell.home()} : '/login')"
+       style="text-decoration:none;" title="Home">
         <img src="/images/acadia-logo.png" alt="" style="height:26px;">
         <div style="line-height:1.1; min-width:0;">
             <div style="font-size:14px; font-weight:700; letter-spacing:.16em; color:var(--text);">ACADIA</div>
@@ -40,133 +40,60 @@
         </div>
     </a>
 
-    <nav class="shell-nav">
+    <!-- The menu is worked out on the server (access.domain.Menu): which
+         sections and items this role sees in this kind of school, which item is
+         the page being viewed, and which parent starts open. The template only
+         draws it. Before, each link carried its own th:if, and who saw what was
+         decided here, apart from where each role lands after signing in. -->
+    <nav class="shell-nav" th:if="${menu != null}" aria-label="Main menu">
+        <div class="shell-group" th:each="section : ${menu.sections()}">
+            <p class="shell-grouplabel">
+                <span class="shell-ico" aria-hidden="true" th:switch="${section.icon()}">
+                    <svg th:case="'home'" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>
+                    <svg th:case="'students'" viewBox="0 0 24 24"><path d="M12 3l10 5-10 5L2 8zm-6 7v5c2 2 10 2 12 0v-5"/></svg>
+                    <svg th:case="'academics'" viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zm16 0h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z"/></svg>
+                    <svg th:case="'fees'" viewBox="0 0 24 24"><path d="M3 7h18v10H3zm9 2a3 3 0 100 6 3 3 0 000-6z"/></svg>
+                    <svg th:case="'messages'" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+                    <svg th:case="'bus'" viewBox="0 0 24 24"><path d="M5 4h14v12H5zm0 8h14M7 19v-3m10 3v-3"/></svg>
+                    <svg th:case="'people'" viewBox="0 0 24 24"><path d="M9 11a3 3 0 100-6 3 3 0 000 6zm-6 9c0-3 3-5 6-5s6 2 6 5m2-9a3 3 0 100-6m1 10c2 .5 4 2 4 4"/></svg>
+                    <svg th:case="'reports'" viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
+                    <svg th:case="*" viewBox="0 0 24 24"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zm0-6v3m0 12v3m9-9h-3M6 12H3m15.4-6.4l-2.1 2.1M7.7 16.3l-2.1 2.1m12.8 0l-2.1-2.1M7.7 7.7L5.6 5.6"/></svg>
+                </span>
+                <span class="shell-label" th:text="${section.label()}">Fees</span>
+            </p>
 
-        <div class="shell-group" th:if="${shell == null or shell.role() != 'TEACHER'}">
-            <p class="shell-grouplabel">School</p>
+            <th:block th:each="item : ${section.items()}">
+                <a th:if="${!item.hasChildren()}" class="navlink" th:href="${item.path()}"
+                   th:classappend="${item.active()} ? 'active' : ''"
+                   th:attr="aria-current=${item.active()} ? 'page' : null, data-nav=${item.key()}">
+                    <span class="dot"></span> <span class="shell-label" th:text="${item.label()}">Timetable</span>
+                    <th:block th:with="c=${item.countKey() == 'fees' ? navCountFees : (item.countKey() == 'queue' ? navCountQueue : (item.countKey() == 'staff' ? navCountStaff : null))}">
+                        <span class="count" th:if="${c != null and c > 0}" th:text="${c}">3</span>
+                    </th:block>
+                </a>
 
-            <a class="navlink" href="/web/admin/dashboard"
-               th:classappend="${shell != null and shell.on('/web/admin/dashboard')} ? 'active' : ''">
-                <span class="dot"></span> Roster Hub
-            </a>
-            <a class="navlink" href="/web/admin/timetable" th:if="${shell == null or shell.role() == 'ADMIN'}"
-               th:classappend="${shell != null and shell.on('/web/admin/timetable')} ? 'active' : ''">
-                <span class="dot"></span> Timetable
-            </a>
-            <a class="navlink" href="/web/admin/curriculum" th:if="${(shell == null or shell.role() == 'ADMIN') and (school == null or school.hasSyllabus)}"
-               th:classappend="${shell != null and shell.on('/web/admin/curriculum')} ? 'active' : ''">
-                <span class="dot"></span> Curriculum
-            </a>
-            <a class="navlink" href="/web/admin/subjects" th:if="${(shell == null or shell.role() == 'ADMIN') and (school == null or school.hasSyllabus)}"
-               th:classappend="${shell != null and shell.on('/web/admin/subjects')} ? 'active' : ''">
-                <span class="dot"></span> Subjects
-            </a>
-            <a class="navlink" href="/web/gallery"
-               th:classappend="${shell != null and shell.on('/web/gallery')} ? 'active' : ''">
-                <span class="dot"></span> Photos
-            </a>
-            <a class="navlink" href="/web/admin/fees" th:if="${shell == null or shell.role() == 'ADMIN'}"
-               th:classappend="${shell != null and shell.on('/web/admin/fees')} ? 'active' : ''">
-                <span class="dot"></span> Fees &amp; Billing
-                <span class="count" th:if="${navCountFees != null and navCountFees > 0}" th:text="${navCountFees}">14</span>
-            </a>
-        </div>
-
-        <!-- A teacher's day. These were an in-page sidebar on the verification
-             queue, which meant they existed on one screen and nowhere else --
-             a teacher on the gradebook had no way back to their register. -->
-        <div class="shell-group" th:if="${shell != null and shell.role() == 'TEACHER'}">
-            <p class="shell-grouplabel">My classroom</p>
-
-            <a class="navlink" href="/web/teacher/attendance"
-               th:classappend="${shell != null and shell.on('/web/teacher/attendance')} ? 'active' : ''">
-                <span class="dot"></span> Daily Attendance
-            </a>
-            <a class="navlink" href="/web/teacher/dashboard"
-               th:classappend="${shell != null and shell.on('/web/teacher/dashboard')} ? 'active' : ''">
-                <span class="dot"></span> Verification Queue
-            </a>
-            <a class="navlink" href="/web/teacher/tasks"
-               th:classappend="${shell != null and shell.on('/web/teacher/tasks')} ? 'active' : ''">
-                <span class="dot"></span> My Tasks
-            </a>
-            <a class="navlink" href="/web/teacher/videos"
-               th:classappend="${shell != null and shell.on('/web/teacher/videos')} ? 'active' : ''">
-                <span class="dot"></span> Videos
-            </a>
-            <a class="navlink" href="/web/gallery"
-               th:classappend="${shell != null and shell.on('/web/gallery')} ? 'active' : ''">
-                <span class="dot"></span> Photos
-            </a>
-            <a class="navlink" href="/web/teacher/assessments" th:if="${school == null or school.hasExamScores}"
-               th:classappend="${shell != null and shell.on('/web/teacher/assessments')} ? 'active' : ''">
-                <span class="dot"></span> Gradebook
-            </a>
-            <a class="navlink" href="/web/teacher/messages"
-               th:classappend="${shell != null and shell.on('/web/teacher/messages')} ? 'active' : ''">
-                <span class="dot"></span> Messages
-            </a>
-        </div>
-
-        <!-- People and Governance stay behind the same guard the pages
-             themselves use; a nav item you are not allowed to open is a
-             worse experience than one that is not there. A principal is
-             read-only (SecurityConfig): every /web/admin/** page but the
-             dashboard and audit log is ADMIN-only, so those links carry an
-             ADMIN guard of their own and a principal is not shown a 403. -->
-        <div class="shell-group" th:if="${shell != null and (shell.role() == 'ADMIN' or shell.role() == 'PRINCIPAL')}">
-            <p class="shell-grouplabel">People</p>
-
-            <!-- Named for what it opens. Under "Verification Queue" an admin
-                 expected staff approvals and got the teacher's XP and syllabus
-                 review; the teacher's own nav still calls it that, which is
-                 right, because for them that is exactly what it is. -->
-            <a class="navlink" href="/web/teacher/dashboard"
-               th:classappend="${shell != null and shell.on('/web/teacher/dashboard')} ? 'active' : ''">
-                <span class="dot"></span> Student Work Review
-                <span class="count" th:if="${navCountQueue != null and navCountQueue > 0}" th:text="${navCountQueue}">6</span>
-            </a>
-            <a class="navlink" href="/web/admin/management" th:if="${shell == null or shell.role() == 'ADMIN'}"
-               th:classappend="${shell != null and shell.on('/web/admin/management')} ? 'active' : ''">
-                <span class="dot"></span> School Management
-                <span class="count" th:if="${navCountStaff != null and navCountStaff > 0}" th:text="${navCountStaff}">3</span>
-            </a>
-
-            <a class="navlink" href="/web/admin/admissions" th:if="${shell == null or shell.role() == 'ADMIN'}"
-               th:classappend="${shell != null and shell.on('/web/admin/admissions')} ? 'active' : ''">
-                <span class="dot"></span> Admissions
-            </a>
-
-            <!-- These six were reachable only from cards on the management
-                 page, so nothing in the navigation said they existed. -->
-            <a class="navlink" href="/web/admin/assignments" th:if="${shell == null or shell.role() == 'ADMIN'}"
-               th:classappend="${shell != null and shell.on('/web/admin/assignments')} ? 'active' : ''">
-                <span class="dot"></span> Teacher Assignments
-            </a>
-            <a class="navlink" href="/web/management/upload" th:if="${shell == null or shell.role() == 'ADMIN'}"
-               th:classappend="${shell != null and shell.on('/web/management/upload')} ? 'active' : ''">
-                <span class="dot"></span> Import &amp; Export
-            </a>
-            <a class="navlink" href="/web/admin/bus-routes" th:if="${shell == null or shell.role() == 'ADMIN'}"
-               th:classappend="${shell != null and shell.on('/web/admin/bus-routes')} ? 'active' : ''">
-                <span class="dot"></span> Bus Routes
-            </a>
-        </div>
-
-        <div class="shell-group" th:if="${shell != null and (shell.role() == 'ADMIN' or shell.role() == 'PRINCIPAL')}">
-            <p class="shell-grouplabel">Governance</p>
-
-            <a class="navlink" href="/web/admin/audit-log"
-               th:classappend="${shell != null and shell.on('/web/admin/audit-log')} ? 'active' : ''">
-                <span class="dot"></span> Audit Log
-            </a>
-            <!-- This is the setup wizard, not a settings page. Calling it
-                 Settings while a dashboard quick action called the management
-                 page "School setup" made the two read as swapped. -->
-            <a class="navlink" href="/web/onboard/setup" th:if="${shell == null or shell.role() == 'ADMIN'}"
-               th:classappend="${shell != null and shell.on('/web/onboard/setup')} ? 'active' : ''">
-                <span class="dot"></span> Setup Wizard
-            </a>
+                <!-- An item with sub-pages opens in place. <details> rather than
+                     script, so it works before any JavaScript loads and keeps its
+                     keyboard and screen-reader behaviour for free. It starts open
+                     when one of its pages is the one being viewed. -->
+                <details th:if="${item.hasChildren()}" class="navparent" th:open="${item.open()}"
+                         th:attr="data-nav=${item.key()}">
+                    <summary class="navlink" th:classappend="${item.open()} ? 'has-active' : ''">
+                        <span class="dot"></span> <span class="shell-label" th:text="${item.label()}">Fees &amp; billing</span>
+                        <th:block th:with="c=${item.countKey() == 'fees' ? navCountFees : (item.countKey() == 'queue' ? navCountQueue : (item.countKey() == 'staff' ? navCountStaff : null))}">
+                            <span class="count" th:if="${c != null and c > 0}" th:text="${c}">14</span>
+                        </th:block>
+                        <span class="chev" aria-hidden="true"></span>
+                    </summary>
+                    <div class="navchildren">
+                        <a th:each="child : ${item.children()}" class="navlink navchild" th:href="${child.path()}"
+                           th:classappend="${child.active()} ? 'active' : ''"
+                           th:attr="aria-current=${child.active()} ? 'page' : null, data-nav=${child.key()}">
+                            <span class="shell-label" th:text="${child.label()}">Collections</span>
+                        </a>
+                    </div>
+                </details>
+            </th:block>
         </div>
     </nav>
 

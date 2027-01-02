@@ -34,8 +34,10 @@ public class AuthController {
      */
     @GetMapping("/")
     public String root(Authentication authentication) {
+        // /web/home picks the page: a staff member's chosen start page, or the
+        // role's usual one.
         String home = RoleHome.forAuthentication(authentication);
-        return home != null ? "redirect:" + home : "login";
+        return home != null ? "redirect:/web/home" : "login";
     }
 
     @PostMapping("/web/auth/login")

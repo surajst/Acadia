@@ -160,6 +160,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/web/onboard/signup").permitAll() // public "create your school" form
                         .requestMatchers("/web/onboard/setup", "/web/onboard/complete").hasRole("ADMIN") // setup wizard is data-entry — ADMIN only, principals are read-only
+                        // "My start page": it redirects to the page the person chose, or
+                        // their role's usual page, so anyone signed in may ask.
+                        .requestMatchers("/web/home").authenticated()
+                        .requestMatchers("/web/settings/**").hasAnyRole("ADMIN", "PRINCIPAL", "TEACHER")
                         .requestMatchers("/web/admin/dashboard").hasAnyRole("ADMIN", "TEACHER", "PRINCIPAL")
                         .requestMatchers("/web/admin/audit-log", "/web/admin/audit-log/**").hasAnyRole("ADMIN", "PRINCIPAL")
                         // A URL rule is evaluated before any @PreAuthorize, so the
@@ -249,6 +253,14 @@ public class SecurityConfig {
                             String redirectUrl = com.concept.user.RoleHome.forAuthorities(authorities);
                             if (redirectUrl == null) {
                                 redirectUrl = "/";
+                            }
+                            // Staff start on the page they chose in My preferences;
+                            // /web/home works that out (and falls back to the role's
+                            // usual page), so sign-in and the logo agree.
+                            boolean isStaff = authorities.stream().map(a -> a.getAuthority())
+                                    .anyMatch(a -> a.equals("ROLE_ADMIN") || a.equals("ROLE_PRINCIPAL") || a.equals("ROLE_TEACHER"));
+                            if (isStaff) {
+                                redirectUrl = "/web/home";
                             }
                             // Only ADMINs can run the onboarding wizard; principals are read-only
                             // and would hit a 403 if redirected there.

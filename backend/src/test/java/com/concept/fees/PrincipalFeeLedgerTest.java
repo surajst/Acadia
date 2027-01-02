@@ -201,12 +201,15 @@ class PrincipalFeeLedgerTest {
 
     @Test
     void theSiteRootSendsASignedInUserToTheirDashboard() throws Exception {
+        // "/" hands a signed-in person to /web/home, which picks their start page
+        // (their own choice from My preferences, or their role's usual page).
         MvcResult principal = getAs(principalEmail, "PRINCIPAL", "/");
-        assertEquals("/web/admin/dashboard", principal.getResponse().getRedirectedUrl(),
+        assertEquals("/web/home", principal.getResponse().getRedirectedUrl(),
                 "\"/\" must not render the login form for someone still signed in");
+        assertEquals("/web/admin/dashboard",
+                getAs(principalEmail, "PRINCIPAL", "/web/home").getResponse().getRedirectedUrl());
 
-        assertEquals("/web/teacher/dashboard",
-                getAs("t@example.com", "TEACHER", "/").getResponse().getRedirectedUrl());
+        assertEquals("/web/home", getAs("t@example.com", "TEACHER", "/").getResponse().getRedirectedUrl());
     }
 
     @Test
