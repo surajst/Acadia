@@ -73,6 +73,7 @@ public class TestHarnessController {
     @Autowired private TeacherTaskRepository teacherTaskRepository;
     @Autowired private com.concept.access.data.RoleFeatureAccessRepository roleFeatureAccessRepository;
     @Autowired private com.concept.access.data.UserSchoolRoleRepository userSchoolRoleRepository;
+    @Autowired private com.concept.access.data.UserFeatureAccessRepository userFeatureAccessRepository;
     @Autowired private com.concept.access.data.SchoolRoleAccessRepository schoolRoleAccessRepository;
     @Autowired private com.concept.access.data.SchoolRoleRepository schoolRoleRepository;
     @Autowired private com.concept.access.data.UserHomeScreenRepository userHomeScreenRepository;
@@ -256,6 +257,7 @@ public class TestHarnessController {
             // Permissions and start pages are state too: a test that turned a page
             // off for teachers and then failed must not leave it off for the next.
             roleFeatureAccessRepository.deleteAllInBatch();
+            userFeatureAccessRepository.deleteAllInBatch();
             // Custom roles, members first (they point at the role).
             userSchoolRoleRepository.deleteAllInBatch();
             schoolRoleAccessRepository.deleteAllInBatch();

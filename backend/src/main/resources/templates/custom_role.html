@@ -50,6 +50,7 @@
                            th:classappend="${c.id() == customRole.id()} ? 'on' : ''"
                            th:attr="aria-current=${c.id() == customRole.id()} ? 'page' : null, data-custom-role-tab=${c.name()}"
                            th:text="${c.name()}">Accountant</a>
+                            <a href="/web/admin/roles/people" data-people-tab>People</a>
                     </nav>
                     <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-end;">
                         <div>

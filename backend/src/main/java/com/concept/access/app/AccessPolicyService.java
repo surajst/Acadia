@@ -6,6 +6,8 @@ import com.concept.access.data.SchoolRole;
 import com.concept.access.data.SchoolRoleAccess;
 import com.concept.access.data.SchoolRoleAccessRepository;
 import com.concept.access.data.SchoolRoleRepository;
+import com.concept.access.data.UserFeatureAccess;
+import com.concept.access.data.UserFeatureAccessRepository;
 import com.concept.access.data.UserSchoolRoleRepository;
 import com.concept.access.domain.AccessLevel;
 import com.concept.access.domain.CustomRole;
@@ -61,6 +63,7 @@ public class AccessPolicyService {
     private final SchoolRoleRepository schoolRoles;
     private final SchoolRoleAccessRepository schoolRoleAccess;
     private final UserSchoolRoleRepository memberships;
+    private final UserFeatureAccessRepository personal;
     private final TenantRepository tenants;
     private final AuditLogService audit;
     private final Clock clock;
@@ -68,13 +71,16 @@ public class AccessPolicyService {
     @Autowired
     public AccessPolicyService(RoleFeatureAccessRepository rows, SchoolRoleRepository schoolRoles,
                                SchoolRoleAccessRepository schoolRoleAccess, UserSchoolRoleRepository memberships,
-                               TenantRepository tenants, AuditLogService audit) {
-        this(rows, schoolRoles, schoolRoleAccess, memberships, tenants, audit, Clock.systemUTC());
+                               UserFeatureAccessRepository personal, TenantRepository tenants,
+                               AuditLogService audit) {
+        this(rows, schoolRoles, schoolRoleAccess, memberships, personal, tenants, audit, Clock.systemUTC());
     }
 
     AccessPolicyService(RoleFeatureAccessRepository rows, SchoolRoleRepository schoolRoles,
                         SchoolRoleAccessRepository schoolRoleAccess, UserSchoolRoleRepository memberships,
-                        TenantRepository tenants, AuditLogService audit, Clock clock) {
+                        UserFeatureAccessRepository personal, TenantRepository tenants, AuditLogService audit,
+                        Clock clock) {
+        this.personal = personal;
         this.rows = rows;
         this.schoolRoles = schoolRoles;
         this.schoolRoleAccess = schoolRoleAccess;
@@ -85,17 +91,47 @@ public class AccessPolicyService {
     }
 
     /**
-     * The policy this person works under: their custom role's, if they are in
-     * one whose reach matches their account, otherwise their school's policy
-     * for their account's role.
+     * The policy this person works under: their role's -- their custom role if
+     * they are in one whose reach matches their account, otherwise their
+     * school's policy for their account's role -- with their own exceptions on
+     * top.
      */
     @Transactional(readOnly = true)
     public AccessPolicy policyFor(User user) {
+        AccessPolicy role = rolePolicyFor(user);
+        Optional<StaffRole> staffRole = staffRoleOf(user);
+        if (staffRole.isEmpty()) {
+            return role;
+        }
+        return role.withPersonal(staffRole.get(), personalChoices(user));
+    }
+
+    /** What this person's role gives them, before their own exceptions. */
+    @Transactional(readOnly = true)
+    public AccessPolicy rolePolicyFor(User user) {
         if (user == null) {
             return AccessPolicy.DEFAULT;
         }
         return customRoleOf(user).map(AccessPolicy::forCustomRole)
                 .orElseGet(() -> policyFor(user.getTenantId()));
+    }
+
+    /** This person's stored exceptions. Unknown pages or levels are dropped. */
+    @Transactional(readOnly = true)
+    public Map<Feature, AccessLevel> personalChoices(User user) {
+        Map<Feature, AccessLevel> choices = new EnumMap<>(Feature.class);
+        if (user == null || user.getId() == null || user.getTenantId() == null) {
+            return choices;
+        }
+        for (UserFeatureAccess row : personal.findByUserIdAndTenantId(user.getId(), user.getTenantId())) {
+            Feature.fromKey(row.getFeatureKey()).ifPresent(feature ->
+                    AccessLevel.fromName(row.getAccessLevel()).ifPresent(level -> choices.put(feature, level)));
+        }
+        return choices;
+    }
+
+    static Optional<StaffRole> staffRoleOf(User user) {
+        return user == null || user.getRole() == null ? Optional.empty() : StaffRole.from(user.getRole().name());
     }
 
     /**

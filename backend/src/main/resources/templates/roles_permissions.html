@@ -43,6 +43,7 @@
                                th:text="${r.name() == 'PRINCIPAL'} ? 'Principal' : 'Teacher'">Principal</a>
                             <a th:each="c : ${customRoles}" th:href="@{/web/admin/roles/custom/{id}(id=${c.id()})}"
                                th:attr="data-custom-role-tab=${c.name()}" th:text="${c.name()}">Accountant</a>
+                            <a href="/web/admin/roles/people" data-people-tab>People</a>
                         </nav>
                         <span class="perm-fixed">Admins always have full access.</span>
                     </div>
