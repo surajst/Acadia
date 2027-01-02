@@ -123,8 +123,9 @@ public class CustomRolesController {
             if (userId == null) {
                 throw new IllegalArgumentException("Choose someone to add.");
             }
-            customRoles.assign(authentication, admin, id, userId);
-            return "Added. It applies from their next page.";
+            boolean cleared = customRoles.assign(authentication, admin, id, userId);
+            return "Added. It applies from their next page."
+                    + (cleared ? " Their own exceptions were cleared, as they were set for their old role." : "");
         });
     }
 
@@ -153,8 +154,9 @@ public class CustomRolesController {
                          @PathVariable("userId") UUID userId, RedirectAttributes redirect) {
         User admin = currentUsers.getCurrentUser(authentication).orElseThrow();
         return attempt(redirect, BASE + id, () -> {
-            customRoles.remove(authentication, admin, userId);
-            return "Moved out. It applies from their next page.";
+            boolean cleared = customRoles.remove(authentication, admin, userId);
+            return "Moved out. It applies from their next page."
+                    + (cleared ? " Their own exceptions were cleared too." : "");
         });
     }
 

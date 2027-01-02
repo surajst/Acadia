@@ -269,6 +269,9 @@ class LayeringArchitectureTest {
             "SchoolRole",
             "SchoolRoleAccess",
             "UserSchoolRole",
+            // One person's exceptions (V40): tenant_id, no academic year. Read
+            // by findByUserIdAndTenantId / findByTenantId only.
+            "UserFeatureAccess",
 
             // Scoped through the student they hang off. Their repositories
             // expose findByIdAndStudentTenantId / findByStatusAndStudentTenantId

@@ -83,6 +83,13 @@ public class CustomRoleService {
     private final AccessPolicyService policies;
     private final AuditLogService audit;
     private final TenantRepository tenants;
+    private PersonalAccessService personalAccess;
+
+    /** Set by Spring; optional so tests that build this by hand need not supply it. */
+    @Autowired(required = false)
+    void setPersonalAccess(PersonalAccessService personalAccess) {
+        this.personalAccess = personalAccess;
+    }
     private final Clock clock;
 
     @Autowired
@@ -243,9 +250,14 @@ public class CustomRoleService {
         audit.log(authentication, "ROLE_DELETED", "SCHOOL_ROLE", stored.getId(), stored.getName());
     }
 
-    /** Puts an existing staff member in the role. */
+    /**
+     * Puts an existing staff member in the role. Their own exceptions are
+     * cleared: they were set against their old role.
+     *
+     * @return whether they had exceptions that were cleared
+     */
     @Transactional
-    public void assign(Authentication authentication, User admin, UUID roleId, UUID userId) {
+    public boolean assign(Authentication authentication, User admin, UUID roleId, UUID userId) {
         SchoolRole stored = find(admin.getTenantId(), roleId);
         RoleReach reach = reachOf(stored);
         User person = staffMember(admin.getTenantId(), userId);
@@ -266,6 +278,7 @@ public class CustomRoleService {
                 admin.getId()));
         audit.log(authentication, "ROLE_ASSIGNED", "User", person.getId(),
                 person.getFullName() + " → " + stored.getName());
+        return clearExceptions(admin.getTenantId(), person.getId());
     }
 
     /**
@@ -288,9 +301,14 @@ public class CustomRoleService {
         return new Invited(invite.id(), invite.temporaryPassword(), invite.emailed());
     }
 
-    /** Takes the person out of their role: they go back to being a full admin, or a regular teacher. */
+    /**
+     * Takes the person out of their role: they go back to being a full admin,
+     * or a regular teacher. Their own exceptions go with the role.
+     *
+     * @return whether they had exceptions that were cleared
+     */
     @Transactional
-    public void remove(Authentication authentication, User admin, UUID userId) {
+    public boolean remove(Authentication authentication, User admin, UUID userId) {
         User person = staffMember(admin.getTenantId(), userId);
         UserSchoolRole membership = memberships.findByUserIdAndTenantId(person.getId(), admin.getTenantId())
                 .orElseThrow(() -> new IllegalArgumentException(person.getFullName() + " is not in a role."));
@@ -300,6 +318,11 @@ public class CustomRoleService {
         audit.log(authentication, "ROLE_REMOVED", "User", person.getId(),
                 person.getFullName() + " left " + roleName + " (now a "
                         + (person.getRole() == UserRole.ADMIN ? "full admin" : "regular teacher") + ")");
+        return clearExceptions(admin.getTenantId(), person.getId());
+    }
+
+    private boolean clearExceptions(UUID tenantId, UUID userId) {
+        return personalAccess != null && personalAccess.clearFor(tenantId, userId);
     }
 
     private SchoolRole find(UUID tenantId, UUID roleId) {

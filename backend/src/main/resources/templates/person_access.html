@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" style="height:100vh; height:100dvh; overflow:hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${person.name()} + ' · Roles & permissions · ACADIA'">People · ACADIA</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="icon" type="image/png" href="/images/acadia-logo.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <style>
+        .role-tabs { display:flex; gap:6px; }
+        .role-tabs a { padding:6px 14px; border-radius:999px; font-size:13px; font-weight:600; color:var(--text-2);
+                       border:1px solid var(--line); text-decoration:none; background:var(--surface); }
+        .role-tabs a.on { background:var(--brand-50); color:var(--brand); border-color:var(--brand-100); }
+        .perm-table { width:100%; border-collapse:collapse; font-size:14px; }
+        .perm-table th { text-align:left; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+                         color:var(--text-3); padding:12px 16px 6px; }
+        .perm-table td { padding:8px 16px; border-top:1px solid var(--line); }
+        .perm-table td.child { padding-left:32px; color:var(--text-2); }
+        .perm-table select { border:1px solid var(--line); border-radius:var(--r-sm); padding:6px 8px;
+                             font-size:13px; background:var(--surface); min-width:140px; }
+        .perm-fixed { font-size:13px; color:var(--text-3); }
+        .field { border:1px solid var(--line); border-radius:var(--r-sm); padding:8px 10px; font-size:14px; background:var(--surface); }
+        .people { width:100%; border-collapse:collapse; font-size:14px; }
+        .people td { padding:8px 16px; border-top:1px solid var(--line); }
+        .btn-quiet { border:1px solid var(--line); background:var(--surface); border-radius:var(--r-sm);
+                     padding:6px 12px; font-size:13px; font-weight:600; color:var(--text-2); cursor:pointer; }
+        .btn-danger { border:1px solid #fecaca; background:#fff; color:#b91c1c; border-radius:var(--r-sm);
+                      padding:6px 12px; font-size:13px; font-weight:600; cursor:pointer; }
+        .row-form { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+
+    <div class="shell-main">
+        <header th:replace="~{fragments/shell :: topbar('Roles & permissions', 'Choose what each role can use')}"></header>
+
+        <div class="shell-body">
+            <div class="shell-content" style="max-width:820px; display:grid; gap:12px;">
+
+                <div class="card p-4" style="display:grid; gap:12px;">
+                    <nav class="role-tabs" aria-label="Role" style="flex-wrap:wrap;">
+                        <a href="/web/admin/roles?role=PRINCIPAL" data-role-tab="PRINCIPAL">Principal</a>
+                        <a href="/web/admin/roles?role=TEACHER" data-role-tab="TEACHER">Teacher</a>
+                        <a th:each="c : ${customRoles}" th:href="@{/web/admin/roles/custom/{id}(id=${c.id()})}"
+                           th:attr="data-custom-role-tab=${c.name()}" th:text="${c.name()}">Accountant</a>
+                        <a href="/web/admin/roles/people" class="on" aria-current="page" data-people-tab>People</a>
+                    </nav>
+                    <div>
+                        <h2 style="font-size:18px; font-weight:700;" data-person-name th:text="${person.name()}">Name</h2>
+                        <p style="font-size:13px; color:var(--text-3);" data-person-role
+                           th:text="${person.roleLabel()} + ' · each page follows their role unless you set it here'">Teacher</p>
+                    </div>
+                    <p th:if="${saved}" data-roles-saved role="status" style="font-size:13px; color:var(--success-ink, #047857);"
+                       th:text="${saved}">Saved.</p>
+                    <p th:if="${error}" role="alert" data-roles-error style="font-size:13px; color:var(--danger, #b91c1c);"
+                       th:text="${error}">Error</p>
+                </div>
+
+                <form method="post" th:action="@{/web/admin/roles/people/{id}/save(id=${person.userId()})}"
+                      class="card" data-person-form style="padding:0;">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <table class="perm-table">
+                        <th:block th:each="section : ${sections}">
+                            <tr><th colspan="2" th:text="${section.label()}">Fees</th></tr>
+                            <tr th:each="page : ${section.pages()}">
+                                <td th:classappend="${page.child()} ? 'child' : ''" th:text="${page.label()}">Collections</td>
+                                <td style="text-align:right;">
+                                    <select th:name="${'level.' + page.key()}"
+                                            th:attr="data-perm=${page.key()}, aria-label=${page.label()}"
+                                            th:style="${page.choice() != 'ROLE'} ? 'border-color:var(--brand); font-weight:600;' : ''">
+                                        <option value="ROLE" th:selected="${page.choice() == 'ROLE'}"
+                                                th:text="'As their role (' + ${page.roleLevelLabel()} + ')'">As their role</option>
+                                        <option value="NONE" th:selected="${page.choice() == 'NONE'}">Off</option>
+                                        <option value="VIEW" th:selected="${page.choice() == 'VIEW'}">View only</option>
+                                        <option value="FULL" th:selected="${page.choice() == 'FULL'}">Full access</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        </th:block>
+                    </table>
+                    <div style="padding:12px 16px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; align-items:center;">
+                        <span class="perm-fixed">Only pages their kind of account can have are listed.</span>
+                        <button type="submit" class="btn btn-primary" style="padding:8px 22px; font-size:14px;">Save</button>
+                    </div>
+                </form>
+
+                <form method="post" th:action="@{/web/admin/roles/people/{id}/clear(id=${person.userId()})}"
+                      class="card p-4 row-form" style="justify-content:space-between;" data-clear-form
+                      th:if="${person.exceptions() > 0}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <span class="perm-fixed">Put every page back to what their role gives them.</span>
+                    <button type="submit" class="btn-quiet">Clear exceptions</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

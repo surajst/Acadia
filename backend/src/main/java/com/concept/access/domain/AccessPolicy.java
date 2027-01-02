@@ -31,15 +31,57 @@ public final class AccessPolicy {
     private final Map<StaffRole, Map<Feature, AccessLevel>> limits;
     /** Set when this is the policy of one custom role's members. */
     private final CustomRole custom;
+    /** One person's exceptions to their role, when this is one person's policy. */
+    private final Map<Feature, AccessLevel> personal;
 
     private AccessPolicy(Map<StaffRole, Map<Feature, AccessLevel>> limits) {
-        this.limits = limits;
-        this.custom = null;
+        this(limits, null, Map.of());
     }
 
     private AccessPolicy(CustomRole custom) {
-        this.limits = Map.of();
+        this(Map.of(), custom, Map.of());
+    }
+
+    private AccessPolicy(Map<StaffRole, Map<Feature, AccessLevel>> limits, CustomRole custom,
+                         Map<Feature, AccessLevel> personal) {
+        this.limits = limits;
         this.custom = custom;
+        this.personal = personal;
+    }
+
+    /**
+     * This policy for one person, with their own exceptions on top: a teacher
+     * who keeps Messages when teachers have it off, or an accountant who also
+     * gets the timetable.
+     *
+     * <p>An exception can set a page to any level, above or below the role's,
+     * but only a page the person could be given at all: one their kind of
+     * account has, and never an admin-only page. Full admins get none -- they
+     * already have everything. Exceptions that break this are dropped.
+     */
+    public AccessPolicy withPersonal(StaffRole role, Map<Feature, AccessLevel> choices) {
+        Map<Feature, AccessLevel> kept = new EnumMap<>(Feature.class);
+        choices.forEach((feature, level) -> {
+            if (feature != null && level != null && canBeSetForPerson(role, feature)) {
+                kept.put(feature, level);
+            }
+        });
+        return new AccessPolicy(limits, custom, Collections.unmodifiableMap(kept));
+    }
+
+    /** Whether a page can carry a personal exception for someone under this policy. */
+    public boolean canBeSetForPerson(StaffRole role, Feature feature) {
+        return custom != null ? CustomRole.isGrantable(custom.reach(), feature) : isEditable(role, feature);
+    }
+
+    /** This person's exception for a page, or empty where they follow their role. */
+    public Optional<AccessLevel> personalChoice(Feature feature) {
+        return Optional.ofNullable(personal.get(feature));
+    }
+
+    /** The same policy without any personal exceptions: what the person's role gives them. */
+    public AccessPolicy withoutPersonal() {
+        return personal.isEmpty() ? this : new AccessPolicy(limits, custom, Map.of());
     }
 
     /**
@@ -97,6 +139,10 @@ public final class AccessPolicy {
             }
             return best;
         }
+        AccessLevel mine = personal.get(feature);
+        if (mine != null) {
+            return mine;
+        }
         if (custom != null) {
             return feature == Feature.MY_PREFERENCES ? AccessLevel.FULL : custom.levelFor(feature);
         }
@@ -131,7 +177,7 @@ public final class AccessPolicy {
                 return true;
             }
             if (StaffEssentials.sharedListNeeds(path, httpMethod).stream()
-                    .anyMatch(f -> custom.levelFor(f).atLeast(AccessLevel.VIEW))) {
+                    .anyMatch(f -> levelFor(role, school, f).atLeast(AccessLevel.VIEW))) {
                 return true;
             }
         }

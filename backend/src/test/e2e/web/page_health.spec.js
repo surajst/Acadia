@@ -67,6 +67,15 @@ test.describe('Admin Page Health', () => {
     await expect(page.locator('[data-invite-form]')).toBeVisible();
   });
 
+  test('People (exceptions)', async ({ page }) => {
+    await assertPageHealth(page, '/web/admin/roles/people');
+    await expect(page.locator('[data-people-list]')).toBeVisible();
+    await page.locator('[data-person="teacher@greenwood.com"] a').click();
+    await page.waitForLoadState('networkidle');
+    await assertPageHealth(page, new URL(page.url()).pathname);
+    await expect(page.locator('[data-person-form]')).toBeVisible();
+  });
+
   test('My preferences', async ({ page }) => {
     await assertPageHealth(page, '/web/settings/preferences');
     await expect(page.locator('#home')).toBeVisible();
