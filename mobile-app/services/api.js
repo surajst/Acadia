@@ -752,6 +752,25 @@ export const getParentPickupToday = async (studentId) => {
   return response.data;
 };
 
+/** A nursery child's learning journey: observations shared with the parents, and published term reports. */
+export const getParentJourney = async (studentId) => {
+  const token = await AsyncStorage.getItem('userToken');
+  const response = await axios.get(`${BASE_HOST}/api/mobile/parent/journey`, {
+    params: studentId ? { studentId } : {},
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.data;
+};
+
+/** One published term report, area by area. */
+export const getParentProgressReport = async (id) => {
+  const token = await AsyncStorage.getItem('userToken');
+  const response = await axios.get(`${BASE_HOST}/api/mobile/parent/progress-report/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.data;
+};
+
 // ─── Language: translate + text-to-speech / speech-to-text ─────────────────
 
 export const getSupportedLanguages = async () => {

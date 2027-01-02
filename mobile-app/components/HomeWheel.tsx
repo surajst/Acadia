@@ -30,8 +30,8 @@ export default function HomeWheel({ onHubPress }: { onHubPress?: () => void }) {
   // no button.
   const options = useMemo(() => {
     const all = wheelOptionsFor(role);
-    // The daily report is for nursery children only.
-    if (role === 'PARENT') return all.filter((o) => o.key !== 'daily' || nursery);
+    // The daily report and learning journey are for nursery children only.
+    if (role === 'PARENT') return all.filter((o) => (o.key !== 'daily' && o.key !== 'journey') || nursery);
     if (role !== 'TEACHER') return all;
     return all.filter((o) => !TEACHER_WHEEL_FEATURE[o.key] || access.can(TEACHER_WHEEL_FEATURE[o.key]));
   }, [role, access, nursery]);

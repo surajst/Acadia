@@ -45,6 +45,7 @@ const DESTINATIONS: Record<string, Record<string, string>> = {
   DAILY_REPORT: { PARENT: '/daily-report' },
   // Arrived, gone home, or a correction: Home shows where the child is now.
   PICKUP:       { PARENT: '/' },
+  PROGRESS_REPORT: { PARENT: '/journey' },
 };
 
 const ICONS: Record<string, any> = {
@@ -55,6 +56,7 @@ const ICONS: Record<string, any> = {
   MESSAGE:      { ios: 'message', android: 'chat', web: 'chat' },
   DAILY_REPORT: { ios: 'sun.max', android: 'wb_sunny', web: 'wb_sunny' },
   PICKUP:       { ios: 'house', android: 'home', web: 'home' },
+  PROGRESS_REPORT: { ios: 'star', android: 'star', web: 'star' },
 };
 
 const FALLBACK_ICON = { ios: 'bell', android: 'notifications', web: 'notifications' };

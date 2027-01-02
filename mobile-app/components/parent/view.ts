@@ -77,6 +77,7 @@ export function timeAgo(iso: string | null | undefined, now: number): string {
 /** How the parent's destinations (constants/wheel.ts) are drawn as tiles. */
 export const TILE_LOOK: Record<string, { glyph: GlyphName; tone: Tone }> = {
   daily: { glyph: 'clipboard', tone: 'coral' },
+  journey: { glyph: 'star', tone: 'violet' },
   attendance: { glyph: 'calendar', tone: 'teal' },
   fees: { glyph: 'card', tone: 'amber' },
   bus: { glyph: 'bus', tone: 'blue' },

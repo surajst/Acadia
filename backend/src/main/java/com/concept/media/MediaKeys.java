@@ -40,6 +40,16 @@ public final class MediaKeys {
         return "tenant/" + tenantId + "/volunteer/" + taskId + "-display.jpg";
     }
 
+    /** A nursery observation's photo, small. */
+    public static String observationThumb(UUID tenantId, UUID observationId) {
+        return "tenant/" + tenantId + "/observations/" + observationId + "-thumb.jpg";
+    }
+
+    /** A nursery observation's photo, full size. */
+    public static String observationDisplay(UUID tenantId, UUID observationId) {
+        return "tenant/" + tenantId + "/observations/" + observationId + "-display.jpg";
+    }
+
     private static String album(UUID tenantId, UUID albumId) {
         return "tenant/" + tenantId + "/albums/" + albumId + "/";
     }

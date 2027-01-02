@@ -79,7 +79,7 @@ export default function SchoolParentHome({ data, parentFirstName, refreshing, on
   const todayIso = new Date(now).toLocaleDateString('en-CA');
   const dayIsHere = nursery && daily?.report?.date === todayIso;
   const tiles = wheelOptionsFor('PARENT').filter((o) => !tabRoutes.has(o.route))
-    .filter((o) => o.key !== 'daily' || nursery)
+    .filter((o) => (o.key !== 'daily' && o.key !== 'journey') || nursery)
     .map((o) => ({ key: o.key, label: o.label, ...(TILE_LOOK[o.key] ?? { glyph: 'star', tone: 'violet' } as const), onPress: go(o.route) }));
 
   const reload = () => {

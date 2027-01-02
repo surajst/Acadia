@@ -38,6 +38,7 @@ public class NotificationPublisher {
     public static final String TYPE_VIDEO = "VIDEO";
     public static final String TYPE_DAILY_REPORT = "DAILY_REPORT";
     public static final String TYPE_PICKUP = "PICKUP";
+    public static final String TYPE_PROGRESS_REPORT = "PROGRESS_REPORT";
 
     private final NotificationRepository notificationRepository;
 
@@ -114,6 +115,18 @@ public class NotificationPublisher {
         for (Parent p : student.getParents()) {
             if (p.getUserId() == null) continue;
             raise(tenantId, academicYearId, p.getUserId(), "PARENT", TYPE_PICKUP, student.getId(), title, body);
+        }
+    }
+
+    /** A nursery child's termly progress report, to their guardians, when the teacher publishes it. */
+    public void progressReportPublished(Student student, UUID tenantId, UUID academicYearId, UUID reportId,
+                                        String title) {
+        if (student == null || student.getParents() == null) return;
+        String name = student.getFirstName() == null ? "Your child" : student.getFirstName();
+        for (Parent p : student.getParents()) {
+            if (p.getUserId() == null) continue;
+            raise(tenantId, academicYearId, p.getUserId(), "PARENT", TYPE_PROGRESS_REPORT, reportId,
+                    name + "'s " + title + " report", "How " + name + " is growing, area by area · tap to read");
         }
     }
 
