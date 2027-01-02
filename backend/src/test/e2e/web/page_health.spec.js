@@ -57,6 +57,16 @@ test.describe('Admin Page Health', () => {
     await expect(page.locator('[data-roles-form]')).toBeVisible();
   });
 
+  test('A custom role', async ({ page }) => {
+    await page.goto('/web/admin/roles');
+    await page.fill('[data-new-role-name]', `Health check ${Date.now()}`);
+    await page.click('[data-new-role-form] button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+    await assertPageHealth(page, new URL(page.url()).pathname);
+    await expect(page.locator('[data-custom-pages-form]')).toBeVisible();
+    await expect(page.locator('[data-invite-form]')).toBeVisible();
+  });
+
   test('My preferences', async ({ page }) => {
     await assertPageHealth(page, '/web/settings/preferences');
     await expect(page.locator('#home')).toBeVisible();

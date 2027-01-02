@@ -2,7 +2,14 @@ package com.concept.access.app;
 
 import com.concept.access.data.RoleFeatureAccess;
 import com.concept.access.data.RoleFeatureAccessRepository;
+import com.concept.access.data.SchoolRole;
+import com.concept.access.data.SchoolRoleAccess;
+import com.concept.access.data.SchoolRoleAccessRepository;
+import com.concept.access.data.SchoolRoleRepository;
+import com.concept.access.data.UserSchoolRoleRepository;
 import com.concept.access.domain.AccessLevel;
+import com.concept.access.domain.CustomRole;
+import com.concept.access.domain.RoleReach;
 import com.concept.access.domain.AccessPolicy;
 import com.concept.access.domain.Feature;
 import com.concept.access.domain.MenuGroup;
@@ -51,21 +58,71 @@ public class AccessPolicyService {
     }
 
     private final RoleFeatureAccessRepository rows;
+    private final SchoolRoleRepository schoolRoles;
+    private final SchoolRoleAccessRepository schoolRoleAccess;
+    private final UserSchoolRoleRepository memberships;
     private final TenantRepository tenants;
     private final AuditLogService audit;
     private final Clock clock;
 
     @Autowired
-    public AccessPolicyService(RoleFeatureAccessRepository rows, TenantRepository tenants, AuditLogService audit) {
-        this(rows, tenants, audit, Clock.systemUTC());
+    public AccessPolicyService(RoleFeatureAccessRepository rows, SchoolRoleRepository schoolRoles,
+                               SchoolRoleAccessRepository schoolRoleAccess, UserSchoolRoleRepository memberships,
+                               TenantRepository tenants, AuditLogService audit) {
+        this(rows, schoolRoles, schoolRoleAccess, memberships, tenants, audit, Clock.systemUTC());
     }
 
-    AccessPolicyService(RoleFeatureAccessRepository rows, TenantRepository tenants, AuditLogService audit,
-                        Clock clock) {
+    AccessPolicyService(RoleFeatureAccessRepository rows, SchoolRoleRepository schoolRoles,
+                        SchoolRoleAccessRepository schoolRoleAccess, UserSchoolRoleRepository memberships,
+                        TenantRepository tenants, AuditLogService audit, Clock clock) {
         this.rows = rows;
+        this.schoolRoles = schoolRoles;
+        this.schoolRoleAccess = schoolRoleAccess;
+        this.memberships = memberships;
         this.tenants = tenants;
         this.audit = audit;
         this.clock = clock;
+    }
+
+    /**
+     * The policy this person works under: their custom role's, if they are in
+     * one whose reach matches their account, otherwise their school's policy
+     * for their account's role.
+     */
+    @Transactional(readOnly = true)
+    public AccessPolicy policyFor(User user) {
+        if (user == null) {
+            return AccessPolicy.DEFAULT;
+        }
+        return customRoleOf(user).map(AccessPolicy::forCustomRole)
+                .orElseGet(() -> policyFor(user.getTenantId()));
+    }
+
+    /**
+     * The custom role this person is in. A membership whose role was built on a
+     * different kind of account is ignored: the account's own role then
+     * applies, which is what the rest of the server enforces anyway.
+     */
+    @Transactional(readOnly = true)
+    public Optional<CustomRole> customRoleOf(User user) {
+        if (user == null || user.getId() == null || user.getTenantId() == null || user.getRole() == null) {
+            return Optional.empty();
+        }
+        return memberships.findByUserIdAndTenantId(user.getId(), user.getTenantId())
+                .flatMap(m -> schoolRoles.findByIdAndTenantId(m.getRoleId(), user.getTenantId()))
+                .map(this::toDomain)
+                .filter(role -> role.reach().base().name().equals(user.getRole().name()));
+    }
+
+    /** A stored role with its pages, as the domain sees it. Unknown pages or levels are dropped. */
+    CustomRole toDomain(SchoolRole stored) {
+        Map<Feature, AccessLevel> grants = new EnumMap<>(Feature.class);
+        for (SchoolRoleAccess row : schoolRoleAccess.findByRoleId(stored.getId())) {
+            Feature.fromKey(row.getFeatureKey()).ifPresent(feature ->
+                    AccessLevel.fromName(row.getAccessLevel()).ifPresent(level -> grants.put(feature, level)));
+        }
+        RoleReach reach = RoleReach.fromName(stored.getReach()).orElse(RoleReach.OWN_CLASSES);
+        return new CustomRole(stored.getId(), stored.getName(), reach, grants);
     }
 
     @Transactional(readOnly = true)
@@ -105,11 +162,10 @@ public class AccessPolicyService {
         if (role.isEmpty()) {
             return true;
         }
-        return policyFor(user.getTenantId())
+        return policyFor(user)
                 .permits(role.get(), capabilitiesOf(user.getTenantId()), path, httpMethod);
     }
 
-    /** The grid for the Roles &amp; permissions page: one row per page, one column per editable role. */
     /**
      * Every menu item's level for this staff member, by item key, for the app:
      * it hides what is off, so a teacher is not shown a screen the server will
@@ -123,7 +179,7 @@ public class AccessPolicyService {
         if (role.isEmpty()) {
             return Map.of();
         }
-        AccessPolicy policy = policyFor(user.getTenantId());
+        AccessPolicy policy = policyFor(user);
         SchoolCapabilities school = capabilitiesOf(user.getTenantId());
         Map<String, String> levels = new LinkedHashMap<>();
         for (Feature feature : Feature.values()) {

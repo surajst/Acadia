@@ -21,10 +21,29 @@ public class NavigationAdvice {
 
     private final NavigationService navigation;
     private final CurrentUserService currentUsers;
+    private final com.concept.access.app.AccessPolicyService policies;
 
-    public NavigationAdvice(NavigationService navigation, CurrentUserService currentUsers) {
+    public NavigationAdvice(NavigationService navigation, CurrentUserService currentUsers,
+                            com.concept.access.app.AccessPolicyService policies) {
         this.navigation = navigation;
         this.currentUsers = currentUsers;
+        this.policies = policies;
+    }
+
+    /**
+     * The name of the custom role the signed-in person is in, for the sidebar's
+     * footer: an accountant should read "Accountant" there, not "ADMIN", which
+     * is only the kind of account the role is built on. Null when not in one.
+     */
+    @ModelAttribute("customRoleName")
+    public String customRoleName(Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+        return currentUsers.getCurrentUser(authentication)
+                .flatMap(policies::customRoleOf)
+                .map(com.concept.access.domain.CustomRole::name)
+                .orElse(null);
     }
 
     @ModelAttribute("menu")
