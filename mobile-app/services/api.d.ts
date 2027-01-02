@@ -144,6 +144,8 @@ export function logout(): Promise<void>;
 
 export function getStudentDashboard(): Promise<ApiObject>;
 export function getParentDashboard(studentId?: string): Promise<ApiObject>;
+export type AccessLevel = 'NONE' | 'VIEW' | 'FULL';
+export function getMyAccess(): Promise<{ features: Record<string, AccessLevel> }>;
 export function getUserProfile(): Promise<UserProfile>;
 export function profilePhotoUrl(userId?: string | null, updatedAt?: string | null): string | null;
 /** The photo as a data URI, fetched with the caller's token. Null when there is none. */

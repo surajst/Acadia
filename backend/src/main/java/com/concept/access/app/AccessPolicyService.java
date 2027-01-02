@@ -110,6 +110,28 @@ public class AccessPolicyService {
     }
 
     /** The grid for the Roles &amp; permissions page: one row per page, one column per editable role. */
+    /**
+     * Every menu item's level for this staff member, by item key, for the app:
+     * it hides what is off, so a teacher is not shown a screen the server will
+     * refuse. Empty for anyone who is not staff.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, String> levelsFor(User user) {
+        Optional<StaffRole> role = user == null || user.getRole() == null
+                ? Optional.empty()
+                : StaffRole.from(user.getRole().name());
+        if (role.isEmpty()) {
+            return Map.of();
+        }
+        AccessPolicy policy = policyFor(user.getTenantId());
+        SchoolCapabilities school = capabilitiesOf(user.getTenantId());
+        Map<String, String> levels = new LinkedHashMap<>();
+        for (Feature feature : Feature.values()) {
+            levels.put(feature.name(), policy.levelFor(role.get(), school, feature).name());
+        }
+        return levels;
+    }
+
     /** The grid for one role: only the pages that role has, so the admin is not shown rows with nothing to choose. */
     @Transactional(readOnly = true)
     public List<Section> grid(UUID tenantId, StaffRole role) {
