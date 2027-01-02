@@ -27,16 +27,32 @@ public final class HomeScreen {
     }
 
     public static Feature resolve(StaffRole role, SchoolCapabilities school, Optional<Feature> chosen) {
-        return chosen.filter(feature -> isAllowed(role, school, feature))
-                .orElse(roleDefault(role));
+        return resolve(role, school, chosen, AccessPolicy.DEFAULT);
+    }
+
+    /**
+     * With the school's choices applied. If an admin has turned off even the
+     * role's usual start page, the first page the role can still open is used;
+     * My preferences is always open, so there is always one.
+     */
+    public static Feature resolve(StaffRole role, SchoolCapabilities school, Optional<Feature> chosen,
+                                  AccessPolicy policy) {
+        return chosen.filter(feature -> isAllowed(role, school, feature, policy))
+                .or(() -> Optional.of(roleDefault(role)).filter(f -> policy.canSee(role, school, f)))
+                .or(() -> options(role, school, policy).stream().findFirst())
+                .orElse(Feature.MY_PREFERENCES);
     }
 
     /** The pages this person may pick from, in menu order. */
     public static List<Feature> options(StaffRole role, SchoolCapabilities school) {
+        return options(role, school, AccessPolicy.DEFAULT);
+    }
+
+    public static List<Feature> options(StaffRole role, SchoolCapabilities school, AccessPolicy policy) {
         List<Feature> options = new ArrayList<>();
         for (MenuGroup group : MenuGroup.values()) {
             for (Feature feature : Feature.values()) {
-                if (feature.group() == group && isAllowed(role, school, feature)) {
+                if (feature.group() == group && isAllowed(role, school, feature, policy)) {
                     options.add(feature);
                 }
             }
@@ -45,6 +61,10 @@ public final class HomeScreen {
     }
 
     public static boolean isAllowed(StaffRole role, SchoolCapabilities school, Feature feature) {
-        return feature.canBeHome() && feature.visibleTo(role, school);
+        return isAllowed(role, school, feature, AccessPolicy.DEFAULT);
+    }
+
+    public static boolean isAllowed(StaffRole role, SchoolCapabilities school, Feature feature, AccessPolicy policy) {
+        return feature.canBeHome() && policy.canSee(role, school, feature);
     }
 }

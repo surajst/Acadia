@@ -49,18 +49,24 @@ public record Menu(List<Section> sections, String homePath) {
      * no items: an empty heading reads as a section you are missing.
      */
     public static Menu build(StaffRole role, SchoolCapabilities school, String currentPath, Feature home) {
-        Optional<Feature> active = activeFeature(role, school, currentPath);
+        return build(role, school, currentPath, home, AccessPolicy.DEFAULT);
+    }
+
+    /** As above, with the school's choices about what each role may use applied. */
+    public static Menu build(StaffRole role, SchoolCapabilities school, String currentPath, Feature home,
+                             AccessPolicy policy) {
+        Optional<Feature> active = activeFeature(role, school, currentPath, policy);
 
         List<Section> sections = new ArrayList<>();
         for (MenuGroup group : MenuGroup.values()) {
             List<Item> items = new ArrayList<>();
             for (Feature feature : Feature.values()) {
-                if (feature.group() != group || feature.parent().isPresent() || !feature.visibleTo(role, school)) {
+                if (feature.group() != group || feature.parent().isPresent() || !policy.canSee(role, school, feature)) {
                     continue;
                 }
                 List<Item> children = new ArrayList<>();
                 for (Feature child : Feature.values()) {
-                    if (child.parent().orElse(null) == feature && child.visibleTo(role, school)) {
+                    if (child.parent().orElse(null) == feature && policy.canSee(role, school, child)) {
                         children.add(item(child, role, active, List.of()));
                     }
                 }
@@ -83,14 +89,15 @@ public record Menu(List<Section> sections, String homePath) {
                 feature.countKey().orElse(null), isActive, childActive, List.copyOf(children));
     }
 
-    private static Optional<Feature> activeFeature(StaffRole role, SchoolCapabilities school, String currentPath) {
+    private static Optional<Feature> activeFeature(StaffRole role, SchoolCapabilities school, String currentPath,
+                                                   AccessPolicy policy) {
         if (currentPath == null || currentPath.isBlank()) {
             return Optional.empty();
         }
         Feature best = null;
         int bestLength = -1;
         for (Feature feature : Feature.values()) {
-            if (!feature.visibleTo(role, school) || feature.path().isEmpty()) {
+            if (!policy.canSee(role, school, feature) || feature.path().isEmpty()) {
                 continue;
             }
             String path = feature.path().get();

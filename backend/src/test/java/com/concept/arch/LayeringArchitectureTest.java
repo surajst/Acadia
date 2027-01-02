@@ -257,6 +257,10 @@ class LayeringArchitectureTest {
             // cannot extend BaseTenantEntity. Its repository only offers
             // findByUserIdAndTenantId, and NavigationService uses nothing else.
             "UserHomeScreen",
+            // A school's limits on what each role may use (V38): tenant_id, no
+            // academic year, for the same reason. Read only by findByTenantId;
+            // deleted only by deleteByTenantIdAndRole.
+            "RoleFeatureAccess",
 
             // Scoped through the student they hang off. Their repositories
             // expose findByIdAndStudentTenantId / findByStatusAndStudentTenantId
