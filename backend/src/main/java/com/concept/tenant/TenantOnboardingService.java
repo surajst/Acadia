@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.Year;
 import java.util.UUID;
 
 @Service
@@ -121,7 +120,11 @@ public class TenantOnboardingService {
         tenant.setOnboardingCompleted(false);
         tenantRepository.save(tenant);
 
-        int currentYear = Year.now().getValue();
+        // Indian schools run June to May. A school created in January is in the
+        // year that began last June, not one that starts in five months: the old
+        // calendar-year rule gave a January signup a year that had not begun, so
+        // nothing was ever due and fee defaulters stayed empty.
+        int currentYear = academicYearStarting(LocalDate.now());
         AcademicYear academicYear = new AcademicYear();
         academicYear.setId(UUID.randomUUID());
         academicYear.setTenantId(tenant.getId());
@@ -156,5 +159,10 @@ public class TenantOnboardingService {
                 "Created school \"" + schoolName + "\" (" + subdomain + ") with first admin " + adminEmail);
 
         return new NewSchool(tenant, academicYear, admin);
+    }
+
+    /** The calendar year in which the academic year containing {@code today} began (years start on 1 June). */
+    static int academicYearStarting(LocalDate today) {
+        return today.getMonthValue() >= 6 ? today.getYear() : today.getYear() - 1;
     }
 }
