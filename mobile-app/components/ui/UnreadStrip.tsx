@@ -43,6 +43,8 @@ const DESTINATIONS: Record<string, Record<string, string>> = {
   ATTENDANCE:   { STUDENT: '/student-attendance', PARENT: '/attendance', TEACHER: '/teacher' },
   MESSAGE:      { PARENT: '/messages', TEACHER: '/messages' },
   DAILY_REPORT: { PARENT: '/daily-report' },
+  // Arrived, gone home, or a correction: Home shows where the child is now.
+  PICKUP:       { PARENT: '/' },
 };
 
 const ICONS: Record<string, any> = {
@@ -52,6 +54,7 @@ const ICONS: Record<string, any> = {
   ATTENDANCE:   { ios: 'calendar', android: 'event', web: 'event' },
   MESSAGE:      { ios: 'message', android: 'chat', web: 'chat' },
   DAILY_REPORT: { ios: 'sun.max', android: 'wb_sunny', web: 'wb_sunny' },
+  PICKUP:       { ios: 'house', android: 'home', web: 'home' },
 };
 
 const FALLBACK_ICON = { ios: 'bell', android: 'notifications', web: 'notifications' };

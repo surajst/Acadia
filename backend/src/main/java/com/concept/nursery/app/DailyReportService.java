@@ -1,7 +1,5 @@
 package com.concept.nursery.app;
 
-import com.concept.assignment.data.SubjectAssignment;
-import com.concept.assignment.data.SubjectAssignmentRepository;
 import com.concept.common.AuditLogService;
 import com.concept.notification.app.NotificationPublisher;
 import com.concept.nursery.data.ClassDay;
@@ -9,22 +7,17 @@ import com.concept.nursery.data.ClassDayRepository;
 import com.concept.nursery.data.DailyReport;
 import com.concept.nursery.data.DailyReportRepository;
 import com.concept.nursery.domain.DailyEntry;
-import com.concept.nursery.domain.EarlyYears;
 import com.concept.nursery.domain.Eaten;
 import com.concept.nursery.domain.Meal;
 import com.concept.nursery.domain.Mood;
 import com.concept.nursery.domain.ReportDates;
 import com.concept.nursery.domain.SendRequest;
 import com.concept.shared.data.ClassSection;
-import com.concept.shared.data.ClassSectionRepository;
 import com.concept.shared.data.Parent;
 import com.concept.shared.data.Student;
 import com.concept.shared.data.StudentRepository;
-import com.concept.tenant.Tenant;
-import com.concept.tenant.TenantRepository;
 import com.concept.user.CurrentUserService;
 import com.concept.user.User;
-import com.concept.user.UserRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -91,9 +84,7 @@ public class DailyReportService {
     private final DailyReportRepository reports;
     private final ClassDayRepository classDays;
     private final StudentRepository students;
-    private final ClassSectionRepository sections;
-    private final SubjectAssignmentRepository assignments;
-    private final TenantRepository tenants;
+    private final NurseryClasses nurseryClasses;
     private final CurrentUserService currentUsers;
     private final NotificationPublisher notifications;
     private final AuditLogService audit;
@@ -101,23 +92,19 @@ public class DailyReportService {
 
     @Autowired
     public DailyReportService(DailyReportRepository reports, ClassDayRepository classDays, StudentRepository students,
-                              ClassSectionRepository sections, SubjectAssignmentRepository assignments,
-                              TenantRepository tenants, CurrentUserService currentUsers,
+                              NurseryClasses nurseryClasses, CurrentUserService currentUsers,
                               NotificationPublisher notifications, AuditLogService audit) {
-        this(reports, classDays, students, sections, assignments, tenants, currentUsers, notifications, audit,
+        this(reports, classDays, students, nurseryClasses, currentUsers, notifications, audit,
                 Clock.systemDefaultZone());
     }
 
     DailyReportService(DailyReportRepository reports, ClassDayRepository classDays, StudentRepository students,
-                       ClassSectionRepository sections, SubjectAssignmentRepository assignments,
-                       TenantRepository tenants, CurrentUserService currentUsers,
+                       NurseryClasses nurseryClasses, CurrentUserService currentUsers,
                        NotificationPublisher notifications, AuditLogService audit, Clock clock) {
         this.reports = reports;
         this.classDays = classDays;
         this.students = students;
-        this.sections = sections;
-        this.assignments = assignments;
-        this.tenants = tenants;
+        this.nurseryClasses = nurseryClasses;
         this.currentUsers = currentUsers;
         this.notifications = notifications;
         this.audit = audit;
@@ -245,24 +232,7 @@ public class DailyReportService {
     /** The early-years classes this person may write reports for. */
     @Transactional(readOnly = true)
     public List<ClassSection> classesFor(User caller) {
-        UUID tenantId = caller.getTenantId();
-        String type = schoolType(tenantId);
-        if (!EarlyYears.schoolHasEarlyYears(type)) {
-            return List.of();
-        }
-        List<ClassSection> all = sections.findByTenantId(tenantId).stream()
-                .filter(c -> EarlyYears.covers(type, c.getGradeName()))
-                .toList();
-        if (caller.getRole() == UserRole.ADMIN || caller.getRole() == UserRole.PRINCIPAL) {
-            return sorted(all);
-        }
-        Set<UUID> assigned = assignments.findByTeacher(caller).stream()
-                .map(SubjectAssignment::getClassSection)
-                .filter(Objects::nonNull)
-                .map(ClassSection::getId)
-                .collect(Collectors.toSet());
-        return sorted(all.stream().filter(c -> assigned.contains(c.getId()) || caller.getId().equals(c.getTeacherId()))
-                .toList());
+        return nurseryClasses.classesFor(caller);
     }
 
     // ─── Parent ───────────────────────────────────────────────────────────
@@ -335,30 +305,20 @@ public class DailyReportService {
         return m;
     }
 
-    private boolean isEarlyYears(Student s) {
-        return s.getClassSection() != null
-                && EarlyYears.covers(schoolType(s.getTenantId()), s.getClassSection().getGradeName());
+
+
+
+
+    static String label(ClassSection c) {
+        return NurseryClasses.label(c);
     }
 
-    private String schoolType(UUID tenantId) {
-        return tenantId == null ? null
-                : tenants.findById(tenantId).map(Tenant::getSchoolType).map(Enum::name).orElse(null);
+    private boolean isEarlyYears(Student s) {
+        return nurseryClasses.isEarlyYears(s);
     }
 
     private List<Student> roster(ClassSection section) {
-        List<Student> list = new ArrayList<>(students.findByClassSectionId(section.getId()));
-        list.sort(Comparator.comparing((Student s) -> String.valueOf(s.getFirstName()).toLowerCase())
-                .thenComparing(s -> String.valueOf(s.getLastName()).toLowerCase()));
-        return list;
-    }
-
-    private static List<ClassSection> sorted(List<ClassSection> list) {
-        return list.stream().sorted(Comparator.comparing(DailyReportService::label)).toList();
-    }
-
-    static String label(ClassSection c) {
-        String section = c.getSectionName();
-        return c.getGradeName() + (section == null || section.isBlank() ? "" : " " + section);
+        return nurseryClasses.roster(section);
     }
 
     private static String name(Student s) {

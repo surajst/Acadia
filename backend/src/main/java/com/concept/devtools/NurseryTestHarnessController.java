@@ -1,6 +1,7 @@
 package com.concept.devtools;
 
 import com.concept.assignment.app.SubjectAssignmentService;
+import com.concept.roster.app.PickupContactService;
 import com.concept.roster.app.StudentAdminService;
 import com.concept.shared.data.ClassSection;
 import com.concept.shared.data.ClassSectionRepository;
@@ -33,7 +34,8 @@ import java.util.UUID;
  * same children with nothing recorded.
  *
  * <p>Logins (password: the demo admin password): admin@sprouts.test,
- * teacher@sprouts.test, parent@sprouts.test (Aarav's mother).
+ * teacher@sprouts.test, parent@sprouts.test (Aarav's mother). Aarav's pick-up
+ * list also has his grandfather, Ramesh Mehta.
  */
 @RestController
 public class NurseryTestHarnessController {
@@ -56,11 +58,13 @@ public class NurseryTestHarnessController {
     private final SubjectAssignmentService assignments;
     private final ClassSectionRepository sections;
     private final StudentRepository studentRepository;
+    private final PickupContactService pickupContacts;
 
     public NurseryTestHarnessController(TenantRepository tenants, TenantPurgeService purge,
                                         TenantOnboardingService onboarding, StaffService staff,
                                         StudentAdminService students, SubjectAssignmentService assignments,
-                                        ClassSectionRepository sections, StudentRepository studentRepository) {
+                                        ClassSectionRepository sections, StudentRepository studentRepository,
+                                        PickupContactService pickupContacts) {
         this.tenants = tenants;
         this.purge = purge;
         this.onboarding = onboarding;
@@ -69,6 +73,7 @@ public class NurseryTestHarnessController {
         this.assignments = assignments;
         this.sections = sections;
         this.studentRepository = studentRepository;
+        this.pickupContacts = pickupContacts;
     }
 
     @PostMapping("/test/nursery")
@@ -113,6 +118,7 @@ public class NurseryTestHarnessController {
         UUID aarav = studentRepository.findByClassSectionId(nursery.getId()).stream()
                 .filter(s -> "Aarav".equals(s.getFirstName())).map(Student::getId).findFirst().orElseThrow();
         students.addParent("Priya", "Mehta", null, aarav, "parent@sprouts.test", password, tenantId, yearId, admin);
+        pickupContacts.add(aarav, "Ramesh Mehta", "Grandfather", null, tenantId, admin);
         out.put("aaravId", aarav);
         out.put("status", "built");
         out.put("subdomain", SUBDOMAIN);

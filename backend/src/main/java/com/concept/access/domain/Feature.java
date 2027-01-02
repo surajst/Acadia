@@ -36,6 +36,8 @@ public enum Feature {
             EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null, "/api/teacher/attendance"),
     DAILY_REPORT(MenuGroup.STUDENTS, null, "/web/teacher/daily-report", "Daily report", null,
             EnumSet.of(ADMIN, TEACHER), SchoolCapabilities.Need.EARLY_YEARS, null),
+    PICKUP(MenuGroup.STUDENTS, null, "/web/teacher/pickup", "Drop-off & pick-up", null,
+            EnumSet.of(ADMIN, TEACHER), SchoolCapabilities.Need.EARLY_YEARS, null),
     IMPORT_EXPORT(MenuGroup.STUDENTS, null, "/web/management/upload", "Import & export", null,
             EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null, "/web/admin/export"),
 

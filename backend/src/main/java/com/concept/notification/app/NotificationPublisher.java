@@ -37,6 +37,7 @@ public class NotificationPublisher {
     public static final String TYPE_ATTENDANCE = "ATTENDANCE";
     public static final String TYPE_VIDEO = "VIDEO";
     public static final String TYPE_DAILY_REPORT = "DAILY_REPORT";
+    public static final String TYPE_PICKUP = "PICKUP";
 
     private final NotificationRepository notificationRepository;
 
@@ -100,6 +101,19 @@ public class NotificationPublisher {
                         name + "'s day at school",
                         "Meals, nap and what the class did · tap to read");
             }
+        }
+    }
+
+    /**
+     * A nursery child arrived at school, went home, or a mistaken mark was
+     * undone: to every guardian, straight away. The words are the service's,
+     * because who collected the child is the whole message.
+     */
+    public void pickupUpdate(Student student, UUID tenantId, UUID academicYearId, String title, String body) {
+        if (student == null || student.getParents() == null) return;
+        for (Parent p : student.getParents()) {
+            if (p.getUserId() == null) continue;
+            raise(tenantId, academicYearId, p.getUserId(), "PARENT", TYPE_PICKUP, student.getId(), title, body);
         }
     }
 

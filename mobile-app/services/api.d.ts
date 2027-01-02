@@ -233,6 +233,11 @@ export type DailyReport = {
 };
 export type DailyReportView = { available: boolean; childName: string | null; report: DailyReport | null; days: string[] };
 export function getParentDailyReport(studentId?: string, date?: string): Promise<DailyReportView>;
+export type PickupToday = {
+  available: boolean; childName: string | null; status: 'NOT_ARRIVED' | 'IN_SCHOOL' | 'COLLECTED' | null;
+  arrivedAt: string | null; collectedAt: string | null; collectedBy: string | null; offList: boolean;
+};
+export function getParentPickupToday(studentId?: string): Promise<PickupToday>;
 
 export function getSupportedLanguages(): Promise<ApiObject[]>;
 export function setPreferredLanguage(language: string): Promise<ApiObject>;
