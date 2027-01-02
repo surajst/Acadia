@@ -74,6 +74,8 @@ public class TestHarnessController {
     @Autowired private com.concept.access.data.RoleFeatureAccessRepository roleFeatureAccessRepository;
     @Autowired private com.concept.access.data.UserSchoolRoleRepository userSchoolRoleRepository;
     @Autowired private com.concept.access.data.UserFeatureAccessRepository userFeatureAccessRepository;
+    @Autowired private com.concept.nursery.data.DailyReportRepository nurseryDailyReportRepository;
+    @Autowired private com.concept.nursery.data.ClassDayRepository nurseryClassDayRepository;
     @Autowired private com.concept.access.data.SchoolRoleAccessRepository schoolRoleAccessRepository;
     @Autowired private com.concept.access.data.SchoolRoleRepository schoolRoleRepository;
     @Autowired private com.concept.access.data.UserHomeScreenRepository userHomeScreenRepository;
@@ -258,6 +260,8 @@ public class TestHarnessController {
             // off for teachers and then failed must not leave it off for the next.
             roleFeatureAccessRepository.deleteAllInBatch();
             userFeatureAccessRepository.deleteAllInBatch();
+            nurseryDailyReportRepository.deleteAllInBatch();
+            nurseryClassDayRepository.deleteAllInBatch();
             // Custom roles, members first (they point at the role).
             userSchoolRoleRepository.deleteAllInBatch();
             schoolRoleAccessRepository.deleteAllInBatch();

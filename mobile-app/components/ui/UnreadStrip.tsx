@@ -42,6 +42,7 @@ const DESTINATIONS: Record<string, Record<string, string>> = {
   // which is answered from their class list.
   ATTENDANCE:   { STUDENT: '/student-attendance', PARENT: '/attendance', TEACHER: '/teacher' },
   MESSAGE:      { PARENT: '/messages', TEACHER: '/messages' },
+  DAILY_REPORT: { PARENT: '/daily-report' },
 };
 
 const ICONS: Record<string, any> = {
@@ -50,6 +51,7 @@ const ICONS: Record<string, any> = {
   ANNOUNCEMENT: { ios: 'megaphone', android: 'campaign', web: 'campaign' },
   ATTENDANCE:   { ios: 'calendar', android: 'event', web: 'event' },
   MESSAGE:      { ios: 'message', android: 'chat', web: 'chat' },
+  DAILY_REPORT: { ios: 'sun.max', android: 'wb_sunny', web: 'wb_sunny' },
 };
 
 const FALLBACK_ICON = { ios: 'bell', android: 'notifications', web: 'notifications' };

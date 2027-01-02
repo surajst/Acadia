@@ -186,7 +186,8 @@ public class AccessPolicyService {
                 .orElse(null);
         return type == null
                 ? SchoolCapabilities.FULL
-                : new SchoolCapabilities(type.hasSyllabus(), type.hasExamScores());
+                : new SchoolCapabilities(type.hasSyllabus(), type.hasExamScores(),
+                        type == SchoolType.PRESCHOOL || type == SchoolType.K10);
     }
 
     /** Whether this staff member's request may go ahead. Non-staff are not this policy's business. */

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" style="height:100vh; height:100dvh; overflow:hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily report &middot; ACADIA</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="icon" type="image/png" href="/images/acadia-logo.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <style>
+        .dr-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+        .dr-field { display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--text-2); }
+        .dr-input { border:1px solid var(--line); border-radius:var(--r-sm); padding:7px 10px; font-size:14px;
+                    background:var(--surface); font-weight:400; color:var(--text-1); }
+        .dr-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:12px; }
+        .dr-card { display:grid; gap:10px; }
+        .dr-card h3 { font-size:15px; font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+        .dr-row { display:grid; grid-template-columns:96px 1fr; gap:8px; align-items:center; font-size:12px; }
+        .dr-row > span { color:var(--text-3); font-weight:600; }
+        .pills { display:flex; flex-wrap:wrap; gap:4px; }
+        .pill input { position:absolute; opacity:0; pointer-events:none; }
+        .pill span { display:inline-block; padding:4px 10px; border-radius:999px; border:1px solid var(--line);
+                     font-size:12px; font-weight:600; color:var(--text-2); background:var(--surface); cursor:pointer; user-select:none; }
+        .pill input:checked + span { background:var(--brand-50); border-color:var(--brand); color:var(--brand); }
+        .pill input:focus-visible + span { outline:2px solid var(--brand); outline-offset:1px; }
+        .badge-sent { font-size:11px; font-weight:700; color:#047857; background:#ecfdf5; border-radius:999px; padding:2px 8px; }
+        .badge-draft { font-size:11px; font-weight:700; color:var(--text-3); background:var(--surface-2, #f1f5f9); border-radius:999px; padding:2px 8px; }
+        .dr-actions { position:sticky; bottom:0; display:flex; justify-content:space-between; gap:12px; align-items:center;
+                      padding:12px 16px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md, 12px); }
+        .btn-quiet { border:1px solid var(--line); background:var(--surface); border-radius:var(--r-sm);
+                     padding:8px 16px; font-size:14px; font-weight:600; color:var(--text-2); cursor:pointer; }
+        .quick { font-size:12px; font-weight:600; border:1px dashed var(--line); background:transparent; border-radius:999px;
+                 padding:4px 10px; color:var(--text-2); cursor:pointer; }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+
+    <div class="shell-main">
+        <header th:replace="~{fragments/shell :: topbar('Daily report', 'Each child\'s day, sent to parents when it\'s done')}"></header>
+
+        <div class="shell-body">
+            <div class="shell-content" style="max-width:1200px; display:grid; gap:12px;">
+
+                <form method="get" action="/web/teacher/daily-report" class="card p-4 dr-bar" data-dr-picker>
+                    <label class="dr-field">Class
+                        <select name="classId" class="dr-input" data-dr-class>
+                            <option th:each="c : ${sheet.classes()}" th:value="${c.id()}" th:text="${c.label()}"
+                                    th:selected="${c.id() == sheet.classId()}">Nursery A</option>
+                        </select>
+                    </label>
+                    <label class="dr-field">Day
+                        <input type="date" name="date" class="dr-input" th:value="${sheet.date()}"
+                               th:attr="max=${today}, min=${earliest}" data-dr-date>
+                    </label>
+                    <button type="submit" class="btn-quiet">Open</button>
+                    <p th:if="${saved}" data-dr-saved role="status" style="font-size:13px; color:var(--success-ink, #047857); flex-basis:100%;"
+                       th:text="${saved}">Saved.</p>
+                    <p th:if="${error}" data-dr-error role="alert" style="font-size:13px; color:var(--danger, #b91c1c); flex-basis:100%;"
+                       th:text="${error}">Error</p>
+                </form>
+
+                <div th:if="${sheet.classId() == null}" class="card py-4 px-6" data-dr-empty style="max-height:100px;">
+                    <p style="font-weight:600;">No nursery classes to report on.</p>
+                    <p style="font-size:13px; color:var(--text-3);">Daily reports are for Pre-Nursery to UKG classes you teach.</p>
+                </div>
+
+                <form th:if="${sheet.classId() != null}" method="post" action="/web/teacher/daily-report/save"
+                      data-dr-form style="display:grid; gap:12px;">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="classId" th:value="${sheet.classId()}"/>
+                    <input type="hidden" name="date" th:value="${sheet.date()}"/>
+
+                    <div class="card p-4" style="display:grid; gap:8px;">
+                        <label class="dr-field">What the class did today (every parent in the class sees this)
+                            <textarea name="activities" class="dr-input" rows="2" maxlength="1000" data-dr-activities
+                                      placeholder="e.g. Sand play, a story about seasons, and we planted seeds."
+                                      th:text="${sheet.activities()}"></textarea>
+                        </label>
+                        <div class="pills" style="align-items:center;">
+                            <span style="font-size:12px; color:var(--text-3); font-weight:600; margin-right:4px;">For everyone:</span>
+                            <button type="button" class="quick" data-quick="mood" data-value="HAPPY">Happy</button>
+                            <button type="button" class="quick" th:each="m : ${meals}" data-value="ALL"
+                                    th:attr="data-quick=${'meal.' + m.name()}" th:text="${m.label() + ': ate all'}">Lunch: ate all</button>
+                        </div>
+                    </div>
+
+                    <div class="dr-grid">
+                        <div class="card p-4 dr-card" th:each="c : ${sheet.children()}" th:attr="data-child=${c.name()}">
+                            <input type="hidden" name="child" th:value="${c.studentId()}"/>
+                            <input type="hidden" th:name="${'name.' + c.studentId()}" th:value="${c.name()}"/>
+                            <h3><span th:text="${c.name()}">Aarav Sharma</span>
+                                <span th:if="${c.sent()}" class="badge-sent" data-sent>Sent</span>
+                                <span th:unless="${c.sent()}" class="badge-draft">Draft</span></h3>
+
+                            <div class="dr-row"><span>Mood</span>
+                                <div class="pills">
+                                    <label class="pill" th:each="m : ${moods}">
+                                        <input type="radio" th:name="${'mood.' + c.studentId()}" th:value="${m.name()}"
+                                               th:checked="${c.mood() == m.name()}" data-toggle><span th:text="${m.label()}">Happy</span></label>
+                                </div>
+                            </div>
+
+                            <div class="dr-row" th:each="meal : ${meals}"><span th:text="${meal.label()}">Lunch</span>
+                                <div class="pills">
+                                    <label class="pill" th:each="e : ${eatenLevels}">
+                                        <input type="radio" th:name="${'meal.' + meal.name() + '.' + c.studentId()}" th:value="${e.name()}"
+                                               th:checked="${c.meals().get(meal.name()) == e.name()}" data-toggle><span th:text="${e.label()}">Ate all</span></label>
+                                </div>
+                            </div>
+
+                            <div class="dr-row"><span>Nap</span>
+                                <div class="pills" style="align-items:center;">
+                                    <input type="time" class="dr-input" style="padding:3px 6px; font-size:12px;" aria-label="Nap from"
+                                           th:name="${'napFrom.' + c.studentId()}" th:value="${c.napFrom()}">
+                                    <span style="font-size:12px; color:var(--text-3);">to</span>
+                                    <input type="time" class="dr-input" style="padding:3px 6px; font-size:12px;" aria-label="Nap to"
+                                           th:name="${'napTo.' + c.studentId()}" th:value="${c.napTo()}">
+                                    <label class="pill"><input type="checkbox" th:name="${'noNap.' + c.studentId()}" value="1"
+                                                               th:checked="${c.noNap()}"><span>No nap</span></label>
+                                </div>
+                            </div>
+
+                            <div class="dr-row"><span>Toilet visits</span>
+                                <input type="number" min="0" max="15" class="dr-input" style="width:80px; padding:3px 6px; font-size:12px;"
+                                       aria-label="Toilet visits" th:name="${'toilet.' + c.studentId()}" th:value="${c.toiletVisits()}">
+                            </div>
+
+                            <div class="dr-row"><span>Please send</span>
+                                <div class="pills">
+                                    <label class="pill" th:each="r : ${sendRequests}">
+                                        <input type="checkbox" th:name="${'req.' + c.studentId()}" th:value="${r.name()}"
+                                               th:checked="${c.requests().contains(r.name())}"><span th:text="${r.label()}">Wipes</span></label>
+                                </div>
+                            </div>
+
+                            <label class="dr-field">Note for parents (no medical details)
+                                <textarea class="dr-input" rows="2" maxlength="500" th:name="${'note.' + c.studentId()}"
+                                          th:text="${c.note()}" placeholder="Something they did or enjoyed today"></textarea>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="dr-actions">
+                        <span style="font-size:13px; color:var(--text-3);">Save as you go. Parents see nothing until you send.</span>
+                        <div style="display:flex; gap:8px;">
+                            <button type="submit" class="btn-quiet" data-dr-save>Save</button>
+                            <button type="submit" name="send" value="1" class="btn btn-primary" style="padding:8px 20px; font-size:14px;"
+                                    data-dr-send>Send to parents</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // A radio pill tapped again clears it: a teacher who tapped the wrong mood
+    // should not have to pick another one to undo it.
+    document.querySelectorAll('input[type=radio][data-toggle]').forEach(function (input) {
+        var label = input.closest('label');
+        label.addEventListener('mousedown', function () { input.dataset.was = input.checked ? '1' : ''; });
+        label.addEventListener('click', function (e) {
+            if (input.dataset.was === '1') { e.preventDefault(); input.checked = false; input.dataset.was = ''; }
+        });
+    });
+    // "For everyone" buttons fill a value on every child's card.
+    document.querySelectorAll('[data-quick]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var prefix = btn.dataset.quick + '.';
+            document.querySelectorAll('input[type=radio]').forEach(function (input) {
+                if (input.name.indexOf(prefix) === 0 && input.value === btn.dataset.value
+                        && input.name.split('.').length === prefix.split('.').length) {
+                    input.checked = true;
+                }
+            });
+        });
+    });
+    // Changing the class or day opens it straight away.
+    document.querySelectorAll('[data-dr-class], [data-dr-date]').forEach(function (el) {
+        el.addEventListener('change', function () { el.form.submit(); });
+    });
+</script>
+</body>
+</html>

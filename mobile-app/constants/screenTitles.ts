@@ -53,6 +53,7 @@ export const SCREEN_TITLES = {
   approvals: 'Approvals',
   fees: 'Fees',
   bus: 'Bus',
+  'daily-report': 'Daily report',
   announcements: 'News',
   messages: 'Messages',
   profile: 'Profile',

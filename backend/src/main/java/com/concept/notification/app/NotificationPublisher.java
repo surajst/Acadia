@@ -36,6 +36,7 @@ public class NotificationPublisher {
     public static final String TYPE_ANNOUNCEMENT = "ANNOUNCEMENT";
     public static final String TYPE_ATTENDANCE = "ATTENDANCE";
     public static final String TYPE_VIDEO = "VIDEO";
+    public static final String TYPE_DAILY_REPORT = "DAILY_REPORT";
 
     private final NotificationRepository notificationRepository;
 
@@ -80,6 +81,24 @@ public class NotificationPublisher {
                 raise(tenantId, academicYearId, p.getUserId(), "PARENT", TYPE_VIDEO, videoId,
                         "New video: " + title,
                         (s.getFirstName() == null ? "Your child" : s.getFirstName()) + " · " + body);
+            }
+        }
+    }
+
+    /**
+     * A nursery child's day, to their guardians, when the teacher sends it.
+     * Sent once per report: corrections after that do not raise another.
+     */
+    public void dailyReportSent(List<Student> students, UUID tenantId, UUID academicYearId,
+                                java.time.LocalDate date) {
+        for (Student s : students) {
+            if (s.getParents() == null) continue;
+            String name = s.getFirstName() == null ? "Your child" : s.getFirstName();
+            for (Parent p : s.getParents()) {
+                if (p.getUserId() == null) continue;
+                raise(tenantId, academicYearId, p.getUserId(), "PARENT", TYPE_DAILY_REPORT, s.getId(),
+                        name + "'s day at school",
+                        "Meals, nap and what the class did · tap to read");
             }
         }
     }
