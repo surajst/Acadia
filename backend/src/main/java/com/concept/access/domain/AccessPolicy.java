@@ -12,8 +12,8 @@ import java.util.Optional;
  * an item for a role -- to view only, or off -- but never raise it above that
  * starting point: what a role may do at all is still decided by the code's
  * security rules, and a setting that promised more than the server allows would
- * show a page that then refuses you. (Custom roles, which start from nothing
- * and are built up, come next.)
+ * show a page that then refuses you. Custom roles, which start from nothing
+ * and are built up, get a policy of their own: {@link #forCustomRole}.
  *
  * <p>Fixed rules, whatever is stored:
  * <ul>
@@ -29,9 +29,30 @@ public final class AccessPolicy {
     public static final AccessPolicy DEFAULT = new AccessPolicy(Map.of());
 
     private final Map<StaffRole, Map<Feature, AccessLevel>> limits;
+    /** Set when this is the policy of one custom role's members. */
+    private final CustomRole custom;
 
     private AccessPolicy(Map<StaffRole, Map<Feature, AccessLevel>> limits) {
         this.limits = limits;
+        this.custom = null;
+    }
+
+    private AccessPolicy(CustomRole custom) {
+        this.limits = Map.of();
+        this.custom = custom;
+    }
+
+    /**
+     * The policy for the members of a custom role: only the pages it was given,
+     * at the level it was given them, plus {@link StaffEssentials}. A role that
+     * reaches the whole school is closed to everything else.
+     */
+    public static AccessPolicy forCustomRole(CustomRole role) {
+        return new AccessPolicy(role);
+    }
+
+    public java.util.Optional<CustomRole> customRole() {
+        return java.util.Optional.ofNullable(custom);
     }
 
     /**
@@ -76,6 +97,9 @@ public final class AccessPolicy {
             }
             return best;
         }
+        if (custom != null) {
+            return feature == Feature.MY_PREFERENCES ? AccessLevel.FULL : custom.levelFor(feature);
+        }
         return Optional.ofNullable(limits.get(role))
                 .map(byFeature -> byFeature.get(feature))
                 .orElse(AccessLevel.FULL);
@@ -100,7 +124,16 @@ public final class AccessPolicy {
      */
     public boolean permits(StaffRole role, SchoolCapabilities school, String path, String httpMethod) {
         if (role == null || path == null) {
-            return true;
+            return custom == null;
+        }
+        if (custom != null) {
+            if (StaffEssentials.allows(path, httpMethod)) {
+                return true;
+            }
+            if (StaffEssentials.sharedListNeeds(path, httpMethod).stream()
+                    .anyMatch(f -> custom.levelFor(f).atLeast(AccessLevel.VIEW))) {
+                return true;
+            }
         }
         Feature match = null;
         int longest = -1;
@@ -115,6 +148,14 @@ public final class AccessPolicy {
                     longest = prefix.length();
                 }
             }
+        }
+        if (custom != null) {
+            if (match == null) {
+                // Built on a teacher account, the role is still held in by the
+                // teacher rules; built on an admin account, nothing else would.
+                return custom.reach() == RoleReach.OWN_CLASSES;
+            }
+            return levelFor(role, school, match).permits(httpMethod);
         }
         if (match == null || !match.visibleTo(role, school)) {
             // Also left alone: an item this kind of school does without. The menu

@@ -50,7 +50,7 @@ public class NavigationService {
     public Optional<Menu> menuFor(User user, String currentPath) {
         return staffRole(user).map(role -> {
             SchoolCapabilities school = capabilitiesOf(user);
-            AccessPolicy policy = policies.policyFor(user.getTenantId());
+            AccessPolicy policy = policies.policyFor(user);
             return Menu.build(role, school, currentPath, home(user, role, school, policy), policy);
         });
     }
@@ -59,14 +59,14 @@ public class NavigationService {
     @Transactional(readOnly = true)
     public Optional<String> homePathFor(User user) {
         return staffRole(user).flatMap(role ->
-                home(user, role, capabilitiesOf(user), policies.policyFor(user.getTenantId())).path());
+                home(user, role, capabilitiesOf(user), policies.policyFor(user)).path());
     }
 
     @Transactional(readOnly = true)
     public List<HomeOption> homeOptions(User user) {
         StaffRole role = staffRole(user).orElseThrow(NotStaffException::new);
         SchoolCapabilities school = capabilitiesOf(user);
-        AccessPolicy policy = policies.policyFor(user.getTenantId());
+        AccessPolicy policy = policies.policyFor(user);
         Feature current = home(user, role, school, policy);
         return HomeScreen.options(role, school, policy).stream()
                 .map(f -> new HomeOption(f.name(), f.labelFor(role), f.group().label(), f == current))
@@ -84,7 +84,7 @@ public class NavigationService {
         StaffRole role = staffRole(user).orElseThrow(NotStaffException::new);
         Feature feature = Feature.fromKey(featureKey)
                 .filter(f -> HomeScreen.isAllowed(role, capabilitiesOf(user), f,
-                        policies.policyFor(user.getTenantId())))
+                        policies.policyFor(user)))
                 .orElseThrow(() -> new IllegalArgumentException("That page can't be your home screen."));
         Instant now = clock.instant();
         UserHomeScreen row = homeScreens.findByUserIdAndTenantId(user.getId(), user.getTenantId())

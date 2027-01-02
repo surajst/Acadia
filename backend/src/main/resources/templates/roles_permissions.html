@@ -41,6 +41,8 @@
                                th:classappend="${r.name() == role} ? 'on' : ''"
                                th:attr="aria-current=${r.name() == role} ? 'page' : null, data-role-tab=${r.name()}"
                                th:text="${r.name() == 'PRINCIPAL'} ? 'Principal' : 'Teacher'">Principal</a>
+                            <a th:each="c : ${customRoles}" th:href="@{/web/admin/roles/custom/{id}(id=${c.id()})}"
+                               th:attr="data-custom-role-tab=${c.name()}" th:text="${c.name()}">Accountant</a>
                         </nav>
                         <span class="perm-fixed">Admins always have full access.</span>
                     </div>
@@ -78,6 +80,30 @@
                     </table>
                     <div style="padding:12px 16px; border-top:1px solid var(--line); display:flex; justify-content:flex-end;">
                         <button type="submit" class="btn btn-primary" style="padding:8px 22px; font-size:14px;">Save</button>
+                    </div>
+                </form>
+
+                <form method="post" action="/web/admin/roles/custom/create" class="card p-4" data-new-role-form
+                      style="display:grid; gap:12px;">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <div>
+                        <h2 style="font-size:15px; font-weight:700;">New role</h2>
+                        <p style="font-size:13px; color:var(--text-3);">For people who need some pages and not others,
+                            such as an accountant or front office. A new role starts with every page off.</p>
+                    </div>
+                    <label style="display:grid; gap:4px; font-size:13px; font-weight:600;">Name
+                        <input name="name" required maxlength="60" placeholder="e.g. Accountant" data-new-role-name
+                               style="border:1px solid var(--line); border-radius:var(--r-sm); padding:8px 10px; font-weight:400;">
+                    </label>
+                    <fieldset style="display:grid; gap:6px; font-size:13px;">
+                        <legend style="font-weight:600; margin-bottom:4px;">What its people work with</legend>
+                        <label><input type="radio" name="reach" value="WHOLE_SCHOOL" checked data-reach="WHOLE_SCHOOL">
+                            <b>Whole school</b> &mdash; for office staff. Built on an admin account, but only the pages you turn on.</label>
+                        <label><input type="radio" name="reach" value="OWN_CLASSES" data-reach="OWN_CLASSES">
+                            <b>Own classes</b> &mdash; for teaching staff. Built on a teacher account: only the classes they teach.</label>
+                    </fieldset>
+                    <div style="display:flex; justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary" style="padding:8px 22px; font-size:14px;">Create role</button>
                     </div>
                 </form>
             </div>

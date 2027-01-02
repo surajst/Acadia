@@ -261,6 +261,14 @@ class LayeringArchitectureTest {
             // academic year, for the same reason. Read only by findByTenantId;
             // deleted only by deleteByTenantIdAndRole.
             "RoleFeatureAccess",
+            // Custom roles (V39): tenant_id, no academic year, for the same
+            // reason. Roles are read by findByTenantId... / findByIdAndTenantId;
+            // memberships by findByUserIdAndTenantId / findByTenantId. A role's
+            // pages hang off the role and are only read after the role was
+            // found in the caller's school.
+            "SchoolRole",
+            "SchoolRoleAccess",
+            "UserSchoolRole",
 
             // Scoped through the student they hang off. Their repositories
             // expose findByIdAndStudentTenantId / findByStatusAndStudentTenantId

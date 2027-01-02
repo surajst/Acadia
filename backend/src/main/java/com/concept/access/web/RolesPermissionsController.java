@@ -27,10 +27,14 @@ public class RolesPermissionsController {
     private static final String PREFIX = "level.";
 
     private final AccessPolicyService policies;
+    private final com.concept.access.app.CustomRoleService customRoles;
     private final CurrentUserService currentUsers;
 
-    public RolesPermissionsController(AccessPolicyService policies, CurrentUserService currentUsers) {
+    public RolesPermissionsController(AccessPolicyService policies,
+                                      com.concept.access.app.CustomRoleService customRoles,
+                                      CurrentUserService currentUsers) {
         this.policies = policies;
+        this.customRoles = customRoles;
         this.currentUsers = currentUsers;
     }
 
@@ -44,6 +48,7 @@ public class RolesPermissionsController {
         model.addAttribute("sections", policies.grid(admin.getTenantId(), role));
         model.addAttribute("roles", AccessPolicyService.EDITABLE_ROLES);
         model.addAttribute("role", role.name());
+        model.addAttribute("customRoles", customRoles.list(admin.getTenantId()));
         return "roles_permissions";
     }
 

@@ -103,7 +103,8 @@
         <div style="min-width:0; flex:1;">
             <div style="font-size:13px; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
                  th:text="${shell?.userName()}">Priya Nair</div>
-            <div style="font-size:11px; color:var(--text-3);" th:text="${shell?.role()}">ADMIN</div>
+            <div style="font-size:11px; color:var(--text-3);" th:attr="data-user-role=${customRoleName != null ? customRoleName : shell?.role()}"
+                 th:text="${customRoleName != null ? customRoleName : shell?.role()}">ADMIN</div>
         </div>
         <!-- The logout form moves here from the old page header, unchanged,
              CSRF hidden input and all. -->
