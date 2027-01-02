@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" style="height:100vh; height:100dvh; overflow:hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roles &amp; permissions &middot; ACADIA</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="icon" type="image/png" href="/images/acadia-logo.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <style>
+        .role-tabs { display:flex; gap:6px; }
+        .role-tabs a { padding:6px 14px; border-radius:999px; font-size:13px; font-weight:600; color:var(--text-2);
+                       border:1px solid var(--line); text-decoration:none; background:var(--surface); }
+        .role-tabs a.on { background:var(--brand-50); color:var(--brand); border-color:var(--brand-100); }
+        .perm-table { width:100%; border-collapse:collapse; font-size:14px; }
+        .perm-table th { text-align:left; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+                         color:var(--text-3); padding:12px 16px 6px; }
+        .perm-table td { padding:8px 16px; border-top:1px solid var(--line); }
+        .perm-table td.child { padding-left:32px; color:var(--text-2); }
+        .perm-table select { border:1px solid var(--line); border-radius:var(--r-sm); padding:6px 8px;
+                             font-size:13px; background:var(--surface); min-width:140px; }
+        .perm-fixed { font-size:13px; color:var(--text-3); }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+
+    <div class="shell-main">
+        <header th:replace="~{fragments/shell :: topbar('Roles & permissions', 'Choose what each role can use')}"></header>
+
+        <div class="shell-body">
+            <div class="shell-content" style="max-width:820px; display:grid; gap:12px;">
+
+                <div class="card p-4" style="display:grid; gap:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                        <nav class="role-tabs" aria-label="Role">
+                            <a th:each="r : ${roles}" th:href="@{/web/admin/roles(role=${r.name()})}"
+                               th:classappend="${r.name() == role} ? 'on' : ''"
+                               th:attr="aria-current=${r.name() == role} ? 'page' : null, data-role-tab=${r.name()}"
+                               th:text="${r.name() == 'PRINCIPAL'} ? 'Principal' : 'Teacher'">Principal</a>
+                        </nav>
+                        <span class="perm-fixed">Admins always have full access.</span>
+                    </div>
+                    <p style="font-size:13px; color:var(--text-3);">
+                        <b>View only</b> opens the page but blocks saving anything on it. <b>Off</b> hides it from the
+                        menu and blocks the page. You can limit what a role has today; you can't give a role more.
+                    </p>
+                    <p th:if="${saved}" data-roles-saved role="status" style="font-size:13px; color:var(--success-ink, #047857);"
+                       th:text="${saved}">Saved.</p>
+                    <p th:if="${error}" role="alert" style="font-size:13px; color:var(--danger, #b91c1c);"
+                       th:text="${error}">Error</p>
+                </div>
+
+                <form method="post" action="/web/admin/roles/save" class="card" data-roles-form style="padding:0;">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="role" th:value="${role}"/>
+                    <table class="perm-table">
+                        <th:block th:each="section : ${sections}">
+                            <tr><th colspan="2" th:text="${section.label()}">Fees</th></tr>
+                            <tr th:each="row : ${section.rows()}"
+                                th:with="cell=${row.cellFor(role)}">
+                                <td th:classappend="${row.child()} ? 'child' : ''" th:text="${row.label()}">Collections</td>
+                                <td style="text-align:right;">
+                                    <select th:if="${cell.editable()}" th:name="${'level.' + row.key()}"
+                                            th:attr="data-perm=${row.key()}, aria-label=${row.label()}">
+                                        <option value="FULL" th:selected="${cell.level() == 'FULL'}">Full access</option>
+                                        <option value="VIEW" th:selected="${cell.level() == 'VIEW'}">View only</option>
+                                        <option value="NONE" th:selected="${cell.level() == 'NONE'}">Off</option>
+                                    </select>
+                                    <span th:if="${!cell.editable() and cell.included()}" class="perm-fixed">Always on</span>
+                                    <span th:if="${!cell.included()}" class="perm-fixed">Not available</span>
+                                </td>
+                            </tr>
+                        </th:block>
+                    </table>
+                    <div style="padding:12px 16px; border-top:1px solid var(--line); display:flex; justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary" style="padding:8px 22px; font-size:14px;">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

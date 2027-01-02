@@ -71,6 +71,8 @@ public class TestHarnessController {
     @Autowired private StudentProgressRepository studentProgressRepository;
     @Autowired private com.concept.tenup.data.TenupResultRepository tenupResultRepository;
     @Autowired private TeacherTaskRepository teacherTaskRepository;
+    @Autowired private com.concept.access.data.RoleFeatureAccessRepository roleFeatureAccessRepository;
+    @Autowired private com.concept.access.data.UserHomeScreenRepository userHomeScreenRepository;
     @Autowired private com.concept.video.data.LearningVideoRepository learningVideoRepository;
     @Autowired private com.concept.video.data.VideoViewRepository videoViewRepository;
     @Autowired private AttendanceRepository attendanceRepository;
@@ -248,6 +250,10 @@ public class TestHarnessController {
             videoViewRepository.deleteAllInBatch();
             learningVideoRepository.deleteAllInBatch();
             teacherTaskRepository.deleteAllInBatch();
+            // Permissions and start pages are state too: a test that turned a page
+            // off for teachers and then failed must not leave it off for the next.
+            roleFeatureAccessRepository.deleteAllInBatch();
+            userHomeScreenRepository.deleteAllInBatch();
 
             // A profile photograph is state, and a reset that leaves it behind makes
             // every test that touches one depend on what ran before it. The photo

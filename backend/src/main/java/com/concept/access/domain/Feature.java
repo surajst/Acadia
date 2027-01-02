@@ -1,6 +1,7 @@
 package com.concept.access.domain;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -27,24 +28,24 @@ import static com.concept.access.domain.StaffRole.TEACHER;
 public enum Feature {
 
     DASHBOARD(MenuGroup.HOME, null, "/web/admin/dashboard", "Dashboard", null,
-            EnumSet.of(ADMIN, PRINCIPAL), SchoolCapabilities.Need.NONE, null),
+            EnumSet.of(ADMIN, PRINCIPAL), SchoolCapabilities.Need.NONE, null, "/api/principal"),
 
     ADMISSIONS(MenuGroup.STUDENTS, null, "/web/admin/admissions", "Admissions", null,
             EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null),
     DAILY_ATTENDANCE(MenuGroup.STUDENTS, null, "/web/teacher/attendance", "Daily attendance", null,
-            EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null),
+            EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null, "/api/teacher/attendance"),
     IMPORT_EXPORT(MenuGroup.STUDENTS, null, "/web/management/upload", "Import & export", null,
-            EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null),
+            EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null, "/web/admin/export"),
 
     // One page, two names: for a teacher it is their verification queue; an
     // admin opening "Verification Queue" expected staff approvals and got the
     // teachers' XP and syllabus review instead.
     WORK_REVIEW(MenuGroup.ACADEMICS, null, "/web/teacher/dashboard", "Student work review", "Verification queue",
-            EnumSet.of(ADMIN, PRINCIPAL, TEACHER), SchoolCapabilities.Need.NONE, "queue"),
+            EnumSet.of(ADMIN, PRINCIPAL, TEACHER), SchoolCapabilities.Need.NONE, "queue", "/api/teacher/queue", "/api/teacher/milestone"),
     MY_TASKS(MenuGroup.ACADEMICS, null, "/web/teacher/tasks", "My tasks", null,
-            EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null),
+            EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null, "/api/teacher/tasks"),
     GRADEBOOK(MenuGroup.ACADEMICS, null, "/web/teacher/assessments", "Gradebook", null,
-            EnumSet.of(TEACHER), SchoolCapabilities.Need.EXAM_SCORES, null),
+            EnumSet.of(TEACHER), SchoolCapabilities.Need.EXAM_SCORES, null, "/api/teacher/assessments"),
     TIMETABLE(MenuGroup.ACADEMICS, null, "/web/admin/timetable", "Timetable", null,
             EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null),
     CURRICULUM(MenuGroup.ACADEMICS, null, "/web/admin/curriculum", "Curriculum", null,
@@ -66,21 +67,23 @@ public enum Feature {
             EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null),
 
     MESSAGES(MenuGroup.COMMUNICATION, null, "/web/teacher/messages", "Messages", null,
-            EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null),
+            EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null, "/api/messages"),
     PHOTOS(MenuGroup.COMMUNICATION, null, "/web/gallery", "Photos", null,
             EnumSet.of(ADMIN, PRINCIPAL, TEACHER), SchoolCapabilities.Need.NONE, null),
     VIDEOS(MenuGroup.COMMUNICATION, null, "/web/teacher/videos", "Videos", null,
-            EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null),
+            EnumSet.of(TEACHER), SchoolCapabilities.Need.NONE, null, "/api/teacher/videos"),
 
     BUS_ROUTES(MenuGroup.TRANSPORT, null, "/web/admin/bus-routes", "Bus routes", null,
             EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null),
 
     SCHOOL_MANAGEMENT(MenuGroup.PEOPLE, null, "/web/admin/management", "Staff & classes", null,
-            EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, "staff"),
+            EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, "staff", "/web/admin/staff", "/web/admin/student", "/web/admin/parent", "/web/admin/class-sections", "/web/admin/rewards"),
 
     AUDIT_LOG(MenuGroup.REPORTS, null, "/web/admin/audit-log", "Audit log", null,
             EnumSet.of(ADMIN, PRINCIPAL), SchoolCapabilities.Need.NONE, null),
 
+    ROLES_PERMISSIONS(MenuGroup.SETTINGS, null, "/web/admin/roles", "Roles & permissions", null,
+            EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null),
     SETUP_WIZARD(MenuGroup.SETTINGS, null, "/web/onboard/setup", "Setup wizard", null,
             EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null),
     MY_PREFERENCES(MenuGroup.SETTINGS, null, "/web/settings/preferences", "My preferences", null,
@@ -94,9 +97,10 @@ public enum Feature {
     private final Set<StaffRole> roles;
     private final SchoolCapabilities.Need need;
     private final String countKey;
+    private final List<String> guarded;
 
     Feature(MenuGroup group, Feature parent, String path, String label, String teacherLabel,
-            Set<StaffRole> roles, SchoolCapabilities.Need need, String countKey) {
+            Set<StaffRole> roles, SchoolCapabilities.Need need, String countKey, String... alsoGuards) {
         this.group = group;
         this.parent = parent;
         this.path = path;
@@ -105,6 +109,12 @@ public enum Feature {
         this.roles = roles;
         this.need = need;
         this.countKey = countKey;
+        List<String> prefixes = new java.util.ArrayList<>();
+        if (path != null) {
+            prefixes.add(path);
+        }
+        prefixes.addAll(List.of(alsoGuards));
+        this.guarded = List.copyOf(prefixes);
     }
 
     public MenuGroup group() {
@@ -127,6 +137,26 @@ public enum Feature {
     /** Which page-supplied count pill this item shows, if any: "fees", "queue" or "staff". */
     public Optional<String> countKey() {
         return Optional.ofNullable(countKey);
+    }
+
+    /**
+     * The addresses this item covers when a role's access to it is limited: its
+     * page, the form actions under it, and the API its page and the app read.
+     * A request under one of these is checked against the role's level for the
+     * item; the longest matching prefix decides which item that is.
+     */
+    public List<String> guardedPrefixes() {
+        return guarded;
+    }
+
+    /** Items everyone keeps, because taking them away would lock someone out or make no sense. */
+    public boolean alwaysOn() {
+        return this == MY_PREFERENCES || this == ROLES_PERMISSIONS;
+    }
+
+    /** Whether this role has the item at all before any admin choice: the most an admin can leave it at. */
+    public boolean includedFor(StaffRole role) {
+        return role != null && roles.contains(role);
     }
 
     /** Whether this role, in this kind of school, gets the item. */

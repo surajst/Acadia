@@ -1,0 +1,126 @@
+package com.concept.access.domain;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * One school's choices about what each role may use.
+ *
+ * <p>Every role starts with exactly what it has always had. An admin can lower
+ * an item for a role -- to view only, or off -- but never raise it above that
+ * starting point: what a role may do at all is still decided by the code's
+ * security rules, and a setting that promised more than the server allows would
+ * show a page that then refuses you. (Custom roles, which start from nothing
+ * and are built up, come next.)
+ *
+ * <p>Fixed rules, whatever is stored:
+ * <ul>
+ *   <li>Admins always have everything. The school's admin is who fixes a wrong
+ *       setting, so no setting can take that away.</li>
+ *   <li>Items that are {@link Feature#alwaysOn() always on} stay on.</li>
+ *   <li>An item the school type has no use for (a pre-school's syllabus) is off.</li>
+ * </ul>
+ */
+public final class AccessPolicy {
+
+    /** No choices made: every role has what it always had. */
+    public static final AccessPolicy DEFAULT = new AccessPolicy(Map.of());
+
+    private final Map<StaffRole, Map<Feature, AccessLevel>> limits;
+
+    private AccessPolicy(Map<StaffRole, Map<Feature, AccessLevel>> limits) {
+        this.limits = limits;
+    }
+
+    /**
+     * A policy from stored choices. Choices that break the fixed rules -- a row
+     * written by an older version, or by hand -- are ignored, not refused, so a
+     * bad row can never stop a school from signing in.
+     */
+    public static AccessPolicy of(Map<StaffRole, Map<Feature, AccessLevel>> stored) {
+        Map<StaffRole, Map<Feature, AccessLevel>> copy = new EnumMap<>(StaffRole.class);
+        stored.forEach((role, byFeature) -> byFeature.forEach((feature, level) -> {
+            if (isEditable(role, feature) && level != null) {
+                copy.computeIfAbsent(role, r -> new EnumMap<>(Feature.class)).put(feature, level);
+            }
+        }));
+        copy.replaceAll((role, byFeature) -> Collections.unmodifiableMap(byFeature));
+        return new AccessPolicy(Collections.unmodifiableMap(copy));
+    }
+
+    /** Whether an admin may change this role's level for this item. */
+    public static boolean isEditable(StaffRole role, Feature feature) {
+        return role != StaffRole.ADMIN
+                && !feature.alwaysOn()
+                && feature.path().isPresent()
+                && feature.includedFor(role);
+    }
+
+    /** The role's level for the item in this kind of school. */
+    public AccessLevel levelFor(StaffRole role, SchoolCapabilities school, Feature feature) {
+        if (!feature.visibleTo(role, school)) {
+            return AccessLevel.NONE;
+        }
+        if (feature.path().isEmpty()) {
+            // A group opens to show its pages: it is as open as its most open page.
+            AccessLevel best = AccessLevel.NONE;
+            for (Feature child : Feature.values()) {
+                if (child.parent().orElse(null) == feature) {
+                    AccessLevel level = levelFor(role, school, child);
+                    if (level.atLeast(best)) {
+                        best = level;
+                    }
+                }
+            }
+            return best;
+        }
+        return Optional.ofNullable(limits.get(role))
+                .map(byFeature -> byFeature.get(feature))
+                .orElse(AccessLevel.FULL);
+    }
+
+    /** The stored choice for one cell, or empty where the role has its starting level. */
+    public Optional<AccessLevel> choiceFor(StaffRole role, Feature feature) {
+        return Optional.ofNullable(limits.get(role)).map(byFeature -> byFeature.get(feature));
+    }
+
+    public boolean canSee(StaffRole role, SchoolCapabilities school, Feature feature) {
+        return levelFor(role, school, feature).atLeast(AccessLevel.VIEW);
+    }
+
+    /**
+     * Whether a request may go ahead.
+     *
+     * <p>The item is the one whose guarded prefix is the longest match for the
+     * path, among the items this role has at all. A path no such item covers is
+     * not this policy's business -- the security rules decide it, as before --
+     * so a setting can only ever take access away, never hand it out.
+     */
+    public boolean permits(StaffRole role, SchoolCapabilities school, String path, String httpMethod) {
+        if (role == null || path == null) {
+            return true;
+        }
+        Feature match = null;
+        int longest = -1;
+        for (Feature feature : Feature.values()) {
+            if (!feature.includedFor(role)) {
+                continue;
+            }
+            for (String prefix : feature.guardedPrefixes()) {
+                boolean covers = path.equals(prefix) || path.startsWith(prefix + "/");
+                if (covers && prefix.length() > longest) {
+                    match = feature;
+                    longest = prefix.length();
+                }
+            }
+        }
+        if (match == null || !match.visibleTo(role, school)) {
+            // Also left alone: an item this kind of school does without. The menu
+            // hides it, but whether its page opens stays as it always was.
+            return true;
+        }
+        return levelFor(role, school, match).permits(httpMethod);
+    }
+}
