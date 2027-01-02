@@ -78,7 +78,8 @@ const OFF_WHEEL: Partial<Record<Role, string[]>> = {
   // learn, school, rewards: a school student's tabs (constants/studentTabs.ts).
   STUDENT: ['kid-daily', 'store', 'volunteer', 'kid-badges', 'homework', 'subject', 'learn', 'school', 'rewards'],
   // A school parent's Homework, Needs you and home-quest screens, opened from their tiles, and the Rewards tab.
-  PARENT: ['homework', 'subject', 'child-progress', 'child-interests', 'needs-you', 'quest-approvals', 'daily-quests', 'quest-new', 'quest-history', 'home-tasks', 'store', 'volunteer', 'rewards'],
+  // progress-report: a nursery term report, opened from the learning journey.
+  PARENT: ['progress-report', 'homework', 'subject', 'child-progress', 'child-interests', 'needs-you', 'quest-approvals', 'daily-quests', 'quest-new', 'quest-history', 'home-tasks', 'store', 'volunteer', 'rewards'],
 };
 
 /**

@@ -77,6 +77,9 @@ public class TestHarnessController {
     @Autowired private com.concept.nursery.data.DailyReportRepository nurseryDailyReportRepository;
     @Autowired private com.concept.nursery.data.ClassDayRepository nurseryClassDayRepository;
     @Autowired private com.concept.nursery.data.PickupRepository nurseryPickupRepository;
+    @Autowired private com.concept.nursery.data.ObservationRepository nurseryObservationRepository;
+    @Autowired private com.concept.nursery.data.TermReportAreaRepository nurseryTermReportAreaRepository;
+    @Autowired private com.concept.nursery.data.TermReportRepository nurseryTermReportRepository;
     @Autowired private com.concept.access.data.SchoolRoleAccessRepository schoolRoleAccessRepository;
     @Autowired private com.concept.access.data.SchoolRoleRepository schoolRoleRepository;
     @Autowired private com.concept.access.data.UserHomeScreenRepository userHomeScreenRepository;
@@ -264,6 +267,9 @@ public class TestHarnessController {
             nurseryDailyReportRepository.deleteAllInBatch();
             nurseryClassDayRepository.deleteAllInBatch();
             nurseryPickupRepository.deleteAllInBatch();
+            nurseryObservationRepository.deleteAllInBatch();
+            nurseryTermReportAreaRepository.deleteAllInBatch();
+            nurseryTermReportRepository.deleteAllInBatch();
             // Custom roles, members first (they point at the role).
             userSchoolRoleRepository.deleteAllInBatch();
             schoolRoleAccessRepository.deleteAllInBatch();

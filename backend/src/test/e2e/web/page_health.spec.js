@@ -87,6 +87,11 @@ test.describe('Admin Page Health', () => {
     await expect(page.locator('[data-pu-empty]')).toBeVisible();
   });
 
+  test('Observations and reports (nursery)', async ({ page }) => {
+    await assertPageHealth(page, '/web/teacher/observations');
+    await expect(page.locator('[data-ob-empty]')).toBeVisible();
+  });
+
   test('My preferences', async ({ page }) => {
     await assertPageHealth(page, '/web/settings/preferences');
     await expect(page.locator('#home')).toBeVisible();

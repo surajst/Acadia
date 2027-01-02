@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" style="height:100vh; height:100dvh; overflow:hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Observations &amp; reports &middot; ACADIA</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="icon" type="image/png" href="/images/acadia-logo.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <style>
+        .ob-field { display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--text-2); }
+        .ob-input { border:1px solid var(--line); border-radius:var(--r-sm); padding:7px 10px; font-size:14px;
+                    background:var(--surface); font-weight:400; color:var(--text-1); }
+        .ob-table-wrap { overflow-x:auto; max-height:360px; overflow-y:auto; }
+        .ob-table { width:100%; border-collapse:collapse; font-size:13px; }
+        .ob-table th { text-align:center; font-size:11px; letter-spacing:.04em; text-transform:uppercase; color:var(--text-3);
+                       padding:12px 8px 6px; position:sticky; top:0; background:var(--surface); }
+        .ob-table th:first-child, .ob-table td:first-child { text-align:left; padding-left:16px; }
+        .ob-table td { padding:8px; border-top:1px solid var(--line); text-align:center; }
+        .ob-table tr.on td { background:var(--brand-50); }
+        .ob-gap { color:#b45309; font-weight:700; }
+        .ob-two { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:12px; align-items:start; }
+        @media (max-width: 900px) { .ob-two { grid-template-columns:1fr; } }
+        .ob-list { display:grid; gap:0; }
+        .ob-item { display:grid; grid-template-columns:auto 1fr auto; gap:12px; padding:12px 16px; border-top:1px solid var(--line); align-items:start; }
+        .ob-item img { width:64px; height:64px; object-fit:cover; border-radius:10px; }
+        .ob-tag { font-size:11px; font-weight:700; color:var(--brand); background:var(--brand-50); border-radius:999px; padding:2px 8px; }
+        .ob-private { font-size:11px; font-weight:700; color:var(--text-3); background:var(--surface-2, #f1f5f9); border-radius:999px; padding:2px 8px; }
+        .btn-link { border:none; background:none; font-size:12px; font-weight:600; color:var(--text-3); text-decoration:underline; cursor:pointer; padding:0; }
+        .btn-quiet { border:1px solid var(--line); background:var(--surface); border-radius:var(--r-sm);
+                     padding:7px 14px; font-size:13px; font-weight:600; color:var(--text-2); cursor:pointer; }
+        .ob-note { font-size:12px; color:var(--text-3); }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+
+    <div class="shell-main">
+        <header th:replace="~{fragments/shell :: topbar('Observations & reports', 'What each child does, across the NCF Foundational Stage areas')}"></header>
+
+        <div class="shell-body">
+            <div class="shell-content" style="max-width:1200px; display:grid; gap:12px;">
+
+                <form method="get" action="/web/teacher/observations" class="card p-4" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;" data-ob-picker>
+                    <label class="ob-field">Class
+                        <select name="classId" class="ob-input" data-ob-class>
+                            <option th:each="c : ${journal.classes()}" th:value="${c.id()}" th:text="${c.label()}"
+                                    th:selected="${c.id() == journal.classId()}">Nursery A</option>
+                        </select>
+                    </label>
+                    <p th:if="${saved}" data-ob-saved role="status" style="font-size:13px; color:var(--success-ink, #047857); flex-basis:100%;"
+                       th:text="${saved}">Saved.</p>
+                    <p th:if="${error}" data-ob-error role="alert" style="font-size:13px; color:var(--danger, #b91c1c); flex-basis:100%;"
+                       th:text="${error}">Error</p>
+                </form>
+
+                <div th:if="${journal.classId() == null}" class="card py-4 px-6" data-ob-empty style="max-height:100px;">
+                    <p style="font-weight:600;">No nursery classes here.</p>
+                    <p style="font-size:13px; color:var(--text-3);">Observations are for Pre-Nursery to UKG classes you teach.</p>
+                </div>
+
+                <div th:if="${journal.classId() != null}" class="card" style="padding:0;" data-ob-coverage>
+                    <div style="padding:12px 16px 0;">
+                        <h2 style="font-size:15px; font-weight:700;">Observations so far</h2>
+                        <p class="ob-note">Choose a child to add an observation. An orange 0 is an area with nothing noted yet.</p>
+                    </div>
+                    <div class="ob-table-wrap">
+                        <table class="ob-table">
+                            <tr>
+                                <th>Child</th>
+                                <th th:each="a : ${journal.areas()}" th:text="${a.shortLabel()}" th:title="${a.label()}">Physical</th>
+                                <th>All</th>
+                            </tr>
+                            <tr th:each="c : ${journal.children()}" th:classappend="${c.studentId() == journal.studentId()} ? 'on' : ''"
+                                th:attr="data-coverage=${c.name()}">
+                                <td><a th:href="@{/web/teacher/observations(classId=${journal.classId()}, studentId=${c.studentId()})}"
+                                       style="font-weight:700; color:var(--text-1);" th:text="${c.name()}">Aarav Mehta</a></td>
+                                <td th:each="a : ${journal.areas()}" th:with="n=${c.byArea().get(a.key())}"
+                                    th:classappend="${n == 0} ? 'ob-gap' : ''" th:text="${n}">0</td>
+                                <td style="font-weight:700;" th:text="${c.total()}">0</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div th:if="${journal.studentId() != null}" class="ob-two">
+                    <div style="display:grid; gap:12px;">
+                        <form method="post" action="/web/teacher/observations/add" enctype="multipart/form-data"
+                              class="card p-4" style="display:grid; gap:10px;" data-ob-add>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="hidden" name="classId" th:value="${journal.classId()}"/>
+                            <input type="hidden" name="studentId" th:value="${journal.studentId()}"/>
+                            <h2 style="font-size:15px; font-weight:700;" th:text="${'New observation for ' + journal.childName()}">New observation</h2>
+                            <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px;">
+                                <label class="ob-field">Area
+                                    <select name="area" class="ob-input" required data-ob-area>
+                                        <option value="">Choose an area…</option>
+                                        <option th:each="a : ${journal.areas()}" th:value="${a.key()}" th:text="${a.label()}">Physical development</option>
+                                    </select>
+                                </label>
+                                <label class="ob-field">Date
+                                    <input type="date" name="observedOn" class="ob-input" required th:value="${today}" th:attr="max=${today}">
+                                </label>
+                            </div>
+                            <label class="ob-field">What they did
+                                <textarea name="note" class="ob-input" rows="3" maxlength="600" required data-ob-note
+                                          placeholder="e.g. Built a tower of eight blocks and counted them aloud"></textarea>
+                            </label>
+                            <label class="ob-field" th:if="${journal.photoConsent()}">Photo (optional)
+                                <input type="file" name="photo" accept="image/jpeg,image/png" class="ob-input" data-ob-photo>
+                            </label>
+                            <p th:unless="${journal.photoConsent()}" class="ob-note" data-ob-no-consent>
+                                No photo consent on file for this child, so notes only.
+                            </p>
+                            <label style="font-size:13px; display:flex; gap:8px; align-items:center;">
+                                <input type="checkbox" name="shared" value="1" checked data-ob-shared>
+                                Share with the parents now (otherwise it's kept for the term report)
+                            </label>
+                            <div style="display:flex; justify-content:flex-end;">
+                                <button type="submit" class="btn btn-primary" style="padding:8px 20px; font-size:14px;">Save observation</button>
+                            </div>
+                        </form>
+
+                        <div class="card" style="padding:0;" data-ob-list>
+                            <div style="padding:12px 16px;"><h2 style="font-size:15px; font-weight:700;"
+                                th:text="${journal.childName() + '’s observations'}">Observations</h2></div>
+                            <p th:if="${journal.observations().isEmpty()}" class="ob-note" style="padding:0 16px 14px;" data-ob-none>Nothing noted yet.</p>
+                            <div class="ob-list">
+                                <div class="ob-item" th:each="o : ${journal.observations()}" th:attr="data-observation=${o.area()}">
+                                    <a th:if="${o.thumbUrl() != null}" th:href="${o.photoUrl()}" target="_blank" rel="noopener">
+                                        <img th:src="${o.thumbUrl()}" alt="Photo with this observation"></a>
+                                    <span th:if="${o.thumbUrl() == null}"></span>
+                                    <div style="display:grid; gap:4px;">
+                                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                            <span class="ob-tag" th:text="${o.area()}">Physical development</span>
+                                            <span th:unless="${o.shared()}" class="ob-private">For the report only</span>
+                                            <span class="ob-note" th:text="${o.date()}">12 Jan 2027</span>
+                                        </div>
+                                        <p style="font-size:14px;" th:text="${o.note()}">Note</p>
+                                    </div>
+                                    <form th:if="${o.canDelete()}" method="post" th:action="@{/web/teacher/observations/{id}/delete(id=${o.id()})}">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                        <input type="hidden" name="classId" th:value="${journal.classId()}"/>
+                                        <input type="hidden" name="studentId" th:value="${journal.studentId()}"/>
+                                        <button type="submit" class="btn-link" data-ob-delete>Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card p-4" style="display:grid; gap:10px;" data-ob-reports>
+                        <h2 style="font-size:15px; font-weight:700;">Term reports</h2>
+                        <p class="ob-note">Built from the observations in the term. Parents see a report once you publish it.</p>
+                        <div th:each="r : ${journal.reports()}" style="display:flex; justify-content:space-between; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:8px;"
+                             th:attr="data-report=${r.title()}">
+                            <a th:href="@{/web/teacher/observations/report/{id}(id=${r.id()})}" style="font-weight:700; color:var(--text-1);">
+                                <span th:text="${r.title()}">Term 1</span>
+                                <span class="ob-note" style="display:block; font-weight:400;" th:text="${r.period()}">period</span></a>
+                            <span th:class="${r.published()} ? 'ob-tag' : 'ob-private'" th:text="${r.published()} ? 'Published' : 'Draft'">Draft</span>
+                        </div>
+                        <form method="post" action="/web/teacher/observations/report/create" style="display:grid; gap:8px; border-top:1px solid var(--line); padding-top:10px;"
+                              data-ob-new-report>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="hidden" name="classId" th:value="${journal.classId()}"/>
+                            <input type="hidden" name="studentId" th:value="${journal.studentId()}"/>
+                            <label class="ob-field">New report
+                                <input name="title" class="ob-input" maxlength="60" required placeholder="e.g. Term 1" data-ob-report-title>
+                            </label>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <label class="ob-field">From <input type="date" name="from" class="ob-input" required data-ob-report-from></label>
+                                <label class="ob-field">To <input type="date" name="to" class="ob-input" required th:value="${today}" data-ob-report-to></label>
+                            </div>
+                            <button type="submit" class="btn-quiet">Start report</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.querySelectorAll('[data-ob-class]').forEach(function (el) {
+        el.addEventListener('change', function () { el.form.submit(); });
+    });
+</script>
+</body>
+</html>

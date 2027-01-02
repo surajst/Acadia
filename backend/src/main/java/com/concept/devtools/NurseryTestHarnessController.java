@@ -119,6 +119,11 @@ public class NurseryTestHarnessController {
                 .filter(s -> "Aarav".equals(s.getFirstName())).map(Student::getId).findFirst().orElseThrow();
         students.addParent("Priya", "Mehta", null, aarav, "parent@sprouts.test", password, tenantId, yearId, admin);
         pickupContacts.add(aarav, "Ramesh Mehta", "Grandfather", null, tenantId, admin);
+        // Aarav's parents agreed to photos; Diya's didn't.
+        studentRepository.findByIdAndTenantId(aarav, tenantId).ifPresent(s -> {
+            s.setPhotoConsent(true);
+            studentRepository.save(s);
+        });
         out.put("aaravId", aarav);
         out.put("status", "built");
         out.put("subdomain", SUBDOMAIN);

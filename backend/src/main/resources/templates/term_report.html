@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" style="height:100vh; height:100dvh; overflow:hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${report.childName() + ' · ' + report.title() + ' · ACADIA'}">Term report · ACADIA</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="icon" type="image/png" href="/images/acadia-logo.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <style>
+        .tr-field { display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--text-2); }
+        .tr-input { border:1px solid var(--line); border-radius:var(--r-sm); padding:7px 10px; font-size:14px;
+                    background:var(--surface); font-weight:400; color:var(--text-1); }
+        .tr-area { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:16px; padding:14px 16px; border-top:1px solid var(--line); }
+        @media (max-width: 900px) { .tr-area { grid-template-columns:1fr; } }
+        .tr-evidence { font-size:13px; color:var(--text-2); display:grid; gap:6px; max-height:180px; overflow-y:auto; }
+        .tr-evidence li { list-style:none; border-left:3px solid var(--brand-100, #e0e7ff); padding-left:8px; }
+        .tr-note { font-size:12px; color:var(--text-3); }
+        .pill input { position:absolute; opacity:0; pointer-events:none; }
+        .pill span { display:inline-block; padding:5px 12px; border-radius:999px; border:1px solid var(--line);
+                     font-size:12px; font-weight:600; color:var(--text-2); background:var(--surface); cursor:pointer; }
+        .pill input:checked + span { background:var(--brand-50); border-color:var(--brand); color:var(--brand); }
+        .pill input:focus-visible + span { outline:2px solid var(--brand); outline-offset:1px; }
+        .btn-quiet { border:1px solid var(--line); background:var(--surface); border-radius:var(--r-sm);
+                     padding:8px 16px; font-size:14px; font-weight:600; color:var(--text-2); cursor:pointer; }
+        .tr-actions { position:sticky; bottom:0; display:flex; justify-content:space-between; gap:12px; align-items:center;
+                      padding:12px 16px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md, 12px); }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+
+    <div class="shell-main">
+        <header th:replace="~{fragments/shell :: topbar('Observations & reports', 'A term report, built from what you saw')}"></header>
+
+        <div class="shell-body">
+            <div class="shell-content" style="max-width:1100px; display:grid; gap:12px;">
+
+                <div class="card p-4" style="display:grid; gap:6px;">
+                    <a th:href="@{/web/teacher/observations(studentId=${report.studentId()})}" class="tr-note">&larr; Back to observations</a>
+                    <h2 style="font-size:18px; font-weight:700;" data-tr-title th:text="${report.childName() + ' · ' + report.title()}">Aarav · Term 1</h2>
+                    <p class="tr-note" th:text="${report.period() + (report.published() ? ' · Published' : ' · Draft')}" data-tr-state>period</p>
+                    <p th:if="${saved}" data-tr-saved role="status" style="font-size:13px; color:var(--success-ink, #047857);" th:text="${saved}">Saved.</p>
+                    <p th:if="${error}" data-tr-error role="alert" style="font-size:13px; color:var(--danger, #b91c1c);" th:text="${error}">Error</p>
+                </div>
+
+                <form method="post" th:action="@{/web/teacher/observations/report/{id}/save(id=${report.id()})}"
+                      style="display:grid; gap:12px;" data-tr-form>
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <div class="card" style="padding:0;">
+                        <div class="tr-area" th:each="a : ${report.areas()}" th:attr="data-area=${a.key()}">
+                            <div style="display:grid; gap:8px; align-content:start;">
+                                <h3 style="font-size:15px; font-weight:700;" th:text="${a.label()}">Physical development</h3>
+                                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                    <label class="pill" th:each="l : ${levels}">
+                                        <input type="radio" th:name="${'level.' + a.key()}" th:value="${l.name()}"
+                                               th:checked="${a.progress() == l.name()}"><span th:text="${l.label()}">Developing well</span></label>
+                                </div>
+                                <label class="tr-field">Comment for the parents
+                                    <textarea class="tr-input" rows="3" maxlength="800" th:name="${'comment.' + a.key()}"
+                                              th:text="${a.comment()}" placeholder="What you saw, and what comes next"></textarea>
+                                </label>
+                            </div>
+                            <div>
+                                <p class="tr-field" style="margin-bottom:6px;" th:text="${'Noted this term (' + a.evidence().size() + ')'}">Noted this term</p>
+                                <p th:if="${a.evidence().isEmpty()}" class="tr-note">Nothing noted in this area during the term.</p>
+                                <ul class="tr-evidence">
+                                    <li th:each="o : ${a.evidence()}"><span class="tr-note" th:text="${o.date()}">date</span>
+                                        <span th:text="${' — ' + o.note()}">note</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card p-4">
+                        <label class="tr-field">Overall comment
+                            <textarea name="overall" class="tr-input" rows="3" maxlength="1500" th:text="${report.overallComment()}"
+                                      placeholder="A few lines about the child's term as a whole" data-tr-overall></textarea>
+                        </label>
+                    </div>
+
+                    <div class="tr-actions">
+                        <span class="tr-note">Publishing needs a choice in every area. Parents are told once.</span>
+                        <div style="display:flex; gap:8px;">
+                            <button type="submit" class="btn-quiet" data-tr-save>Save draft</button>
+                            <button type="submit" name="publish" value="1" class="btn btn-primary" style="padding:8px 20px; font-size:14px;"
+                                    data-tr-publish th:text="${report.published()} ? 'Save changes' : 'Publish to parents'">Publish to parents</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

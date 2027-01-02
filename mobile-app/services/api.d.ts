@@ -238,6 +238,21 @@ export type PickupToday = {
   arrivedAt: string | null; collectedAt: string | null; collectedBy: string | null; offList: boolean;
 };
 export function getParentPickupToday(studentId?: string): Promise<PickupToday>;
+export type ObservationRow = {
+  id: string; date: string; areaKey: string; area: string; note: string;
+  thumbUrl: string | null; photoUrl: string | null; shared: boolean; canDelete: boolean;
+};
+export type ProgressReportRow = { id: string; title: string; period: string; published: boolean };
+export type ParentJourney = { available: boolean; childName: string | null; observations: ObservationRow[]; reports: ProgressReportRow[] };
+export type ProgressAreaLine = {
+  key: string; label: string; progress: string | null; progressLabel: string | null; comment: string | null; evidence: ObservationRow[];
+};
+export type ProgressReport = {
+  id: string; studentId: string; childName: string; title: string; period: string; published: boolean;
+  overallComment: string | null; areas: ProgressAreaLine[];
+};
+export function getParentJourney(studentId?: string): Promise<ParentJourney>;
+export function getParentProgressReport(id: string): Promise<ProgressReport>;
 
 export function getSupportedLanguages(): Promise<ApiObject[]>;
 export function setPreferredLanguage(language: string): Promise<ApiObject>;

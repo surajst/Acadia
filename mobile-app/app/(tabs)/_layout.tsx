@@ -248,6 +248,8 @@ export default function TabLayout() {
         <Stack.Screen name="fees" options={{ title: SCREEN_TITLES.fees }} />
         <Stack.Screen name="bus" options={{ title: SCREEN_TITLES.bus }} />
         <Stack.Screen name="daily-report" options={{ headerShown: false, title: SCREEN_TITLES['daily-report'] }} />
+        <Stack.Screen name="journey" options={{ headerShown: false, title: SCREEN_TITLES.journey }} />
+        <Stack.Screen name="progress-report" options={{ headerShown: false, title: SCREEN_TITLES['progress-report'] }} />
         <Stack.Screen name="announcements" options={{ title: SCREEN_TITLES.announcements }} />
         <Stack.Screen name="messages" options={{ title: SCREEN_TITLES.messages }} />
         <Stack.Screen name="profile" options={{ title: SCREEN_TITLES.profile }} />

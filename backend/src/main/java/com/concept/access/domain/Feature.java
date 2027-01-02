@@ -38,6 +38,8 @@ public enum Feature {
             EnumSet.of(ADMIN, TEACHER), SchoolCapabilities.Need.EARLY_YEARS, null),
     PICKUP(MenuGroup.STUDENTS, null, "/web/teacher/pickup", "Drop-off & pick-up", null,
             EnumSet.of(ADMIN, TEACHER), SchoolCapabilities.Need.EARLY_YEARS, null),
+    OBSERVATIONS(MenuGroup.STUDENTS, null, "/web/teacher/observations", "Observations & reports", null,
+            EnumSet.of(ADMIN, TEACHER), SchoolCapabilities.Need.EARLY_YEARS, null),
     IMPORT_EXPORT(MenuGroup.STUDENTS, null, "/web/management/upload", "Import & export", null,
             EnumSet.of(ADMIN), SchoolCapabilities.Need.NONE, null, "/web/admin/export"),
 

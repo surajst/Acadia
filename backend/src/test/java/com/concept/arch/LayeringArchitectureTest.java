@@ -280,6 +280,11 @@ class LayeringArchitectureTest {
             "ClassDay",
             // Nursery pick-up (V42): tenant_id, no academic year, for the same reason.
             "Pickup",
+            // Nursery observations and term reports (V43): tenant_id, no academic
+            // year. A report's area lines hang off the report, read only after it.
+            "Observation",
+            "TermReport",
+            "TermReportArea",
 
             // Scoped through the student they hang off. Their repositories
             // expose findByIdAndStudentTenantId / findByStatusAndStudentTenantId
