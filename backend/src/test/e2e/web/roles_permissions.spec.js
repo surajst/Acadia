@@ -51,4 +51,25 @@ test.describe('Roles and permissions', () => {
     const res = await page.request.get('/web/admin/roles');
     expect(res.status()).toBe(403);
   });
+  test('the app is told which pages are off, so it can leave them out', async ({ page, request }) => {
+    await login(page, 'admin@greenwood.com');
+    await setTeacherMessages(page, 'NONE');
+
+    const signIn = await request.post('/api/mobile/auth/login', {
+      data: { email: 'teacher@greenwood.com', password: process.env.DEMO_ADMIN_PASSWORD },
+    });
+    expect(signIn.ok()).toBeTruthy();
+    const auth = { Authorization: `Bearer ${(await signIn.json()).token}` };
+
+    const res = await request.get('/api/mobile/user/access', { headers: auth });
+    expect(res.status()).toBe(200);
+    const { features } = await res.json();
+    expect(features.MESSAGES).toBe('NONE');
+    expect(features.GRADEBOOK).toBe('FULL');
+
+    // Signed out, the app is told nothing.
+    expect((await request.get('/api/mobile/user/access')).status()).toBe(401);
+
+    await setTeacherMessages(page, 'FULL');
+  });
 });

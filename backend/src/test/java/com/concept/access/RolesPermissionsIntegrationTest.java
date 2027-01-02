@@ -123,6 +123,15 @@ class RolesPermissionsIntegrationTest {
     }
 
     @Test
+    void theAppIsToldWhatIsOff() throws Exception {
+        saveAsAdmin("TEACHER", "MESSAGES", "NONE", "MY_TASKS", "VIEW");
+        String json = mockMvc.perform(get("/api/mobile/user/access").with(user(teacher).roles("TEACHER")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(json).contains("\"MESSAGES\":\"NONE\"", "\"MY_TASKS\":\"VIEW\"",
+                "\"DAILY_ATTENDANCE\":\"FULL\"", "\"FEE_LEDGER\":\"NONE\"");
+    }
+
+    @Test
     void aFormCannotGrantMoreThanARoleHasOrTouchAdmins() throws Exception {
         saveAsAdmin("PRINCIPAL", "TIMETABLE", "NONE", "FEE_LEDGER", "FULL", "MY_PREFERENCES", "NONE");
         assertThat(stored.findByTenantId(tenantId)).isEmpty();

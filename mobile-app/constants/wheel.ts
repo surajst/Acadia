@@ -99,6 +99,22 @@ const FAMILY_STUDENT: WheelOption[] = [
   { key: 'parent',  label: 'Parent',  route: '/switch-parent', icon: { ios: 'lock',   android: 'lock',   web: 'lock' } },
 ];
 
+/**
+ * Which item in the school's Roles & permissions each teacher destination
+ * belongs to. When the admin turns one off for teachers, the server refuses it,
+ * so the wheel leaves it out. Timetable belongs to none: it is never turned off.
+ */
+export const TEACHER_WHEEL_FEATURE: Record<string, string> = {
+  classes: 'DAILY_ATTENDANCE',
+  tasks: 'MY_TASKS',
+  newTask: 'MY_TASKS',
+  gradebook: 'GRADEBOOK',
+  verification: 'WORK_REVIEW',
+  messages: 'MESSAGES',
+  videos: 'VIDEOS',
+  photos: 'PHOTOS',
+};
+
 const BY_ROLE: Record<string, WheelOption[]> = {
   STUDENT, PARENT, TEACHER, DRIVER, FAMILY_PARENT, FAMILY_STUDENT,
 };

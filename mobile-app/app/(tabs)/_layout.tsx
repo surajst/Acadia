@@ -119,20 +119,25 @@ export default function TabLayout() {
         for (const resp of responses) {
           if (await endedSession(resp)) return;
         }
-        // And a failure that is not a 401 must not be parsed as data: an error
-        // body is JSON too, and .value ?? [] turns it into an empty list.
-        const failed = responses.find((r) => !r.ok);
+        // A 403 is the school's Roles & permissions at work: the admin has
+        // turned that part off for teachers. It is an answer, not a failure --
+        // that piece is left empty and the rest of the home screen still loads.
+        // Before, one refused request threw and took the whole screen with it.
+        // Any other failure must not be parsed as data: an error body is JSON
+        // too, and .value ?? [] turns it into an empty list.
+        const failed = responses.find((r) => !r.ok && r.status !== 403);
         if (failed) {
           throw new Error(`Request failed with ${failed.status}`);
         }
+        const bodyOf = async (r: Response) => (r.status === 403 ? null : r.json());
 
-        const classes = await classesResp.json();
-        const tasksRaw = await tasksResp.json();
-        const tasks = Array.isArray(tasksRaw) ? tasksRaw : (tasksRaw.value ?? []);
-        const attendanceSummary = await attendanceSummaryResp.json();
-        const timetableRaw = await timetableResp.json();
-        const timetable = Array.isArray(timetableRaw) ? timetableRaw : (timetableRaw.value ?? []);
-        const queue = await queueResp.json();
+        const classes = (await bodyOf(classesResp)) ?? [];
+        const tasksRaw = await bodyOf(tasksResp);
+        const tasks = !tasksRaw ? [] : Array.isArray(tasksRaw) ? tasksRaw : (tasksRaw.value ?? []);
+        const attendanceSummary = (await bodyOf(attendanceSummaryResp)) ?? {};
+        const timetableRaw = await bodyOf(timetableResp);
+        const timetable = !timetableRaw ? [] : Array.isArray(timetableRaw) ? timetableRaw : (timetableRaw.value ?? []);
+        const queue = await bodyOf(queueResp);
         setData({ teacher: true, classes, tasks, attendanceSummary, timetable, queue });
       } else if (role === ROLE_DRIVER) {
         const token = await AsyncStorage.getItem('userToken');

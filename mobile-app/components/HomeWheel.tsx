@@ -2,7 +2,8 @@ import { useContext, useMemo } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
 import { DataContext } from '../app/(tabs)/_layout';
-import { wheelOptionsFor, wheelRole } from '../constants/wheel';
+import { TEACHER_WHEEL_FEATURE, wheelOptionsFor, wheelRole } from '../constants/wheel';
+import { useFeatureAccess } from '../hooks/useFeatureAccess';
 import { useProfilePhoto } from '../context/ProfilePhotoContext';
 import Avatar from './ui/Avatar';
 import UserWheel from './ui/UserWheel';
@@ -20,7 +21,16 @@ export default function HomeWheel({ onHubPress }: { onHubPress?: () => void }) {
   const { data } = useContext(DataContext);
   const { photoUri, pickAndUpload } = useProfilePhoto();
 
-  const options = useMemo(() => wheelOptionsFor(role), [role]);
+  const access = useFeatureAccess();
+
+  // A teacher's destinations the school has turned off are left out: the
+  // server would refuse them, and a button that opens an error is worse than
+  // no button.
+  const options = useMemo(() => {
+    const all = wheelOptionsFor(role);
+    if (role !== 'TEACHER') return all;
+    return all.filter((o) => !TEACHER_WHEEL_FEATURE[o.key] || access.can(TEACHER_WHEEL_FEATURE[o.key]));
+  }, [role, access]);
 
   // AuthContext is the fast path (it is hydrated from AsyncStorage before any
   // request lands); the dashboard payload is the fallback for a cold install.

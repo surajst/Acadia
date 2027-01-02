@@ -7,6 +7,7 @@ import UnreadStrip from './ui/UnreadStrip';
 import { useProfilePhoto } from '../context/ProfilePhotoContext';
 import { SectionLabel, QuestCard, NextClassCard } from './ui/TodaySection';
 import { useTheme, type Theme } from '../context/ThemeContext';
+import { useFeatureAccess } from '../hooks/useFeatureAccess';
 
 /**
  * The teacher home screen, on the same shape as the student's: gradient
@@ -33,6 +34,11 @@ export default function TeacherDashboard({
   const s = useMemo(() => makeStyles(T), [T]);
   const router = useRouter();
   const { photoUri } = useProfilePhoto();
+  // What the school lets teachers use (Roles & permissions on the web). A card
+  // for something turned off would lead to a refusal, so it is not shown.
+  const access = useFeatureAccess();
+  const canRegister = access.can('DAILY_ATTENDANCE');
+  const canReview = access.can('WORK_REVIEW');
   const timetable: any[] = Array.isArray(data.timetable) ? data.timetable : [];
   const summary = data.attendanceSummary ?? {};
   const marked = summary.markedToday ?? 0;
@@ -66,11 +72,11 @@ export default function TeacherDashboard({
         // (tabs)/attendance.tsx is the parent's attendance calendar and answers a
         // teacher with "Parent View Only", so this control has been landing staff
         // on a lock screen. Their register is taken from My Classes.
-        onRegisterPress={() => router.push('/teacher')}
+        onRegisterPress={canRegister ? () => router.push('/teacher') : undefined}
       />
 
       <View style={s.body}>
-        {(pendingReviews > 0 || next) && (
+        {((canReview && pendingReviews > 0) || next) && (
           <View style={s.section}>
             <SectionLabel
               label="TODAY"
@@ -78,7 +84,7 @@ export default function TeacherDashboard({
               onAction={timetable.length ? () => router.push('/timetable') : undefined}
             />
 
-            {pendingReviews > 0 && (
+            {canReview && pendingReviews > 0 && (
               <QuestCard
                 title={`${pendingReviews} waiting on you`}
                 subtitle="Milestone submissions and syllabus sign-offs"
@@ -94,7 +100,7 @@ export default function TeacherDashboard({
                 subject={next.subjectName || 'Class'}
                 room={next.roomNumber}
                 note={next.attendanceMarked ? 'Attendance marked' : 'Attendance not marked'}
-                onPress={() => router.push('/teacher')}
+                onPress={canRegister ? () => router.push('/teacher') : undefined}
               />
             )}
           </View>

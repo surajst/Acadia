@@ -128,6 +128,13 @@ export const getStudentDashboard = async () => {
   return response.data;
 };
 
+// What the signed-in staff member may use, from the school's Roles &
+// permissions: { features: { MESSAGES: 'NONE' | 'VIEW' | 'FULL', ... } }.
+export const getMyAccess = async () => {
+  const response = await api.get('/user/access');
+  return response.data;
+};
+
 export const getParentDashboard = async (studentId) => {
   const response = await api.get('/parent/dashboard', { params: studentId ? { studentId } : {} });
   return response.data;
