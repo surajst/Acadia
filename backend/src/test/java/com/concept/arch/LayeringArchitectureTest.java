@@ -71,6 +71,7 @@ class LayeringArchitectureTest {
                     "com.concept.demoschool..",
                     "com.concept.tenup..",
                     "com.concept.access..",
+                    "com.concept.nursery..",
                     "com.concept.shared.."
             );
 
@@ -272,6 +273,11 @@ class LayeringArchitectureTest {
             // One person's exceptions (V40): tenant_id, no academic year. Read
             // by findByUserIdAndTenantId / findByTenantId only.
             "UserFeatureAccess",
+            // Nursery daily reports (V41): tenant_id, no academic year -- a
+            // child's day belongs to the date, not the school year. Read only
+            // by tenant-and-student or tenant-and-section lookups.
+            "DailyReport",
+            "ClassDay",
 
             // Scoped through the student they hang off. Their repositories
             // expose findByIdAndStudentTenantId / findByStatusAndStudentTenantId
@@ -366,7 +372,7 @@ class LayeringArchitectureTest {
             "access", "admissions", "demoschool", "roster", "attendance", "fees", "staff", "rewards", "transport", "console",
             "dashboard", "messaging", "parent", "timetable", "assignment", "student",
             "tasks", "assessment", "oversight", "curriculum", "teacher", "notification", "video", "gallery",
-            "export", "shared", "academics", "recognition", "family", "tenup");
+            "export", "shared", "academics", "recognition", "family", "tenup", "nursery");
 
     /**
      * Packages that do not follow the web/app/data slice template, with the

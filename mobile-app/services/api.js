@@ -726,6 +726,22 @@ export const getParentBusLocation = async (studentId) => {
   return response.data;
 };
 
+/**
+ * A nursery child's day, as the teacher sent it. `available` is false when the
+ * child is not in a nursery class, and the app then offers no daily report.
+ */
+export const getParentDailyReport = async (studentId, date) => {
+  const token = await AsyncStorage.getItem('userToken');
+  const params = {};
+  if (studentId) params.studentId = studentId;
+  if (date) params.date = date;
+  const response = await axios.get(`${BASE_HOST}/api/mobile/parent/daily-report`, {
+    params,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.data;
+};
+
 // ─── Language: translate + text-to-speech / speech-to-text ─────────────────
 
 export const getSupportedLanguages = async () => {

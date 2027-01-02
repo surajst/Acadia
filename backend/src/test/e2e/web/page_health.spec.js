@@ -76,6 +76,12 @@ test.describe('Admin Page Health', () => {
     await expect(page.locator('[data-person-form]')).toBeVisible();
   });
 
+  test('Daily report (nursery)', async ({ page }) => {
+    // Greenwood has no nursery classes, so the page opens on its empty state.
+    await assertPageHealth(page, '/web/teacher/daily-report');
+    await expect(page.locator('[data-dr-empty]')).toBeVisible();
+  });
+
   test('My preferences', async ({ page }) => {
     await assertPageHealth(page, '/web/settings/preferences');
     await expect(page.locator('#home')).toBeVisible();

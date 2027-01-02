@@ -3,6 +3,7 @@ import { useContext, useMemo } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { DataContext } from '../app/(tabs)/_layout';
 import { TEACHER_WHEEL_FEATURE, wheelOptionsFor, wheelRole } from '../constants/wheel';
+import { useDailyReportAvailable } from '../hooks/useDailyReportAvailable';
 import { useFeatureAccess } from '../hooks/useFeatureAccess';
 import { useProfilePhoto } from '../context/ProfilePhotoContext';
 import Avatar from './ui/Avatar';
@@ -22,15 +23,18 @@ export default function HomeWheel({ onHubPress }: { onHubPress?: () => void }) {
   const { photoUri, pickAndUpload } = useProfilePhoto();
 
   const access = useFeatureAccess();
+  const nursery = useDailyReportAvailable(role === 'PARENT');
 
   // A teacher's destinations the school has turned off are left out: the
   // server would refuse them, and a button that opens an error is worse than
   // no button.
   const options = useMemo(() => {
     const all = wheelOptionsFor(role);
+    // The daily report is for nursery children only.
+    if (role === 'PARENT') return all.filter((o) => o.key !== 'daily' || nursery);
     if (role !== 'TEACHER') return all;
     return all.filter((o) => !TEACHER_WHEEL_FEATURE[o.key] || access.can(TEACHER_WHEEL_FEATURE[o.key]));
-  }, [role, access]);
+  }, [role, access, nursery]);
 
   // AuthContext is the fast path (it is hydrated from AsyncStorage before any
   // request lands); the dashboard payload is the fallback for a cold install.

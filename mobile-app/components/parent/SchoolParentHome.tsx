@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useProfilePhoto } from '@/context/ProfilePhotoContext';
-import { getConversations, getParentAttendance } from '../../services/api';
+import { getConversations, getParentAttendance, getParentDailyReport, type DailyReportView } from '../../services/api';
 import { wheelOptionsFor } from '../../constants/wheel';
 import { useCached } from '../../utils/cache';
 import BellButton from '../brand/BellButton';
@@ -52,6 +52,10 @@ export default function SchoolParentHome({ data, parentFirstName, refreshing, on
   const { data: conversations, refresh: refreshConversations } = useCached<Conversation[]>('messages/conversations', getConversations as unknown as () => Promise<Conversation[]>);
   const { data: inbox, refresh: refreshInbox } = useInbox();
   const { unread, refreshUnread } = useUnread();
+  // A nursery child's day, once the teacher has sent it.
+  const fetchDaily = useCallback(
+    () => (childId ? getParentDailyReport(childId) : Promise.resolve(null as unknown as DailyReportView)), [childId]);
+  const { data: daily, refresh: refreshDaily } = useCached<DailyReportView>(`parent/daily/${childId ?? 'none'}`, fetchDaily);
 
   const level: number = data.metrics?.scholarLevel ?? 1;
   const score = averageScore(data.subjectPerformance);
@@ -67,12 +71,16 @@ export default function SchoolParentHome({ data, parentFirstName, refreshing, on
 
   // Every place a parent can go that has no tab of its own.
   const tabRoutes = new Set(PARENT_TABS.map((t) => t.route));
+  const nursery = !!daily?.available;
+  const todayIso = new Date(now).toLocaleDateString('en-CA');
+  const dayIsHere = nursery && daily?.report?.date === todayIso;
   const tiles = wheelOptionsFor('PARENT').filter((o) => !tabRoutes.has(o.route))
+    .filter((o) => o.key !== 'daily' || nursery)
     .map((o) => ({ key: o.key, label: o.label, ...(TILE_LOOK[o.key] ?? { glyph: 'star', tone: 'violet' } as const), onPress: go(o.route) }));
 
   const reload = () => {
     onRefresh();
-    [refreshSubjects, refreshRegister, refreshConversations, refreshInbox].forEach((r) => r().catch(() => {}));
+    [refreshSubjects, refreshRegister, refreshConversations, refreshInbox, refreshDaily].forEach((r) => r().catch(() => {}));
     void refreshUnread();
   };
 
@@ -97,6 +105,12 @@ export default function SchoolParentHome({ data, parentFirstName, refreshing, on
             {today ? (
               <ToneRow tone={today.tone} glyph={today.glyph} title={today.title} detail={['Today', classLabel(child)].filter(Boolean).join(' · ')}
                 onPress={go('/attendance')} testID="parent-attendance-today" />
+            ) : null}
+
+            {dayIsHere ? (
+              <ToneRow tone="coral" glyph="clipboard" title={`${name}’s day is here`}
+                detail={[daily?.report?.mood, daily?.report?.nap ? 'Nap noted' : null].filter(Boolean).join(' · ') || 'From the teacher'}
+                onPress={go(`/daily-report?studentId=${childId}`)} testID="parent-daily-today" />
             ) : null}
 
             {fees ? (

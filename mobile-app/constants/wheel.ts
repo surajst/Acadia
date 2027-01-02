@@ -54,6 +54,8 @@ const STUDENT: WheelOption[] = [
 ];
 
 const PARENT: WheelOption[] = [
+  // Shown only to parents of a nursery child: see useDailyReportAvailable.
+  { key: 'daily',       label: 'Daily report', route: '/daily-report', icon: { ios: 'sun.max', android: 'wb_sunny', web: 'wb_sunny' } },
   { key: 'attendance',  label: 'Attendance',  route: '/attendance',    icon: { ios: 'calendar',   android: 'event',             web: 'event' } },
   { key: 'fees',        label: 'Fees',        route: '/fees',          icon: { ios: 'creditcard', android: 'payments',          web: 'payments' } },
   { key: 'performance', label: 'Performance', route: '/performance',   icon: { ios: 'chart.bar',  android: 'bar_chart',         web: 'bar_chart' } },

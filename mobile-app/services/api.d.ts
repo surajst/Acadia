@@ -226,6 +226,13 @@ export function getParentMessageTeachers(studentId?: string): Promise<ApiObject[
 export function getMyBusRoute(): Promise<ApiObject>;
 export function pingDriverLocation(latitude: number, longitude: number): Promise<ApiObject>;
 export function getParentBusLocation(studentId?: string): Promise<ApiObject>;
+export type DailyReportMeal = { meal: string; eaten: string; code: string };
+export type DailyReport = {
+  date: string; mood: string | null; meals: DailyReportMeal[]; nap: string | null;
+  toiletVisits: number | null; requests: string[]; note: string | null; activities: string | null;
+};
+export type DailyReportView = { available: boolean; childName: string | null; report: DailyReport | null; days: string[] };
+export function getParentDailyReport(studentId?: string, date?: string): Promise<DailyReportView>;
 
 export function getSupportedLanguages(): Promise<ApiObject[]>;
 export function setPreferredLanguage(language: string): Promise<ApiObject>;
